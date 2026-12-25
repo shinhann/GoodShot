@@ -28,7 +28,7 @@ import {
   sendBackward,
   sendToBack
 } from './core/LayerManager';
-import { createPaperImage } from './core/PaperGenerator';
+import { createPaperImage, renderPaperToCanvas } from './core/PaperGenerator';
 import {
   deserializeProject,
   loadAutoDraft,
@@ -371,14 +371,39 @@ app.innerHTML = `
 
   <!-- 新增空白畫紙 / 計算紙 Modal -->
   <div id="paperModal" class="modal-backdrop hidden">
-    <div class="modal-card">
+    <div class="modal-card" style="max-width:480px;">
       <h3 class="modal-title" data-i18n="paperModalTitle">新增空白畫紙（計算紙模式）</h3>
+      <div class="paper-preview-stage">
+        <canvas id="paperPreviewCanvas" width="280" height="158"></canvas>
+        <span id="paperPreviewDims" style="font-size:11px; color:var(--muted);">920 × 520 px</span>
+      </div>
       <div class="modal-row">
         <span data-i18n="paperPatternLabel">紙張樣式</span>
         <div class="modal-grid" id="paperPatternGroup">
-          <button type="button" class="style-preview-btn active" data-pattern="grid" style="justify-content:center;" data-i18n="paperGrid">方格紙</button>
-          <button type="button" class="style-preview-btn" data-pattern="dot" style="justify-content:center;" data-i18n="paperDot">點點紙</button>
-          <button type="button" class="style-preview-btn" data-pattern="blank" style="justify-content:center;" data-i18n="paperBlank">純白紙</button>
+          <button type="button" class="paper-pattern-card active" data-pattern="grid">
+            <svg class="paper-thumb" viewBox="0 0 64 44">
+              <rect class="paper-thumb-bg" width="64" height="44" fill="#ffffff"/>
+              <path d="M16 0V44M32 0V44M48 0V44M0 11H64M0 22H64M0 33H64" stroke="#94a3b8" stroke-width="1" opacity="0.65"/>
+            </svg>
+            <span data-i18n="paperGrid">方格紙</span>
+          </button>
+          <button type="button" class="paper-pattern-card" data-pattern="dot">
+            <svg class="paper-thumb" viewBox="0 0 64 44">
+              <rect class="paper-thumb-bg" width="64" height="44" fill="#ffffff"/>
+              <g fill="#64748b" opacity="0.8">
+                <circle cx="12" cy="11" r="1.4"/><circle cx="24" cy="11" r="1.4"/><circle cx="36" cy="11" r="1.4"/><circle cx="48" cy="11" r="1.4"/>
+                <circle cx="12" cy="22" r="1.4"/><circle cx="24" cy="22" r="1.4"/><circle cx="36" cy="22" r="1.4"/><circle cx="48" cy="22" r="1.4"/>
+                <circle cx="12" cy="33" r="1.4"/><circle cx="24" cy="33" r="1.4"/><circle cx="36" cy="33" r="1.4"/><circle cx="48" cy="33" r="1.4"/>
+              </g>
+            </svg>
+            <span data-i18n="paperDot">點點紙</span>
+          </button>
+          <button type="button" class="paper-pattern-card" data-pattern="blank">
+            <svg class="paper-thumb" viewBox="0 0 64 44">
+              <rect class="paper-thumb-bg" width="64" height="44" fill="#ffffff"/>
+            </svg>
+            <span data-i18n="paperBlank">純白紙</span>
+          </button>
         </div>
       </div>
       <div class="modal-row">
@@ -2130,9 +2155,45 @@ btnImgRotateRight.addEventListener('click', () => {
   showToast('已將圖片向右旋轉 90°');
 });
 
-// Paper Modal
+// Paper Modal & Live Preview
+const paperPreviewCanvas = document.getElementById('paperPreviewCanvas') as HTMLCanvasElement;
+const paperPreviewDims = document.getElementById('paperPreviewDims') as HTMLSpanElement;
+
+function updatePaperPreview(): void {
+  const [wStr, hStr] = paperSizeSelect.value.split('x');
+  const width = Number(wStr) || 920;
+  const height = Number(hStr) || 520;
+  const bgColor = paperBgSelect.value;
+  const spacing = Number(paperSpacingSelect.value) || 28;
+
+  document.querySelectorAll<SVGRectElement>('.paper-thumb-bg').forEach((r) => {
+    r.setAttribute('fill', bgColor);
+  });
+
+  const fullOff = renderPaperToCanvas({
+    pattern: selectedPaperPattern,
+    bgColor,
+    spacing,
+    width,
+    height
+  });
+
+  const maxW = 300;
+  const maxH = 155;
+  const scale = Math.min(maxW / width, maxH / height);
+  paperPreviewCanvas.width = Math.round(width * scale);
+  paperPreviewCanvas.height = Math.round(height * scale);
+  const pctx = paperPreviewCanvas.getContext('2d');
+  if (pctx) {
+    pctx.clearRect(0, 0, paperPreviewCanvas.width, paperPreviewCanvas.height);
+    pctx.drawImage(fullOff, 0, 0, paperPreviewCanvas.width, paperPreviewCanvas.height);
+  }
+  paperPreviewDims.textContent = `${width} × ${height} px`;
+}
+
 btnNewPaper.addEventListener('click', () => {
   paperModal.classList.remove('hidden');
+  updatePaperPreview();
 });
 btnPaperCancel.addEventListener('click', () => {
   paperModal.classList.add('hidden');
@@ -2141,8 +2202,12 @@ paperPatternButtons.forEach((b) =>
   b.addEventListener('click', () => {
     selectedPaperPattern = b.dataset.pattern as PaperPattern;
     paperPatternButtons.forEach((x) => x.classList.toggle('active', x === b));
+    updatePaperPreview();
   })
 );
+paperSizeSelect.addEventListener('change', updatePaperPreview);
+paperBgSelect.addEventListener('change', updatePaperPreview);
+paperSpacingSelect.addEventListener('change', updatePaperPreview);
 btnPaperConfirm.addEventListener('click', async () => {
   const [wStr, hStr] = paperSizeSelect.value.split('x');
   const width = Number(wStr) || 920;

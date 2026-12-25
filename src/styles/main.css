@@ -478,3 +478,51 @@ select.ui-select {
 .canvas-wrap.panning-active {
   cursor: grabbing !important;
 }
+
+.paper-preview-stage {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 185px;
+}
+
+#paperPreviewCanvas {
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  max-width: 100%;
+  height: auto;
+}
+
+.paper-pattern-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.paper-pattern-card.active {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: #60a5fa;
+  color: #fff;
+}
+
+.paper-thumb {
+  width: 64px;
+  height: 44px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  overflow: hidden;
+  display: block;
+}
