@@ -7,6 +7,11 @@ export function renderPaperToCanvas(config: PaperConfig): HTMLCanvasElement {
   const ctx = off.getContext('2d');
   if (!ctx) return off;
 
+  if (config.pattern === 'transparent') {
+    ctx.clearRect(0, 0, config.width, config.height);
+    return off;
+  }
+
   ctx.fillStyle = config.bgColor;
   ctx.fillRect(0, 0, config.width, config.height);
 
@@ -38,7 +43,10 @@ export function renderPaperToCanvas(config: PaperConfig): HTMLCanvasElement {
   return off;
 }
 
-export function createPaperImage(config: PaperConfig): Promise<HTMLImageElement> {
+export function createPaperImage(config: PaperConfig): Promise<HTMLImageElement | null> {
+  if (config.pattern === 'transparent') {
+    return Promise.resolve(null);
+  }
   return new Promise((resolve, reject) => {
     const off = renderPaperToCanvas(config);
     const img = new Image();

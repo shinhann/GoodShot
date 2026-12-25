@@ -7,6 +7,7 @@ import {
   sendBackward,
   sendToBack
 } from '../src/core/LayerManager';
+import { createPaperImage } from '../src/core/PaperGenerator';
 import { serializeProject } from '../src/core/ProjectStorage';
 import type { AnnotationObject, ShapeObject } from '../src/types/editor';
 
@@ -114,5 +115,16 @@ describe('ProjectStorage serialization', () => {
     expect(file.canvasHeight).toBe(1123);
     expect(file.objects).toHaveLength(1);
     expect(file.objects[0].id).toBe('s1');
+  });
+
+  it('returns null image for transparent signature paper', async () => {
+    const img = await createPaperImage({
+      pattern: 'transparent',
+      bgColor: '#ffffff',
+      spacing: 28,
+      width: 600,
+      height: 260
+    });
+    expect(img).toBeNull();
   });
 });

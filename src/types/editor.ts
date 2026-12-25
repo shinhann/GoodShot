@@ -19,7 +19,7 @@ export type MaskShape = 'rect' | 'ellipse';
 export type PenMode = 'pen' | 'highlighter';
 export type BgCropMode = 'rect' | 'free';
 export type ImageCropMode = 'rect' | 'free' | null;
-export type PaperPattern = 'blank' | 'grid' | 'dot';
+export type PaperPattern = 'blank' | 'grid' | 'dot' | 'transparent';
 
 export interface PaperConfig {
   pattern: PaperPattern;

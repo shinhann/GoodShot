@@ -89,7 +89,21 @@ export function getObjectBounds(obj: AnnotationObject): Bounds {
   return { x: 0, y: 0, w: 0, h: 0 };
 }
 
+export function getImageHandles(obj: ImageObject): { del: Point; resize: Point; rotate: Point } {
+  const rot = obj.rotation || 0;
+  const cx = obj.x + obj.w / 2;
+  const cy = obj.y + obj.h / 2;
+  return {
+    del: rotatePoint(obj.x + obj.w, obj.y, cx, cy, rot),
+    resize: rotatePoint(obj.x + obj.w, obj.y + obj.h, cx, cy, rot),
+    rotate: rotatePoint(obj.x, obj.y + obj.h, cx, cy, rot)
+  };
+}
+
 export function getDeleteBtnCenter(obj: AnnotationObject): Point {
+  if (obj.type === 'image') {
+    return getImageHandles(obj).del;
+  }
   const b = getObjectBounds(obj);
   return { x: b.x + b.w, y: b.y };
 }
@@ -238,19 +252,23 @@ export function hitTestSelectedUI(
     if (Math.hypot(pos.x - (obj.x + obj.w), pos.y - (obj.y + obj.h)) <= 13) {
       return { mode: 'line-end', obj, cursor: 'crosshair' };
     }
+  } else if (obj.type === 'image') {
+    const h = getImageHandles(obj);
+    if (Math.hypot(pos.x - h.rotate.x, pos.y - h.rotate.y) <= 14) {
+      return { mode: 'rotate-image', obj, cursor: 'grab' };
+    }
+    if (Math.hypot(pos.x - h.resize.x, pos.y - h.resize.y) <= 14) {
+      return { mode: 'resize-image', obj, cursor: 'nwse-resize' };
+    }
   } else if (
     obj.type === 'emoji' ||
     obj.type === 'step' ||
-    obj.type === 'image' ||
     obj.type === 'text' ||
     obj.type === 'mosaic' ||
     obj.type === 'blur' ||
     obj.type === 'shape'
   ) {
     const b = getObjectBounds(obj);
-    if (obj.type === 'image' && Math.hypot(pos.x - b.x, pos.y - (b.y + b.h)) <= 13) {
-      return { mode: 'rotate-image', obj, cursor: 'grab' };
-    }
     if (Math.hypot(pos.x - (b.x + b.w), pos.y - (b.y + b.h)) <= 13) {
       return { mode: 'resize-' + obj.type, obj, cursor: 'nwse-resize' };
     }

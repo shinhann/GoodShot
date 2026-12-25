@@ -104,9 +104,8 @@ app.innerHTML = `
         <span>完成並回傳</span>
       </button>
       <div class="dropdown-wrap">
-        <button id="btnShare" class="primary" data-i18n-title="shareTitle" title="分享與匯出">
+        <button id="btnShare" class="icon-btn primary" data-i18n-title="shareTitle" title="分享與匯出">
           ${renderIcon('share', 18)}
-          <span data-i18n="share">匯出</span>
         </button>
         <div id="shareMenu" class="dropdown-menu hidden" style="min-width:190px;">
           <button id="btnCopyImage" style="justify-content:flex-start;">
@@ -133,10 +132,6 @@ app.innerHTML = `
           <button id="btnSaveProject" style="justify-content:flex-start;">
             ${renderIcon('save', 18)}
             <span data-i18n="saveProject">儲存專案檔 (.goodshot)</span>
-          </button>
-          <button id="btnOpenProject" style="justify-content:flex-start;">
-            ${renderIcon('folder_open', 18)}
-            <span data-i18n="openProject">開啟專案檔 (.goodshot)</span>
           </button>
           <button id="btnCopyBase64" style="justify-content:flex-start;">
             ${renderIcon('code', 18)}
@@ -380,7 +375,7 @@ app.innerHTML = `
       </div>
       <div class="modal-row">
         <span data-i18n="paperPatternLabel">紙張樣式</span>
-        <div class="modal-grid" id="paperPatternGroup">
+        <div class="modal-grid" id="paperPatternGroup" style="grid-template-columns:repeat(4, 1fr);">
           <button type="button" class="paper-pattern-card active" data-pattern="grid">
             <svg class="paper-thumb" viewBox="0 0 64 44">
               <rect class="paper-thumb-bg" width="64" height="44" fill="#ffffff"/>
@@ -405,12 +400,20 @@ app.innerHTML = `
             </svg>
             <span data-i18n="paperBlank">純白紙</span>
           </button>
+          <button type="button" class="paper-pattern-card" data-pattern="transparent">
+            <svg class="paper-thumb" viewBox="0 0 64 44">
+              <rect width="64" height="44" fill="#1e293b"/>
+              <path d="M0 0h16v11H0zm32 0h16v11H32zM16 11h16v11H16zm32 0h16v11H48zM0 22h16v11H0zm32 0h16v11H32zM16 33h16v11H16zm32 0h16v11H48z" fill="#334155"/>
+            </svg>
+            <span data-i18n="paperTransparent">透明（簽名）</span>
+          </button>
         </div>
       </div>
       <div class="modal-row">
         <span data-i18n="paperSizeLabel">畫紙尺寸</span>
         <select id="paperSizeSelect" class="ui-select">
           <option value="920x520">預設畫布 (920 × 520)</option>
+          <option value="600x260">簽名板 (600 × 260)</option>
           <option value="794x1123">A4 直式計算紙 (794 × 1123)</option>
           <option value="1123x794">A4 橫式計算紙 (1123 × 794)</option>
           <option value="1280x720">寬螢幕 16:9 (1280 × 720)</option>
@@ -515,7 +518,6 @@ const btnDownloadJpg = document.getElementById('btnDownloadJpg') as HTMLButtonEl
 const btnDownloadWebp = document.getElementById('btnDownloadWebp') as HTMLButtonElement;
 const btnDownloadPdf = document.getElementById('btnDownloadPdf') as HTMLButtonElement;
 const btnSaveProject = document.getElementById('btnSaveProject') as HTMLButtonElement;
-const btnOpenProject = document.getElementById('btnOpenProject') as HTMLButtonElement;
 const btnMore = document.getElementById('btnMore') as HTMLButtonElement;
 const moreMenu = document.getElementById('moreMenu') as HTMLDivElement;
 const btnHelp = document.getElementById('btnHelp') as HTMLButtonElement;
@@ -1533,7 +1535,18 @@ canvas.addEventListener('pointermove', (e) => {
       stepSizeVal.textContent = String(Math.round(obj.size));
     } else if (dragMode === 'resize-image' && obj.type === 'image') {
       const ratio = dragOrig.w / dragOrig.h;
-      const nw = Math.max(24, dragOrig.w + dx);
+      const rot = obj.rotation || 0;
+      let localDx = dx;
+      if (rot) {
+        const cx = dragOrig.x + dragOrig.w / 2;
+        const cy = dragOrig.y + dragOrig.h / 2;
+        const cos = Math.cos(-rot);
+        const sin = Math.sin(-rot);
+        const startLocalX = (dragStart.x - cx) * cos - (dragStart.y - cy) * sin;
+        const curLocalX = (pos.x - cx) * cos - (pos.y - cy) * sin;
+        localDx = curLocalX - startLocalX;
+      }
+      const nw = Math.max(24, dragOrig.w + localDx);
       obj.w = nw;
       obj.h = nw / ratio;
     } else if (dragMode === 'rotate-image' && obj.type === 'image') {
@@ -1781,24 +1794,29 @@ function applyImageCrop(): void {
 }
 
 function getExportCanvas(): HTMLCanvasElement {
-  return buildExportCanvas(canvas.width, canvas.height, {
-    bgImage,
-    objects,
-    activeObj: null,
-    selectedId: null,
-    selectedIds: [],
-    currentTool,
-    lassoPoints: [],
-    isCroppingImage: false,
-    imageCropMode: null,
-    cropRectStart: null,
-    cropRectCurrent: null,
-    cropPoints: [],
-    isBgCropping: false,
-    bgCropMode,
-    bgCropBox,
-    bgCropFreePoints: []
-  });
+  return buildExportCanvas(
+    canvas.width,
+    canvas.height,
+    {
+      bgImage,
+      objects,
+      activeObj: null,
+      selectedId: null,
+      selectedIds: [],
+      currentTool,
+      lassoPoints: [],
+      isCroppingImage: false,
+      imageCropMode: null,
+      cropRectStart: null,
+      cropRectCurrent: null,
+      cropPoints: [],
+      isBgCropping: false,
+      bgCropMode,
+      bgCropBox,
+      bgCropFreePoints: []
+    },
+    paperMode && bgImage === null
+  );
 }
 
 // Layer Ordering
@@ -2183,6 +2201,10 @@ function updatePaperPreview(): void {
     height
   });
 
+  paperBgSelect.disabled = selectedPaperPattern === 'transparent';
+  paperSpacingSelect.disabled = selectedPaperPattern === 'transparent' || selectedPaperPattern === 'blank';
+  paperPreviewCanvas.classList.toggle('transparent-preview', selectedPaperPattern === 'transparent');
+
   const maxW = 300;
   const maxH = 155;
   const scale = Math.min(maxW / width, maxH / height);
@@ -2191,7 +2213,9 @@ function updatePaperPreview(): void {
   const pctx = paperPreviewCanvas.getContext('2d');
   if (pctx) {
     pctx.clearRect(0, 0, paperPreviewCanvas.width, paperPreviewCanvas.height);
-    pctx.drawImage(fullOff, 0, 0, paperPreviewCanvas.width, paperPreviewCanvas.height);
+    if (selectedPaperPattern !== 'transparent') {
+      pctx.drawImage(fullOff, 0, 0, paperPreviewCanvas.width, paperPreviewCanvas.height);
+    }
   }
   paperPreviewDims.textContent = `${width} × ${height} px`;
 }
@@ -2604,11 +2628,6 @@ btnSaveProject.addEventListener('click', () => {
   triggerDownload(url, `goodshot_${Date.now()}.goodshot`);
   URL.revokeObjectURL(url);
   showToast('已儲存專案檔 (.goodshot)');
-});
-
-btnOpenProject.addEventListener('click', () => {
-  shareMenu.classList.add('hidden');
-  fileInput.click();
 });
 
 btnShare.addEventListener('click', (e) => {

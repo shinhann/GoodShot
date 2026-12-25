@@ -32,7 +32,8 @@ export function computeExportBounds(
 export function buildExportCanvas(
   canvasWidth: number,
   canvasHeight: number,
-  state: RenderState
+  state: RenderState,
+  transparentBg = false
 ): HTMLCanvasElement {
   const eb = computeExportBounds(state.objects, canvasWidth, canvasHeight);
   const out = document.createElement('canvas');
@@ -41,7 +42,7 @@ export function buildExportCanvas(
   const octx = out.getContext('2d');
   if (!octx) return out;
 
-  if (eb.x < 0 || eb.y < 0 || eb.x + eb.w > canvasWidth || eb.y + eb.h > canvasHeight) {
+  if (!transparentBg && (eb.x < 0 || eb.y < 0 || eb.x + eb.w > canvasWidth || eb.y + eb.h > canvasHeight)) {
     octx.fillStyle = '#ffffff';
     octx.fillRect(0, 0, out.width, out.height);
   }

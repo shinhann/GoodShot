@@ -15,7 +15,7 @@ import type {
 } from '../types/editor';
 import { getContrastStroke, getContrastText } from './colors';
 import { getBgCropHandles } from './CropManager';
-import { getDeleteBtnCenter, getGroupBounds, getObjectBounds } from './HitTest';
+import { getDeleteBtnCenter, getGroupBounds, getImageHandles, getObjectBounds } from './HitTest';
 
 export function formatCircledNumber(n: number): string {
   if (n >= 1 && n <= 20) return String.fromCharCode(0x245f + n);
@@ -429,13 +429,53 @@ export function drawGroupSelection(c: CanvasRenderingContext2D, b: Bounds): void
   c.restore();
 }
 
+export function drawRotateHandle(c: CanvasRenderingContext2D, x: number, y: number): void {
+  c.save();
+  c.fillStyle = '#ffffff';
+  c.strokeStyle = '#3b82f6';
+  c.lineWidth = 2;
+  c.shadowColor = 'rgba(0,0,0,0.28)';
+  c.shadowBlur = 5;
+  c.beginPath();
+  c.arc(x, y, 10, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+
+  c.shadowColor = 'transparent';
+  c.strokeStyle = '#1e293b';
+  c.lineWidth = 1.9;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.beginPath();
+  c.arc(x, y, 4.5, -Math.PI * 0.75, Math.PI * 0.65);
+  c.stroke();
+
+  // Arrow head at the end of the arc
+  const ax = x + Math.cos(Math.PI * 0.65) * 4.5;
+  const ay = y + Math.sin(Math.PI * 0.65) * 4.5;
+  c.beginPath();
+  c.moveTo(ax - 2.6, ay - 0.5);
+  c.lineTo(ax + 0.5, ay + 0.2);
+  c.lineTo(ax - 0.5, ay + 2.8);
+  c.stroke();
+  c.restore();
+}
+
 export function drawSelection(c: CanvasRenderingContext2D, obj: AnnotationObject, isPrimary: boolean): void {
   const b = getObjectBounds(obj);
   c.save();
   c.strokeStyle = '#3b82f6';
   c.lineWidth = 1.5;
   c.setLineDash([5, 4]);
-  c.strokeRect(b.x, b.y, b.w, b.h);
+  if (obj.type === 'image' && obj.rotation) {
+    const cx = obj.x + obj.w / 2;
+    const cy = obj.y + obj.h / 2;
+    c.translate(cx, cy);
+    c.rotate(obj.rotation);
+    c.strokeRect(-obj.w / 2, -obj.h / 2, obj.w, obj.h);
+  } else {
+    c.strokeRect(b.x, b.y, b.w, b.h);
+  }
   c.restore();
 
   if (!isPrimary) return;
@@ -448,8 +488,9 @@ export function drawSelection(c: CanvasRenderingContext2D, obj: AnnotationObject
     drawHandle(c, obj.x, obj.y);
     drawHandle(c, obj.x + obj.w, obj.y + obj.h);
   } else if (obj.type === 'image') {
-    drawHandle(c, b.x + b.w, b.y + b.h);
-    drawHandle(c, b.x, b.y + b.h, '#f59e0b');
+    const h = getImageHandles(obj);
+    drawHandle(c, h.resize.x, h.resize.y);
+    drawRotateHandle(c, h.rotate.x, h.rotate.y);
   } else if (
     obj.type === 'emoji' ||
     obj.type === 'step' ||

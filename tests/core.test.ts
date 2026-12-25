@@ -3,7 +3,7 @@ import { getContrastStroke, getContrastText, isLightColor } from '../src/core/co
 import { fitBgCropBoxToRatio, parseCropRatio } from '../src/core/CropManager';
 import { computeExportBounds } from '../src/core/Exporter';
 import { HistoryManager } from '../src/core/HistoryManager';
-import { getObjectBounds, hitTest, hitTestSelectedUI, pointInPolygon } from '../src/core/HitTest';
+import { getImageHandles, getObjectBounds, hitTest, hitTestSelectedUI, pointInPolygon } from '../src/core/HitTest';
 import type { AnnotationObject, ImageObject } from '../src/types/editor';
 
 describe('colors utilities', () => {
@@ -43,6 +43,12 @@ describe('HitTest & rotated image bounds', () => {
     // Hit inside rotated vertical extent (200, 70) should hit, while unrotated corner (110, 110) should miss
     expect(hitTest([imgObj], { x: 200, y: 70 })?.obj.id).toBe('img1');
     expect(hitTest([imgObj], { x: 110, y: 110 })).toBeNull();
+
+    // Rotated OBB handles should rotate around image center (200, 150)
+    const handles = getImageHandles(imgObj);
+    expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], handles.rotate)?.mode).toBe('rotate-image');
+    expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], handles.resize)?.mode).toBe('resize-image');
+    expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], handles.del)?.mode).toBe('delete');
   });
 
   it('detects arrow segment hits and polygon containment', () => {
