@@ -36,6 +36,7 @@ import {
   serializeProject,
   type GoodShotProjectFile
 } from './core/ProjectStorage';
+import { isEmbedMode, listenEmbedLoad, sendEmbedSave } from './core/EmbedBridge';
 import { renderScene } from './core/Renderer';
 import { createTranslator, getSavedLocale, saveLocale } from './i18n';
 import { LOCALE_LABELS, type Locale, type TranslationKey } from './i18n/locales';
@@ -97,6 +98,10 @@ app.innerHTML = `
       <button id="btnUndo" class="icon-btn" title="復原 (Ctrl+Z)" disabled>${renderIcon('undo')}</button>
       <button id="btnRedo" class="icon-btn" title="重做 (Ctrl+Y)" disabled>${renderIcon('redo')}</button>
       <button id="btnDelete" class="icon-btn" title="刪除選取物件 (Delete)" disabled>${renderIcon('delete')}</button>
+      <button id="btnEmbedSave" class="primary hidden" title="完成並回傳至原系統">
+        ${renderIcon('check', 18)}
+        <span>完成並回傳</span>
+      </button>
       <div class="dropdown-wrap">
         <button id="btnShare" class="primary" data-i18n-title="shareTitle" title="分享與匯出">
           ${renderIcon('share', 18)}
@@ -2986,6 +2991,40 @@ function initDemo(): void {
     })
     .catch(() => {});
 }
+
+const btnEmbedSave = document.getElementById('btnEmbedSave') as HTMLButtonElement;
+
+if (isEmbedMode()) {
+  btnEmbedSave.classList.remove('hidden');
+  listenEmbedLoad((dataUrl) => {
+    const img = new Image();
+    img.onload = () => {
+      bgImage = img;
+      origBgImage = img;
+      paperMode = false;
+      canvas.width = img.width;
+      canvas.height = img.height;
+      objects = [];
+      historyManager.clear();
+      selectedId = null;
+      selectedIds = [];
+      updateHistoryButtons();
+      zoomScale = null;
+      applyZoom();
+      updateSubbar();
+      render();
+      showToast('已載入外部圖片');
+    };
+    img.src = dataUrl;
+  });
+}
+
+btnEmbedSave.addEventListener('click', () => {
+  const out = getExportCanvas();
+  const dataUrl = exportCanvasDataUrl(out, 'png');
+  const sent = sendEmbedSave(dataUrl);
+  showToast(sent ? '已回傳編輯後的圖片！' : '找不到外部主視窗（請由系統彈窗開啟）');
+});
 
 applyTranslations();
 initDemo();
