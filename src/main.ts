@@ -37,7 +37,12 @@ import {
   type GoodShotProjectFile
 } from './core/ProjectStorage';
 import { renderScene } from './core/Renderer';
+import { createTranslator, getSavedLocale, saveLocale } from './i18n';
+import { LOCALE_LABELS, type Locale, type TranslationKey } from './i18n/locales';
 import { renderIcon } from './ui/icons';
+
+let currentLocale: Locale = getSavedLocale();
+let t = createTranslator(currentLocale);
 
 const app = document.getElementById('app');
 if (!app) throw new Error('Missing #app container');
@@ -93,52 +98,63 @@ app.innerHTML = `
       <button id="btnRedo" class="icon-btn" title="重做 (Ctrl+Y)" disabled>${renderIcon('redo')}</button>
       <button id="btnDelete" class="icon-btn" title="刪除選取物件 (Delete)" disabled>${renderIcon('delete')}</button>
       <div class="dropdown-wrap">
-        <button id="btnShare" class="primary" title="分享與匯出">
+        <button id="btnShare" class="primary" data-i18n-title="shareTitle" title="分享與匯出">
           ${renderIcon('share', 18)}
-          <span>分享</span>
+          <span data-i18n="share">匯出</span>
         </button>
         <div id="shareMenu" class="dropdown-menu hidden" style="min-width:190px;">
-          <button id="btnCopyImage" style="justify-content:flex-start;" title="直接複製圖片到剪貼簿">
+          <button id="btnCopyImage" style="justify-content:flex-start;">
             ${renderIcon('content_copy', 18)}
-            <span>複製圖片</span>
+            <span data-i18n="copyImage">複製圖片</span>
           </button>
           <button id="btnDownloadPng" style="justify-content:flex-start;">
             ${renderIcon('download', 18)}
-            <span>下載 PNG</span>
+            <span data-i18n="downloadPng">下載 PNG</span>
           </button>
           <button id="btnDownloadJpg" style="justify-content:flex-start;">
             ${renderIcon('download', 18)}
-            <span>下載 JPG</span>
+            <span data-i18n="downloadJpg">下載 JPG</span>
           </button>
           <button id="btnDownloadWebp" style="justify-content:flex-start;">
             ${renderIcon('download', 18)}
-            <span>下載 WebP</span>
+            <span data-i18n="downloadWebp">下載 WebP</span>
           </button>
           <button id="btnDownloadPdf" style="justify-content:flex-start;">
             ${renderIcon('picture_as_pdf', 18)}
-            <span>下載 PDF（計算紙/筆記）</span>
+            <span data-i18n="downloadPdf">下載 PDF（計算紙/筆記）</span>
           </button>
           <div style="height:1px; background:var(--border); margin:2px 0;"></div>
-          <button id="btnSaveProject" style="justify-content:flex-start;" title="儲存成可繼續編輯的專案檔">
+          <button id="btnSaveProject" style="justify-content:flex-start;">
             ${renderIcon('save', 18)}
-            <span>儲存專案檔 (.goodshot)</span>
+            <span data-i18n="saveProject">儲存專案檔 (.goodshot)</span>
           </button>
           <button id="btnOpenProject" style="justify-content:flex-start;">
             ${renderIcon('folder_open', 18)}
-            <span>開啟專案檔 (.goodshot)</span>
+            <span data-i18n="openProject">開啟專案檔 (.goodshot)</span>
           </button>
           <button id="btnCopyBase64" style="justify-content:flex-start;">
             ${renderIcon('code', 18)}
-            <span>複製 Base64</span>
+            <span data-i18n="copyBase64">複製 Base64</span>
           </button>
         </div>
       </div>
+      <button id="btnHelp" class="icon-btn" data-i18n-title="helpTitle" title="操作說明與快捷鍵">${renderIcon('help')}</button>
       <div class="dropdown-wrap">
-        <button id="btnMore" class="icon-btn" title="更多操作">${renderIcon('more_vert')}</button>
-        <div id="moreMenu" class="dropdown-menu hidden">
+        <button id="btnMore" class="icon-btn" data-i18n-title="moreTitle" title="更多操作">${renderIcon('more_vert')}</button>
+        <div id="moreMenu" class="dropdown-menu hidden" style="min-width:190px;">
+          <div style="padding:4px 8px; display:flex; flex-direction:column; gap:4px;">
+            <span style="font-size:11px; color:var(--muted);" data-i18n="language">語言 / Language</span>
+            <select id="localeSelect" class="ui-select" style="padding:4px 6px; font-size:12px;">
+              <option value="zh-Hant">繁體中文</option>
+              <option value="en">English</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+            </select>
+          </div>
+          <div style="height:1px; background:var(--border); margin:2px 0;"></div>
           <button id="btnClear" style="justify-content:flex-start; color:#f87171;">
             ${renderIcon('delete_sweep', 18)}
-            <span>清空所有標註</span>
+            <span data-i18n="clearAll">清空所有標註</span>
           </button>
         </div>
       </div>
@@ -390,6 +406,38 @@ app.innerHTML = `
     </div>
   </div>
 
+  <!-- 操作說明 Modal -->
+  <div id="helpModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:500px;">
+      <h3 class="modal-title" data-i18n="helpModalTitle">GoodShot 操作說明與快捷鍵</h3>
+      <div class="modal-row" style="gap:4px;">
+        <strong style="color:var(--text);" data-i18n="helpQuickStartTitle">快速上手</strong>
+        <span data-i18n="helpQuickStart1"></span>
+        <span data-i18n="helpQuickStart2"></span>
+        <span data-i18n="helpQuickStart3"></span>
+      </div>
+      <div class="modal-row">
+        <strong style="color:var(--text);" data-i18n="helpShortcutsTitle">常用快捷鍵</strong>
+        <div class="shortcut-grid">
+          <div class="shortcut-item"><span>Select / Move</span><span class="kbd">V</span></div>
+          <div class="shortcut-item"><span>Lasso</span><span class="kbd">Q</span></div>
+          <div class="shortcut-item"><span>Arrow</span><span class="kbd">A</span></div>
+          <div class="shortcut-item"><span>Rect / Circle / Line</span><span class="kbd">R / O / L</span></div>
+          <div class="shortcut-item"><span>Text / Step / Pen</span><span class="kbd">T / N / P</span></div>
+          <div class="shortcut-item"><span>Mask / Eraser</span><span class="kbd">M / E</span></div>
+          <div class="shortcut-item"><span>Undo / Redo</span><span class="kbd">Ctrl+Z / Y</span></div>
+          <div class="shortcut-item"><span>Duplicate / Layer</span><span class="kbd">Ctrl+D / ] [</span></div>
+          <div class="shortcut-item"><span>Pan Canvas</span><span class="kbd">Space + Drag</span></div>
+          <div class="shortcut-item"><span>Zoom</span><span class="kbd">Ctrl + Wheel</span></div>
+        </div>
+        <span style="font-size:11px; margin-top:4px;" data-i18n="helpShortcutsTip"></span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btnHelpClose" class="primary" data-i18n="close">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 自動草稿恢復提示 -->
   <div id="draftBanner" class="draft-banner hidden">
     <span>偵測到上次未儲存的編輯草稿</span>
@@ -439,6 +487,10 @@ const btnSaveProject = document.getElementById('btnSaveProject') as HTMLButtonEl
 const btnOpenProject = document.getElementById('btnOpenProject') as HTMLButtonElement;
 const btnMore = document.getElementById('btnMore') as HTMLButtonElement;
 const moreMenu = document.getElementById('moreMenu') as HTMLDivElement;
+const btnHelp = document.getElementById('btnHelp') as HTMLButtonElement;
+const helpModal = document.getElementById('helpModal') as HTMLDivElement;
+const btnHelpClose = document.getElementById('btnHelpClose') as HTMLButtonElement;
+const localeSelect = document.getElementById('localeSelect') as HTMLSelectElement;
 const btnCopyBase64 = document.getElementById('btnCopyBase64') as HTMLButtonElement;
 const btnClear = document.getElementById('btnClear') as HTMLButtonElement;
 
@@ -2690,10 +2742,142 @@ window.addEventListener('paste', (e) => {
   }
 });
 
+let isSpaceDown = false;
+let isPanningCanvas = false;
+let panStartClient = { x: 0, y: 0 };
+let panStartScroll = { left: 0, top: 0 };
+
+function applyTranslations(): void {
+  document.documentElement.lang = currentLocale;
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n as TranslationKey;
+    if (key) el.textContent = t(key);
+  });
+  document.querySelectorAll<HTMLElement>('[data-i18n-title]').forEach((el) => {
+    const key = el.dataset.i18nTitle as TranslationKey;
+    if (key) el.title = t(key);
+  });
+  const titleMap: Array<[string, TranslationKey]> = [
+    ['btnUpload', 'uploadTitle'],
+    ['btnNewPaper', 'newPaperTitle'],
+    ['btnBgCrop', 'bgCropTitle'],
+    ['btnUndo', 'undo'],
+    ['btnRedo', 'redo'],
+    ['btnDelete', 'deleteObj'],
+    ['btnZoomOut', 'zoomOut'],
+    ['btnZoomIn', 'zoomIn'],
+    ['btnZoomLabel', 'zoomToggle'],
+    ['btnLayerTop', 'layerTop'],
+    ['btnLayerUp', 'layerUp'],
+    ['btnLayerDown', 'layerDown'],
+    ['btnLayerBottom', 'layerBottom']
+  ];
+  for (const [id, key] of titleMap) {
+    const el = document.getElementById(id);
+    if (el) el.title = t(key);
+  }
+  const toolTitleMap: Record<string, TranslationKey> = {
+    select: 'toolSelect',
+    lasso: 'toolLasso',
+    arrow: 'toolArrow',
+    shape: 'toolShape',
+    text: 'toolText',
+    step: 'toolStep',
+    emoji: 'toolEmoji',
+    pen: 'toolPen',
+    mask: 'toolMask',
+    eraser: 'toolEraser'
+  };
+  toolButtons.forEach((b) => {
+    const k = toolTitleMap[b.dataset.tool || ''];
+    if (k) b.title = t(k);
+  });
+  const hint = document.getElementById('hintText');
+  if (hint) hint.textContent = t('hintDefault');
+  if (zoomScale === null) zoomLabelText.textContent = t('zoomFit');
+}
+
+localeSelect.value = currentLocale;
+localeSelect.addEventListener('change', () => {
+  currentLocale = localeSelect.value as Locale;
+  saveLocale(currentLocale);
+  t = createTranslator(currentLocale);
+  applyTranslations();
+  showToast(LOCALE_LABELS[currentLocale]);
+});
+localeSelect.addEventListener('click', (e) => e.stopPropagation());
+
+btnHelp.addEventListener('click', () => {
+  helpModal.classList.remove('hidden');
+});
+btnHelpClose.addEventListener('click', () => {
+  helpModal.classList.add('hidden');
+});
+helpModal.addEventListener('click', (e) => {
+  if (e.target === helpModal) helpModal.classList.add('hidden');
+});
+
+canvasWrap.addEventListener('pointerdown', (e) => {
+  if (isSpaceDown) {
+    isPanningCanvas = true;
+    panStartClient = { x: e.clientX, y: e.clientY };
+    panStartScroll = { left: canvasWrap.scrollLeft, top: canvasWrap.scrollTop };
+    canvasWrap.classList.add('panning-active');
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
+
+window.addEventListener('pointermove', (e) => {
+  if (isPanningCanvas) {
+    canvasWrap.scrollLeft = panStartScroll.left - (e.clientX - panStartClient.x);
+    canvasWrap.scrollTop = panStartScroll.top - (e.clientY - panStartClient.y);
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  if (isPanningCanvas) {
+    isPanningCanvas = false;
+    canvasWrap.classList.remove('panning-active');
+  }
+});
+
+canvasWrap.addEventListener(
+  'wheel',
+  (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const cur = zoomScale === null ? getCurrentRenderedScale() : zoomScale;
+    const factor = e.deltaY < 0 ? 1.12 : 0.88;
+    zoomScale = Math.max(0.25, Math.min(4, cur * factor));
+    applyZoom();
+  },
+  { passive: false }
+);
+
 window.addEventListener('keydown', (e) => {
   if (editingTextId) return;
+  if (e.code === 'Space' && !isSpaceDown) {
+    isSpaceDown = true;
+    canvasWrap.classList.add('panning');
+    e.preventDefault();
+    return;
+  }
   const ctrl = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
+  if (!ctrl && !e.altKey) {
+    if (key === 'v') { setTool('select'); return; }
+    if (key === 'q') { setTool('lasso'); return; }
+    if (key === 'a') { setTool('arrow'); return; }
+    if (key === 'r') { currentShapeKind = 'rect'; setTool('shape'); return; }
+    if (key === 'o') { currentShapeKind = 'ellipse'; setTool('shape'); return; }
+    if (key === 'l') { currentShapeKind = 'line'; setTool('shape'); return; }
+    if (key === 't') { setTool('text'); return; }
+    if (key === 'n') { setTool('step'); return; }
+    if (key === 'p') { setTool('pen'); return; }
+    if (key === 'm') { setTool('mask'); return; }
+    if (key === 'e') { setTool('eraser'); return; }
+  }
   if (ctrl && key === 'z') {
     e.preventDefault();
     if (e.shiftKey) restoreRedo();
@@ -2729,6 +2913,14 @@ window.addEventListener('keydown', (e) => {
   } else if ((e.key === 'Delete' || e.key === 'Backspace') && (selectedId || selectedIds.length)) {
     e.preventDefault();
     btnDelete.click();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') {
+    isSpaceDown = false;
+    isPanningCanvas = false;
+    canvasWrap.classList.remove('panning', 'panning-active');
   }
 });
 
@@ -2795,4 +2987,5 @@ function initDemo(): void {
     .catch(() => {});
 }
 
+applyTranslations();
 initDemo();
