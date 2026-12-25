@@ -35,7 +35,17 @@ export type IconName =
   | 'download'
   | 'code'
   | 'delete_sweep'
-  | 'border_color';
+  | 'border_color'
+  | 'rounded_corner'
+  | 'horizontal_rule'
+  | 'highlight'
+  | 'save'
+  | 'folder_open'
+  | 'picture_as_pdf'
+  | 'vertical_align_top'
+  | 'vertical_align_bottom'
+  | 'arrow_upward'
+  | 'arrow_downward';
 
 const ICON_PATHS: Record<IconName, string> = {
   upload: 'M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z',
@@ -76,7 +86,17 @@ const ICON_PATHS: Record<IconName, string> = {
   download: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
   code: 'M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z',
   delete_sweep: 'M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z',
-  border_color: 'M22 24H2v-4h20v4zM13.06 5.19l3.75 3.75L7.75 18H4v-3.75l9.06-9.06zm4.82 2.68l-3.75-3.75 1.83-1.83c.39-.39 1.02-.39 1.41 0l2.34 2.34c.39.39.39 1.02 0 1.41l-1.83 1.83z'
+  border_color: 'M22 24H2v-4h20v4zM13.06 5.19l3.75 3.75L7.75 18H4v-3.75l9.06-9.06zm4.82 2.68l-3.75-3.75 1.83-1.83c.39-.39 1.02-.39 1.41 0l2.34 2.34c.39.39.39 1.02 0 1.41l-1.83 1.83z',
+  rounded_corner: 'M4 8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8zm4-2a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2H8z',
+  horizontal_rule: 'M4 11h16v2H4z',
+  highlight: 'M12 3a6 6 0 0 0-4 10.47V17h8v-3.53A6 6 0 0 0 12 3zm-2 16h4v2h-4v-2z',
+  save: 'M5 4h11l3 3v13H5V4zm2 2v4h8V6H7zm0 6v6h10v-6H7z',
+  folder_open: 'M3 6h6l2 2h10v10H3V6zm2 4v6h14v-6H5z',
+  picture_as_pdf: 'M6 3h9l5 5v13H6V3zm8 2v4h4l-4-4zM8 13h8v2H8v-2zm0 4h5v2H8v-2z',
+  vertical_align_top: 'M4 4h16v2H4V4zm8 4l-5 5h3.5v7h3v-7H17l-5-5z',
+  vertical_align_bottom: 'M4 18h16v2H4v-2zm8-2l5-5h-3.5V4h-3v7H7l5 5z',
+  arrow_upward: 'M12 4l-7 7h4.5v9h5v-9H19l-7-7z',
+  arrow_downward: 'M12 20l7-7h-4.5V4h-5v9H5l7 7z'
 };
 
 export function renderIcon(name: IconName, size = 20): string {

@@ -2,6 +2,8 @@ import type { AnnotationObject, Bounds } from '../types/editor';
 import { getObjectBounds } from './HitTest';
 import { renderScene, type RenderState } from './Renderer';
 
+export type ExportImageFormat = 'png' | 'jpeg' | 'webp';
+
 export function computeExportBounds(
   objects: AnnotationObject[],
   canvasWidth: number,
@@ -46,4 +48,38 @@ export function buildExportCanvas(
   octx.translate(-eb.x, -eb.y);
   renderScene(octx, { ...state, bgWidth: canvasWidth, bgHeight: canvasHeight }, false);
   return out;
+}
+
+export function exportCanvasDataUrl(
+  canvas: HTMLCanvasElement,
+  format: ExportImageFormat,
+  quality = 0.92
+): string {
+  if (format === 'jpeg') {
+    const jpgCanvas = document.createElement('canvas');
+    jpgCanvas.width = canvas.width;
+    jpgCanvas.height = canvas.height;
+    const ctx = jpgCanvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, jpgCanvas.width, jpgCanvas.height);
+      ctx.drawImage(canvas, 0, 0);
+      return jpgCanvas.toDataURL('image/jpeg', quality);
+    }
+  }
+  const mime = format === 'webp' ? 'image/webp' : 'image/png';
+  return canvas.toDataURL(mime, quality);
+}
+
+export async function exportCanvasAsPdf(canvas: HTMLCanvasElement, filename: string): Promise<void> {
+  const { jsPDF } = await import('jspdf');
+  const orientation = canvas.width >= canvas.height ? 'landscape' : 'portrait';
+  const pdf = new jsPDF({
+    orientation,
+    unit: 'px',
+    format: [canvas.width, canvas.height]
+  });
+  const imgData = canvas.toDataURL('image/png');
+  pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+  pdf.save(filename);
 }

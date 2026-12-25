@@ -14,7 +14,8 @@ export function cloneSnapshot(snap: HistorySnapshot): HistorySnapshot {
     objects: cloneObjects(snap.objects),
     bgImage: snap.bgImage,
     canvasWidth: snap.canvasWidth,
-    canvasHeight: snap.canvasHeight
+    canvasHeight: snap.canvasHeight,
+    paperMode: snap.paperMode
   };
 }
 

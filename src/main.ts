@@ -8,17 +8,34 @@ import type {
   ImageObject,
   MaskShape,
   MaskType,
+  PaperPattern,
   PenMode,
   Point,
+  ShapeKind,
   StepStyle,
   TextStyle,
   ToolType
 } from './types/editor';
 import { getContrastStroke, getContrastText, uid } from './core/colors';
 import { fitBgCropBoxToRatio, hitTestBgCrop, parseCropRatio } from './core/CropManager';
-import { buildExportCanvas } from './core/Exporter';
+import { buildExportCanvas, exportCanvasAsPdf, exportCanvasDataUrl } from './core/Exporter';
 import { HistoryManager } from './core/HistoryManager';
 import { getGroupBounds, getObjectBounds, hitTest, hitTestSelectedUI, pointInPolygon } from './core/HitTest';
+import {
+  bringForward,
+  bringToFront,
+  duplicateAnnotation,
+  sendBackward,
+  sendToBack
+} from './core/LayerManager';
+import { createPaperImage } from './core/PaperGenerator';
+import {
+  deserializeProject,
+  loadAutoDraft,
+  saveAutoDraft,
+  serializeProject,
+  type GoodShotProjectFile
+} from './core/ProjectStorage';
 import { renderScene } from './core/Renderer';
 import { renderIcon } from './ui/icons';
 
@@ -28,23 +45,25 @@ if (!app) throw new Error('Missing #app container');
 app.innerHTML = `
   <div class="toolbar">
     <div class="group">
-      <button id="btnUpload" class="icon-btn" title="上傳圖片">${renderIcon('upload')}</button>
-      <input type="file" id="fileInput" accept="image/*" class="hidden" />
+      <button id="btnUpload" class="icon-btn" title="上傳圖片或 .goodshot 專案檔">${renderIcon('upload')}</button>
+      <input type="file" id="fileInput" accept="image/*,.goodshot" class="hidden" />
+      <button id="btnNewPaper" class="icon-btn" title="新增空白畫紙 / 計算紙（純白／方格／點點）">${renderIcon('note_add')}</button>
       <button id="btnBgCrop" class="icon-btn" title="調整底圖（裁切 / 旋轉）">${renderIcon('crop')}</button>
     </div>
 
     <div class="group" id="toolButtons">
-      <button class="icon-btn active" data-tool="select" title="選取 / 移動">${renderIcon('near_me')}</button>
-      <button class="icon-btn" data-tool="lasso" title="套索多選">${renderIcon('lasso_select')}</button>
-      <button class="icon-btn" data-tool="arrow" title="箭頭">${renderIcon('north_east')}</button>
-      <button class="icon-btn" data-tool="text" title="文字">${renderIcon('title')}</button>
-      <button class="icon-btn" data-tool="step" title="號碼順序 (1, 2, 3... / ①②③)">${renderIcon('looks_one')}</button>
+      <button class="icon-btn active" data-tool="select" title="選取 / 移動 (V)">${renderIcon('near_me')}</button>
+      <button class="icon-btn" data-tool="lasso" title="套索多選 (Q)">${renderIcon('lasso_select')}</button>
+      <button class="icon-btn" data-tool="arrow" title="箭頭 (A)">${renderIcon('north_east')}</button>
+      <button class="icon-btn" data-tool="shape" title="幾何圖形：矩形 / 圓角 / 圓 / 直線 (R/O/L)">${renderIcon('rectangle')}</button>
+      <button class="icon-btn" data-tool="text" title="文字 (T)">${renderIcon('title')}</button>
+      <button class="icon-btn" data-tool="step" title="號碼順序 (N)">${renderIcon('looks_one')}</button>
       <button class="icon-btn" data-tool="emoji" title="表情符號">${renderIcon('mood')}</button>
       <button id="btnInsertImage" class="icon-btn" title="插入圖片 / 貼圖">${renderIcon('add_photo_alternate')}</button>
       <input type="file" id="insertImageInput" accept="image/*" class="hidden" />
-      <button class="icon-btn" data-tool="pen" title="畫筆">${renderIcon('draw')}</button>
-      <button class="icon-btn" data-tool="mask" title="遮蔽（馬賽克 / 模糊）">${renderIcon('water_drop')}</button>
-      <button class="icon-btn" data-tool="eraser" title="橡皮擦">${renderIcon('ink_eraser')}</button>
+      <button class="icon-btn" data-tool="pen" title="畫筆 (P)">${renderIcon('draw')}</button>
+      <button class="icon-btn" data-tool="mask" title="遮蔽：馬賽克 / 模糊 (M)">${renderIcon('water_drop')}</button>
+      <button class="icon-btn" data-tool="eraser" title="橡皮擦 (E)">${renderIcon('ink_eraser')}</button>
     </div>
 
     <div class="group" id="colorGroup">
@@ -78,14 +97,35 @@ app.innerHTML = `
           ${renderIcon('share', 18)}
           <span>分享</span>
         </button>
-        <div id="shareMenu" class="dropdown-menu hidden">
+        <div id="shareMenu" class="dropdown-menu hidden" style="min-width:190px;">
           <button id="btnCopyImage" style="justify-content:flex-start;" title="直接複製圖片到剪貼簿">
             ${renderIcon('content_copy', 18)}
             <span>複製圖片</span>
           </button>
-          <button id="btnDownload" style="justify-content:flex-start;" title="下載 PNG（超出邊界自動補白底）">
+          <button id="btnDownloadPng" style="justify-content:flex-start;">
             ${renderIcon('download', 18)}
             <span>下載 PNG</span>
+          </button>
+          <button id="btnDownloadJpg" style="justify-content:flex-start;">
+            ${renderIcon('download', 18)}
+            <span>下載 JPG</span>
+          </button>
+          <button id="btnDownloadWebp" style="justify-content:flex-start;">
+            ${renderIcon('download', 18)}
+            <span>下載 WebP</span>
+          </button>
+          <button id="btnDownloadPdf" style="justify-content:flex-start;">
+            ${renderIcon('picture_as_pdf', 18)}
+            <span>下載 PDF（計算紙/筆記）</span>
+          </button>
+          <div style="height:1px; background:var(--border); margin:2px 0;"></div>
+          <button id="btnSaveProject" style="justify-content:flex-start;" title="儲存成可繼續編輯的專案檔">
+            ${renderIcon('save', 18)}
+            <span>儲存專案檔 (.goodshot)</span>
+          </button>
+          <button id="btnOpenProject" style="justify-content:flex-start;">
+            ${renderIcon('folder_open', 18)}
+            <span>開啟專案檔 (.goodshot)</span>
           </button>
           <button id="btnCopyBase64" style="justify-content:flex-start;">
             ${renderIcon('code', 18)}
@@ -106,6 +146,14 @@ app.innerHTML = `
   </div>
 
   <div class="subbar">
+    <!-- 選取物件時的圖層順序控制 -->
+    <div id="layerOptions" class="group hidden" style="gap:4px;">
+      <button type="button" id="btnLayerTop" class="style-preview-btn" title="置頂">${renderIcon('vertical_align_top', 15)}</button>
+      <button type="button" id="btnLayerUp" class="style-preview-btn" title="上移一層 (Ctrl+])">${renderIcon('arrow_upward', 15)}</button>
+      <button type="button" id="btnLayerDown" class="style-preview-btn" title="下移一層 (Ctrl+[)">${renderIcon('arrow_downward', 15)}</button>
+      <button type="button" id="btnLayerBottom" class="style-preview-btn" title="置底">${renderIcon('vertical_align_bottom', 15)}</button>
+    </div>
+
     <div id="arrowOptions" class="group hidden" style="border-right:none; gap:8px;">
       <button type="button" class="style-preview-btn active" data-arrow-style="tapered">
         <svg id="arrowPreviewTapered" width="44" height="18" viewBox="0 0 44 18"></svg>
@@ -120,6 +168,43 @@ app.innerHTML = `
         <input type="range" id="arrowWidth" min="1" max="60" value="8" />
         <span id="arrowWidthVal">8</span>
       </div>
+      <button type="button" id="btnArrowShadow" class="style-preview-btn active" title="切換陰影">陰影</button>
+    </div>
+
+    <!-- 幾何圖形設定（純框線 + 陰影 + 聚光燈） -->
+    <div id="shapeOptions" class="group hidden" style="border-right:none; gap:8px;">
+      <button type="button" class="style-preview-btn active" data-shape-kind="rect" title="矩形">
+        ${renderIcon('rectangle', 16)}<span>矩形</span>
+      </button>
+      <button type="button" class="style-preview-btn" data-shape-kind="roundRect" title="圓角矩形">
+        ${renderIcon('rounded_corner', 16)}<span>圓角矩形</span>
+      </button>
+      <button type="button" class="style-preview-btn" data-shape-kind="ellipse" title="圓形 / 橢圓">
+        ${renderIcon('circle', 16)}<span>圓/橢圓</span>
+      </button>
+      <button type="button" class="style-preview-btn" data-shape-kind="line" title="直線">
+        ${renderIcon('horizontal_rule', 16)}<span>直線</span>
+      </button>
+      <div class="slider-wrap">
+        <span>粗細</span>
+        <input type="range" id="shapeStrokeWidth" min="1" max="32" value="4" />
+        <span id="shapeStrokeWidthVal">4</span>
+      </div>
+      <div id="shapeRadiusWrap" class="slider-wrap hidden">
+        <span>圓角</span>
+        <input type="range" id="shapeRadius" min="4" max="60" value="18" />
+        <span id="shapeRadiusVal">18</span>
+      </div>
+      <button type="button" id="btnShapeDashed" class="style-preview-btn">虛線</button>
+      <button type="button" id="btnShapeShadow" class="style-preview-btn active">陰影</button>
+      <button type="button" id="btnShapeSpotlight" class="style-preview-btn" title="將框線之外的畫面調暗（聚光燈）">
+        ${renderIcon('highlight', 16)}<span>聚光燈</span>
+      </button>
+      <div id="spotlightOpacityWrap" class="slider-wrap hidden">
+        <span>暗度</span>
+        <input type="range" id="spotlightOpacity" min="25" max="85" value="55" />
+        <span id="spotlightOpacityVal">55%</span>
+      </div>
     </div>
 
     <div id="textOptions" class="group hidden" style="border-right:none; gap:8px;">
@@ -133,7 +218,7 @@ app.innerHTML = `
       </button>
       <div class="slider-wrap">
         <span>字型</span>
-        <select id="fontFamilySelect" style="padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:#1e293b;color:#fff;font-size:12px;outline:none;">
+        <select id="fontFamilySelect" class="ui-select" style="padding:3px 6px; font-size:12px;">
           <option value='"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif'>思源黑體 / 系統黑體</option>
           <option value='"Iansui", "DFKai-SB", "BiauKai", cursive'>芫荽體 / 標楷體</option>
           <option value='"Huninn", "Arial Rounded MT Bold", "Microsoft JhengHei", sans-serif'>粉圓體 / 圓體</option>
@@ -145,6 +230,7 @@ app.innerHTML = `
         <input type="range" id="fontSize" min="12" max="240" value="28" />
         <span id="fontSizeVal">28</span>
       </div>
+      <button type="button" id="btnTextShadow" class="style-preview-btn active">陰影</button>
     </div>
 
     <div id="stepOptions" class="group hidden" style="border-right:none; gap:8px;">
@@ -183,9 +269,7 @@ app.innerHTML = `
       <button type="button" class="emoji-item" data-emoji="⭐">⭐</button>
       <button type="button" class="emoji-item" data-emoji="🔥">🔥</button>
       <div class="dropdown-wrap">
-        <button type="button" id="btnMoreEmoji" class="style-preview-btn" title="更多表情符號或插入圖片">
-          ${renderIcon('add', 16)}
-        </button>
+        <button type="button" id="btnMoreEmoji" class="style-preview-btn" title="更多表情符號或插入圖片">${renderIcon('add', 16)}</button>
         <div id="emojiPopover" class="emoji-popover hidden">
           <div class="emoji-grid" id="moreEmojiGrid"></div>
           <button type="button" id="btnPopoverInsertImg" class="style-preview-btn" style="width:100%; justify-content:center;">
@@ -202,14 +286,8 @@ app.innerHTML = `
     </div>
 
     <div id="penOptions" class="group hidden" style="border-right:none; gap:8px;">
-      <button type="button" class="style-preview-btn active" data-pen-mode="pen">
-        ${renderIcon('draw', 16)}
-        <span>一般畫筆</span>
-      </button>
-      <button type="button" class="style-preview-btn" data-pen-mode="highlighter">
-        ${renderIcon('border_color', 16)}
-        <span>螢光筆</span>
-      </button>
+      <button type="button" class="style-preview-btn active" data-pen-mode="pen">${renderIcon('draw', 16)}<span>一般畫筆</span></button>
+      <button type="button" class="style-preview-btn" data-pen-mode="highlighter">${renderIcon('border_color', 16)}<span>螢光筆</span></button>
       <div class="slider-wrap">
         <span>粗細</span>
         <input type="range" id="penWidth" min="2" max="24" value="6" />
@@ -219,23 +297,11 @@ app.innerHTML = `
     </div>
 
     <div id="maskOptions" class="group hidden" style="border-right:none; gap:8px;">
-      <button type="button" class="style-preview-btn active" data-mask-type="mosaic">
-        ${renderIcon('grid_on', 16)}
-        <span>馬賽克</span>
-      </button>
-      <button type="button" class="style-preview-btn" data-mask-type="blur">
-        ${renderIcon('blur_on', 16)}
-        <span>模糊</span>
-      </button>
+      <button type="button" class="style-preview-btn active" data-mask-type="mosaic">${renderIcon('grid_on', 16)}<span>馬賽克</span></button>
+      <button type="button" class="style-preview-btn" data-mask-type="blur">${renderIcon('blur_on', 16)}<span>模糊</span></button>
       <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-      <button type="button" class="style-preview-btn active" data-mask-shape="rect">
-        ${renderIcon('rectangle', 16)}
-        <span>方形</span>
-      </button>
-      <button type="button" class="style-preview-btn" data-mask-shape="ellipse">
-        ${renderIcon('circle', 16)}
-        <span>圓形</span>
-      </button>
+      <button type="button" class="style-preview-btn active" data-mask-shape="rect">${renderIcon('rectangle', 16)}<span>方形</span></button>
+      <button type="button" class="style-preview-btn" data-mask-shape="ellipse">${renderIcon('circle', 16)}<span>圓形</span></button>
       <div class="slider-wrap">
         <span>強度</span>
         <input type="range" id="maskStrength" min="6" max="32" value="14" />
@@ -244,39 +310,18 @@ app.innerHTML = `
     </div>
 
     <div id="imageOptions" class="group hidden" style="border-right:none; gap:8px;">
-      <button type="button" id="btnCropRect" class="style-preview-btn" title="在圖片上拖曳矩形框選裁切">
-        ${renderIcon('crop', 16)}
-        <span>矩形裁切</span>
-      </button>
-      <button type="button" id="btnCropFree" class="style-preview-btn" title="在圖片上自由圈選不規則形狀裁切">
-        ${renderIcon('lasso_select', 16)}
-        <span>不規則裁切</span>
-      </button>
-      <button type="button" id="btnCropReset" class="style-preview-btn" title="還原為未裁切前的原圖">
-        ${renderIcon('restart_alt', 16)}
-        <span>還原原圖</span>
-      </button>
+      <button type="button" id="btnCropRect" class="style-preview-btn">${renderIcon('crop', 16)}<span>矩形裁切</span></button>
+      <button type="button" id="btnCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span>不規則裁切</span></button>
+      <button type="button" id="btnCropReset" class="style-preview-btn">${renderIcon('restart_alt', 16)}<span>還原原圖</span></button>
       <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-      <button type="button" id="btnImgRotateLeft" class="style-preview-btn" title="圖片向左旋轉 90°">
-        ${renderIcon('rotate_left', 16)}
-        <span>左轉 90°</span>
-      </button>
-      <button type="button" id="btnImgRotateRight" class="style-preview-btn" title="圖片向右旋轉 90°">
-        ${renderIcon('rotate_right', 16)}
-        <span>右轉 90°</span>
-      </button>
+      <button type="button" id="btnImgRotateLeft" class="style-preview-btn">${renderIcon('rotate_left', 16)}<span>左轉 90°</span></button>
+      <button type="button" id="btnImgRotateRight" class="style-preview-btn">${renderIcon('rotate_right', 16)}<span>右轉 90°</span></button>
       <span id="cropModeHint" class="hidden" style="color:#60a5fa; font-size:12px; font-weight:700;">請在圖片上拖曳圈選裁切範圍</span>
     </div>
 
     <div id="bgCropOptions" class="group hidden" style="border-right:none; gap:8px; flex-wrap:wrap;">
-      <button type="button" id="btnBgCropRect" class="style-preview-btn active" title="矩形裁切（8 控制點）">
-        ${renderIcon('crop', 16)}
-        <span>矩形</span>
-      </button>
-      <button type="button" id="btnBgCropFree" class="style-preview-btn" title="不規則自由圈選裁切">
-        ${renderIcon('lasso_select', 16)}
-        <span>不規則</span>
-      </button>
+      <button type="button" id="btnBgCropRect" class="style-preview-btn active">${renderIcon('crop', 16)}<span>矩形</span></button>
+      <button type="button" id="btnBgCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span>不規則</span></button>
       <div id="bgCropRatios" class="group" style="border-right:1px solid var(--border); padding-right:8px; gap:4px;">
         <button type="button" class="style-preview-btn active" data-ratio="free" style="font-size:12px; padding:3px 8px;">自訂</button>
         <button type="button" class="style-preview-btn" data-ratio="1:1" style="font-size:12px; padding:3px 8px;">1:1</button>
@@ -285,27 +330,15 @@ app.innerHTML = `
         <button type="button" class="style-preview-btn" data-ratio="16:9" style="font-size:12px; padding:3px 8px;">16:9</button>
         <button type="button" class="style-preview-btn" data-ratio="9:16" style="font-size:12px; padding:3px 8px;">9:16</button>
       </div>
-      <button type="button" id="btnBgCropApply" class="primary" style="padding:4px 10px; font-size:12px;">
-        ${renderIcon('check', 16)}
-        <span>套用裁切</span>
-      </button>
+      <button type="button" id="btnBgCropApply" class="primary" style="padding:4px 10px; font-size:12px;">${renderIcon('check', 16)}<span>套用裁切</span></button>
       <button type="button" id="btnBgCropCancel" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">取消</button>
-      <button type="button" id="btnBgCropReset" class="style-preview-btn hidden" title="還原為未裁切前的原圖" style="font-size:12px; padding:4px 8px;">
-        ${renderIcon('restart_alt', 15)}
-        <span>還原原圖</span>
-      </button>
+      <button type="button" id="btnBgCropReset" class="style-preview-btn hidden" style="font-size:12px; padding:4px 8px;">${renderIcon('restart_alt', 15)}<span>還原原圖</span></button>
       <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-      <button type="button" id="btnRotateLeft" class="style-preview-btn" title="底圖向左旋轉 90°" style="font-size:12px; padding:4px 8px;">
-        ${renderIcon('rotate_left', 16)}
-        <span>左轉 90°</span>
-      </button>
-      <button type="button" id="btnRotateRight" class="style-preview-btn" title="底圖向右旋轉 90°" style="font-size:12px; padding:4px 8px;">
-        ${renderIcon('rotate_right', 16)}
-        <span>右轉 90°</span>
-      </button>
+      <button type="button" id="btnRotateLeft" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">${renderIcon('rotate_left', 16)}<span>左轉 90°</span></button>
+      <button type="button" id="btnRotateRight" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">${renderIcon('rotate_right', 16)}<span>右轉 90°</span></button>
     </div>
 
-    <div class="hint" id="hintText">可拖曳圖片到此，或按 Ctrl+V 貼上截圖</div>
+    <div class="hint" id="hintText">可拖曳圖片或 .goodshot 到此，或按 Ctrl+V 貼上截圖</div>
   </div>
 
   <div class="canvas-wrap" id="canvasWrap">
@@ -315,9 +348,59 @@ app.innerHTML = `
     </div>
   </div>
 
+  <!-- 新增空白畫紙 / 計算紙 Modal -->
+  <div id="paperModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="modal-title">新增空白畫紙（計算紙模式）</h3>
+      <div class="modal-row">
+        <span>紙張樣式</span>
+        <div class="modal-grid" id="paperPatternGroup">
+          <button type="button" class="style-preview-btn active" data-pattern="grid" style="justify-content:center;">方格紙</button>
+          <button type="button" class="style-preview-btn" data-pattern="dot" style="justify-content:center;">點點紙</button>
+          <button type="button" class="style-preview-btn" data-pattern="blank" style="justify-content:center;">純白紙</button>
+        </div>
+      </div>
+      <div class="modal-row">
+        <span>畫紙尺寸</span>
+        <select id="paperSizeSelect" class="ui-select">
+          <option value="920x520">預設畫布 (920 × 520)</option>
+          <option value="794x1123">A4 直式計算紙 (794 × 1123)</option>
+          <option value="1123x794">A4 橫式計算紙 (1123 × 794)</option>
+          <option value="1280x720">寬螢幕 16:9 (1280 × 720)</option>
+        </select>
+      </div>
+      <div class="modal-row">
+        <span>紙張底色 & 格距</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="paperBgSelect" class="ui-select" style="flex:1;">
+            <option value="#ffffff">純白 (#FFFFFF)</option>
+            <option value="#fefce8">護眼米黃 (#FEFCE8)</option>
+          </select>
+          <select id="paperSpacingSelect" class="ui-select">
+            <option value="20">細格 (20px)</option>
+            <option value="28" selected>標準 (28px)</option>
+            <option value="36">大格 (36px)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btnPaperCancel" class="style-preview-btn">取消</button>
+        <button type="button" id="btnPaperConfirm" class="primary">建立畫紙</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自動草稿恢復提示 -->
+  <div id="draftBanner" class="draft-banner hidden">
+    <span>偵測到上次未儲存的編輯草稿</span>
+    <button type="button" id="btnRestoreDraft" class="primary" style="padding:4px 10px; font-size:12px;">恢復草稿</button>
+    <button type="button" id="btnDismissDraft" class="style-preview-btn" style="padding:4px 8px; font-size:12px;">略過</button>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 `;
 
+// DOM References
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
 const canvasWrap = document.getElementById('canvasWrap') as HTMLDivElement;
@@ -326,6 +409,7 @@ const toast = document.getElementById('toast') as HTMLDivElement;
 
 const btnUpload = document.getElementById('btnUpload') as HTMLButtonElement;
 const fileInput = document.getElementById('fileInput') as HTMLInputElement;
+const btnNewPaper = document.getElementById('btnNewPaper') as HTMLButtonElement;
 const btnBgCrop = document.getElementById('btnBgCrop') as HTMLButtonElement;
 const btnRotateLeft = document.getElementById('btnRotateLeft') as HTMLButtonElement;
 const btnRotateRight = document.getElementById('btnRotateRight') as HTMLButtonElement;
@@ -347,26 +431,53 @@ const canvasStage = document.querySelector('.canvas-stage') as HTMLDivElement;
 const btnShare = document.getElementById('btnShare') as HTMLButtonElement;
 const shareMenu = document.getElementById('shareMenu') as HTMLDivElement;
 const btnCopyImage = document.getElementById('btnCopyImage') as HTMLButtonElement;
-const btnDownload = document.getElementById('btnDownload') as HTMLButtonElement;
+const btnDownloadPng = document.getElementById('btnDownloadPng') as HTMLButtonElement;
+const btnDownloadJpg = document.getElementById('btnDownloadJpg') as HTMLButtonElement;
+const btnDownloadWebp = document.getElementById('btnDownloadWebp') as HTMLButtonElement;
+const btnDownloadPdf = document.getElementById('btnDownloadPdf') as HTMLButtonElement;
+const btnSaveProject = document.getElementById('btnSaveProject') as HTMLButtonElement;
+const btnOpenProject = document.getElementById('btnOpenProject') as HTMLButtonElement;
 const btnMore = document.getElementById('btnMore') as HTMLButtonElement;
 const moreMenu = document.getElementById('moreMenu') as HTMLDivElement;
 const btnCopyBase64 = document.getElementById('btnCopyBase64') as HTMLButtonElement;
 const btnClear = document.getElementById('btnClear') as HTMLButtonElement;
 
+const layerOptions = document.getElementById('layerOptions') as HTMLDivElement;
+const btnLayerTop = document.getElementById('btnLayerTop') as HTMLButtonElement;
+const btnLayerUp = document.getElementById('btnLayerUp') as HTMLButtonElement;
+const btnLayerDown = document.getElementById('btnLayerDown') as HTMLButtonElement;
+const btnLayerBottom = document.getElementById('btnLayerBottom') as HTMLButtonElement;
+
 const arrowOptions = document.getElementById('arrowOptions') as HTMLDivElement;
-const arrowStyleButtons = document.querySelectorAll<HTMLButtonElement>('#arrowOptions .style-preview-btn');
+const arrowStyleButtons = document.querySelectorAll<HTMLButtonElement>('#arrowOptions .style-preview-btn[data-arrow-style]');
 const arrowPreviewTapered = document.getElementById('arrowPreviewTapered') as unknown as SVGSVGElement;
 const arrowPreviewRounded = document.getElementById('arrowPreviewRounded') as unknown as SVGSVGElement;
 const arrowWidthInput = document.getElementById('arrowWidth') as HTMLInputElement;
 const arrowWidthVal = document.getElementById('arrowWidthVal') as HTMLSpanElement;
+const btnArrowShadow = document.getElementById('btnArrowShadow') as HTMLButtonElement;
+
+const shapeOptions = document.getElementById('shapeOptions') as HTMLDivElement;
+const shapeKindButtons = document.querySelectorAll<HTMLButtonElement>('#shapeOptions .style-preview-btn[data-shape-kind]');
+const shapeStrokeWidthInput = document.getElementById('shapeStrokeWidth') as HTMLInputElement;
+const shapeStrokeWidthVal = document.getElementById('shapeStrokeWidthVal') as HTMLSpanElement;
+const shapeRadiusWrap = document.getElementById('shapeRadiusWrap') as HTMLDivElement;
+const shapeRadiusInput = document.getElementById('shapeRadius') as HTMLInputElement;
+const shapeRadiusVal = document.getElementById('shapeRadiusVal') as HTMLSpanElement;
+const btnShapeDashed = document.getElementById('btnShapeDashed') as HTMLButtonElement;
+const btnShapeShadow = document.getElementById('btnShapeShadow') as HTMLButtonElement;
+const btnShapeSpotlight = document.getElementById('btnShapeSpotlight') as HTMLButtonElement;
+const spotlightOpacityWrap = document.getElementById('spotlightOpacityWrap') as HTMLDivElement;
+const spotlightOpacityInput = document.getElementById('spotlightOpacity') as HTMLInputElement;
+const spotlightOpacityVal = document.getElementById('spotlightOpacityVal') as HTMLSpanElement;
 
 const textOptions = document.getElementById('textOptions') as HTMLDivElement;
-const textStyleButtons = document.querySelectorAll<HTMLButtonElement>('#textOptions .style-preview-btn');
+const textStyleButtons = document.querySelectorAll<HTMLButtonElement>('#textOptions .style-preview-btn[data-text-style]');
 const textPreviewCapsule = document.getElementById('textPreviewCapsule') as HTMLSpanElement;
 const textPreviewOutline = document.getElementById('textPreviewOutline') as HTMLSpanElement;
 const fontFamilySelect = document.getElementById('fontFamilySelect') as HTMLSelectElement;
 const fontSizeInput = document.getElementById('fontSize') as HTMLInputElement;
 const fontSizeVal = document.getElementById('fontSizeVal') as HTMLSpanElement;
+const btnTextShadow = document.getElementById('btnTextShadow') as HTMLButtonElement;
 
 const stepOptions = document.getElementById('stepOptions') as HTMLDivElement;
 const stepStyleButtons = document.querySelectorAll<HTMLButtonElement>('#stepOptions .style-preview-btn');
@@ -414,24 +525,47 @@ const btnBgCropApply = document.getElementById('btnBgCropApply') as HTMLButtonEl
 const btnBgCropCancel = document.getElementById('btnBgCropCancel') as HTMLButtonElement;
 const btnBgCropReset = document.getElementById('btnBgCropReset') as HTMLButtonElement;
 
+const paperModal = document.getElementById('paperModal') as HTMLDivElement;
+const paperPatternButtons = document.querySelectorAll<HTMLButtonElement>('#paperPatternGroup button');
+const paperSizeSelect = document.getElementById('paperSizeSelect') as HTMLSelectElement;
+const paperBgSelect = document.getElementById('paperBgSelect') as HTMLSelectElement;
+const paperSpacingSelect = document.getElementById('paperSpacingSelect') as HTMLSelectElement;
+const btnPaperCancel = document.getElementById('btnPaperCancel') as HTMLButtonElement;
+const btnPaperConfirm = document.getElementById('btnPaperConfirm') as HTMLButtonElement;
+
+const draftBanner = document.getElementById('draftBanner') as HTMLDivElement;
+const btnRestoreDraft = document.getElementById('btnRestoreDraft') as HTMLButtonElement;
+const btnDismissDraft = document.getElementById('btnDismissDraft') as HTMLButtonElement;
+
 // State
 let currentTool: ToolType = 'select';
 let currentColor = '#ef4444';
 let currentArrowStyle: ArrowStyle = 'tapered';
+let currentArrowShadow = true;
+let currentShapeKind: ShapeKind = 'rect';
+let currentShapeDashed = false;
+let currentShapeShadow = true;
+let currentShapeSpotlight = false;
 let currentTextStyle: TextStyle = 'capsule';
+let currentTextShadow = true;
 let currentFontFamily = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 let currentStepStyle: StepStyle = 'circle';
 let currentEmoji = '✅';
 let currentMaskType: MaskType = 'mosaic';
 let currentMaskShape: MaskShape = 'rect';
 let currentPenMode: PenMode = 'pen';
+let selectedPaperPattern: PaperPattern = 'grid';
 
 let bgImage: HTMLImageElement | null = null;
 let origBgImage: HTMLImageElement | null = null;
+let paperMode = false;
 let objects: AnnotationObject[] = [];
 const historyManager = new HistoryManager(40);
 let selectedId: string | null = null;
 let selectedIds: string[] = [];
+let clipboardObj: AnnotationObject | null = null;
+let pendingDraft: GoodShotProjectFile | null = null;
+let draftTimer: number | undefined;
 
 let imageCropMode: ImageCropMode = null;
 let isCroppingImage = false;
@@ -500,6 +634,21 @@ function showToast(msg: string): void {
   toastTimer = window.setTimeout(() => toast.classList.add('hidden'), 2000);
 }
 
+function scheduleAutoDraft(): void {
+  window.clearTimeout(draftTimer);
+  draftTimer = window.setTimeout(() => {
+    const data = serializeProject({
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+      paperMode,
+      bgImage,
+      origBgImage,
+      objects
+    });
+    saveAutoDraft(data).catch(() => {});
+  }, 600);
+}
+
 function updateHistoryButtons(): void {
   btnUndo.disabled = !historyManager.canUndo;
   btnRedo.disabled = !historyManager.canRedo;
@@ -510,9 +659,11 @@ function saveHistory(): void {
     objects,
     bgImage,
     canvasWidth: canvas.width,
-    canvasHeight: canvas.height
+    canvasHeight: canvas.height,
+    paperMode
   });
   updateHistoryButtons();
+  scheduleAutoDraft();
 }
 
 function restoreUndo(): void {
@@ -520,11 +671,13 @@ function restoreUndo(): void {
     objects,
     bgImage,
     canvasWidth: canvas.width,
-    canvasHeight: canvas.height
+    canvasHeight: canvas.height,
+    paperMode
   });
   if (!prev) return;
   objects = prev.objects;
   bgImage = prev.bgImage;
+  paperMode = prev.paperMode;
   canvas.width = prev.canvasWidth;
   canvas.height = prev.canvasHeight;
   selectedId = null;
@@ -533,6 +686,7 @@ function restoreUndo(): void {
   applyZoom();
   updateSubbar();
   render();
+  scheduleAutoDraft();
   showToast('已復原');
 }
 
@@ -541,11 +695,13 @@ function restoreRedo(): void {
     objects,
     bgImage,
     canvasWidth: canvas.width,
-    canvasHeight: canvas.height
+    canvasHeight: canvas.height,
+    paperMode
   });
   if (!next) return;
   objects = next.objects;
   bgImage = next.bgImage;
+  paperMode = next.paperMode;
   canvas.width = next.canvasWidth;
   canvas.height = next.canvasHeight;
   selectedId = null;
@@ -554,6 +710,7 @@ function restoreRedo(): void {
   applyZoom();
   updateSubbar();
   render();
+  scheduleAutoDraft();
   showToast('已重做');
 }
 
@@ -645,7 +802,9 @@ function updateSubbar(): void {
   const sel = objects.find((o) => o.id === selectedId);
   btnDelete.disabled = !selectedId && selectedIds.length === 0;
 
+  layerOptions.classList.toggle('hidden', !sel || isBgCropping);
   arrowOptions.classList.add('hidden');
+  shapeOptions.classList.add('hidden');
   textOptions.classList.add('hidden');
   stepOptions.classList.add('hidden');
   emojiOptions.classList.add('hidden');
@@ -670,15 +829,39 @@ function updateSubbar(): void {
     arrowOptions.classList.remove('hidden');
     const st = sel && sel.type === 'arrow' ? sel.style : currentArrowStyle;
     arrowStyleButtons.forEach((b) => b.classList.toggle('active', b.dataset.arrowStyle === st));
+    const sh = sel && sel.type === 'arrow' ? sel.shadow !== false : currentArrowShadow;
+    btnArrowShadow.classList.toggle('active', sh);
     if (sel && sel.type === 'arrow') {
-      const w = sel.width !== undefined ? sel.width : 8;
-      arrowWidthInput.value = String(w);
-      arrowWidthVal.textContent = String(w);
+      arrowWidthInput.value = String(sel.width ?? 8);
+      arrowWidthVal.textContent = String(sel.width ?? 8);
+    }
+  } else if (currentTool === 'shape' || (sel && sel.type === 'shape')) {
+    shapeOptions.classList.remove('hidden');
+    const sk = sel && sel.type === 'shape' ? sel.shape : currentShapeKind;
+    shapeKindButtons.forEach((b) => b.classList.toggle('active', b.dataset.shapeKind === sk));
+    shapeRadiusWrap.classList.toggle('hidden', sk !== 'roundRect');
+    const dashed = sel && sel.type === 'shape' ? sel.dashed : currentShapeDashed;
+    const shadow = sel && sel.type === 'shape' ? sel.shadow : currentShapeShadow;
+    const spotlight = sel && sel.type === 'shape' ? sel.spotlight : currentShapeSpotlight;
+    btnShapeDashed.classList.toggle('active', dashed);
+    btnShapeShadow.classList.toggle('active', shadow);
+    btnShapeSpotlight.classList.toggle('hidden', sk === 'line');
+    btnShapeSpotlight.classList.toggle('active', spotlight);
+    spotlightOpacityWrap.classList.toggle('hidden', sk === 'line' || !spotlight);
+    if (sel && sel.type === 'shape') {
+      shapeStrokeWidthInput.value = String(sel.strokeWidth);
+      shapeStrokeWidthVal.textContent = String(sel.strokeWidth);
+      shapeRadiusInput.value = String(sel.borderRadius || 18);
+      shapeRadiusVal.textContent = String(sel.borderRadius || 18);
+      const op = Math.round((sel.spotlightOpacity || 0.55) * 100);
+      spotlightOpacityInput.value = String(op);
+      spotlightOpacityVal.textContent = `${op}%`;
     }
   } else if (currentTool === 'text' || (sel && sel.type === 'text')) {
     textOptions.classList.remove('hidden');
     const st = sel && sel.type === 'text' ? sel.style : currentTextStyle;
     textStyleButtons.forEach((b) => b.classList.toggle('active', b.dataset.textStyle === st));
+    btnTextShadow.classList.toggle('active', sel && sel.type === 'text' ? sel.shadow !== false : currentTextShadow);
     if (sel && sel.type === 'text') {
       fontSizeInput.value = String(sel.fontSize);
       fontSizeVal.textContent = String(sel.fontSize);
@@ -768,6 +951,7 @@ function closeTextEditor(commit: boolean): void {
   textOverlay.classList.add('hidden');
   updateSubbar();
   render();
+  scheduleAutoDraft();
 }
 
 textOverlay.addEventListener('keydown', (e) => {
@@ -928,7 +1112,8 @@ canvas.addEventListener('pointerdown', (e) => {
       color: currentColor,
       fontSize: Number(fontSizeInput.value),
       style: currentTextStyle,
-      fontFamily: currentFontFamily
+      fontFamily: currentFontFamily,
+      shadow: currentTextShadow
     };
     objects.push(obj);
     selectedId = obj.id;
@@ -987,7 +1172,29 @@ canvas.addEventListener('pointerdown', (e) => {
       y2: pos.y,
       color: currentColor,
       style: currentArrowStyle,
-      width: Number(arrowWidthInput.value)
+      width: Number(arrowWidthInput.value),
+      shadow: currentArrowShadow
+    };
+    return;
+  }
+
+  if (currentTool === 'shape') {
+    isDrawing = true;
+    activeObj = {
+      id: uid(),
+      type: 'shape',
+      shape: currentShapeKind,
+      x: pos.x,
+      y: pos.y,
+      w: 0,
+      h: 0,
+      color: currentColor,
+      strokeWidth: Number(shapeStrokeWidthInput.value),
+      dashed: currentShapeDashed,
+      borderRadius: Number(shapeRadiusInput.value),
+      shadow: currentShapeShadow,
+      spotlight: currentShapeKind !== 'line' && currentShapeSpotlight,
+      spotlightOpacity: Number(spotlightOpacityInput.value) / 100
     };
     return;
   }
@@ -1182,7 +1389,7 @@ canvas.addEventListener('pointermove', (e) => {
           obj.x = ox + (orig.x - ox) * scale;
           obj.y = oy + (orig.y - oy) * scale;
           obj.size = Math.max(16, orig.size * scale);
-        } else if (obj.type === 'image' || obj.type === 'mosaic' || obj.type === 'blur') {
+        } else if (obj.type === 'image' || obj.type === 'mosaic' || obj.type === 'blur' || obj.type === 'shape') {
           obj.x = ox + (orig.x - ox) * scale;
           obj.y = oy + (orig.y - oy) * scale;
           obj.w = orig.w * scale;
@@ -1218,6 +1425,21 @@ canvas.addEventListener('pointermove', (e) => {
         arrowWidthInput.value = String(Math.min(60, nw));
         arrowWidthVal.textContent = String(nw);
       }
+    } else if (obj.type === 'shape' && dragMode === 'line-start') {
+      obj.x = pos.x;
+      obj.y = pos.y;
+      obj.w = dragOrig.x + dragOrig.w - pos.x;
+      obj.h = dragOrig.y + dragOrig.h - pos.y;
+    } else if (obj.type === 'shape' && dragMode === 'line-end') {
+      obj.w = pos.x - obj.x;
+      obj.h = pos.y - obj.y;
+    } else if (dragMode === 'resize-shape' && obj.type === 'shape') {
+      const bx = dragOrig.w < 0 ? dragOrig.x + dragOrig.w : dragOrig.x;
+      const by = dragOrig.h < 0 ? dragOrig.y + dragOrig.h : dragOrig.y;
+      obj.x = bx;
+      obj.y = by;
+      obj.w = Math.max(12, pos.x - bx);
+      obj.h = Math.max(12, pos.y - by);
     } else if (dragMode === 'resize-emoji' && obj.type === 'emoji') {
       obj.size = Math.max(20, Math.min(180, dragOrig.size + (dx + dy) * 0.8));
       emojiSizeInput.value = String(Math.round(obj.size));
@@ -1269,6 +1491,24 @@ canvas.addEventListener('pointermove', (e) => {
       if (activeObj.type === 'arrow') {
         activeObj.x2 = pos.x;
         activeObj.y2 = pos.y;
+      } else if (activeObj.type === 'shape') {
+        let dx = pos.x - activeObj.x;
+        let dy = pos.y - activeObj.y;
+        if (e.shiftKey) {
+          if (activeObj.shape === 'line') {
+            const ang = Math.atan2(dy, dx);
+            const snapped = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
+            const len = Math.hypot(dx, dy);
+            dx = Math.cos(snapped) * len;
+            dy = Math.sin(snapped) * len;
+          } else {
+            const size = Math.max(Math.abs(dx), Math.abs(dy));
+            dx = dx < 0 ? -size : size;
+            dy = dy < 0 ? -size : size;
+          }
+        }
+        activeObj.w = dx;
+        activeObj.h = dy;
       } else if (activeObj.type === 'pen') {
         const pts = activeObj.points;
         const prev = pts[pts.length - 1];
@@ -1320,6 +1560,7 @@ window.addEventListener('pointerup', () => {
     isDragging = false;
     dragMode = null;
     dragOrig = null;
+    scheduleAutoDraft();
     return;
   }
   if (isDrawing) {
@@ -1340,6 +1581,10 @@ window.addEventListener('pointerup', () => {
     if (activeObj) {
       const valid =
         (activeObj.type === 'arrow' && Math.hypot(activeObj.x2 - activeObj.x1, activeObj.y2 - activeObj.y1) > 10) ||
+        (activeObj.type === 'shape' &&
+          (activeObj.shape === 'line'
+            ? Math.hypot(activeObj.w, activeObj.h) > 8
+            : Math.abs(activeObj.w) > 8 && Math.abs(activeObj.h) > 8)) ||
         (activeObj.type === 'pen' && activeObj.points.length > 1) ||
         ((activeObj.type === 'mosaic' || activeObj.type === 'blur') &&
           Math.abs(activeObj.w) > 8 &&
@@ -1469,6 +1714,21 @@ function getExportCanvas(): HTMLCanvasElement {
   });
 }
 
+// Layer Ordering
+function applyLayerOrder(action: 'top' | 'up' | 'down' | 'bottom'): void {
+  if (!selectedId) return;
+  saveHistory();
+  if (action === 'top') objects = bringToFront(objects, selectedId);
+  else if (action === 'up') objects = bringForward(objects, selectedId);
+  else if (action === 'down') objects = sendBackward(objects, selectedId);
+  else objects = sendToBack(objects, selectedId);
+  render();
+}
+btnLayerTop.addEventListener('click', () => applyLayerOrder('top'));
+btnLayerUp.addEventListener('click', () => applyLayerOrder('up'));
+btnLayerDown.addEventListener('click', () => applyLayerOrder('down'));
+btnLayerBottom.addEventListener('click', () => applyLayerOrder('bottom'));
+
 // Toolbar & Subbar Bindings
 toolButtons.forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool as ToolType)));
 
@@ -1526,6 +1786,86 @@ arrowWidthInput.addEventListener('input', () => {
   }
 });
 
+btnArrowShadow.addEventListener('click', () => {
+  currentArrowShadow = !currentArrowShadow;
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'arrow');
+  if (sel && sel.type === 'arrow') {
+    saveHistory();
+    sel.shadow = sel.shadow === false;
+    render();
+  }
+  updateSubbar();
+});
+
+// Shape option listeners
+shapeKindButtons.forEach((b) =>
+  b.addEventListener('click', () => {
+    currentShapeKind = b.dataset.shapeKind as ShapeKind;
+    const sel = objects.find((o) => o.id === selectedId && o.type === 'shape');
+    if (sel && sel.type === 'shape') {
+      saveHistory();
+      sel.shape = currentShapeKind;
+      if (sel.shape === 'line') sel.spotlight = false;
+      render();
+    }
+    updateSubbar();
+  })
+);
+shapeStrokeWidthInput.addEventListener('input', () => {
+  shapeStrokeWidthVal.textContent = shapeStrokeWidthInput.value;
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'shape');
+  if (sel && sel.type === 'shape') {
+    sel.strokeWidth = Number(shapeStrokeWidthInput.value);
+    render();
+  }
+});
+shapeRadiusInput.addEventListener('input', () => {
+  shapeRadiusVal.textContent = shapeRadiusInput.value;
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'shape');
+  if (sel && sel.type === 'shape') {
+    sel.borderRadius = Number(shapeRadiusInput.value);
+    render();
+  }
+});
+btnShapeDashed.addEventListener('click', () => {
+  currentShapeDashed = !currentShapeDashed;
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'shape');
+  if (sel && sel.type === 'shape') {
+    saveHistory();
+    sel.dashed = !sel.dashed;
+    render();
+  }
+  updateSubbar();
+});
+btnShapeShadow.addEventListener('click', () => {
+  currentShapeShadow = !currentShapeShadow;
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'shape');
+  if (sel && sel.type === 'shape') {
+    saveHistory();
+    sel.shadow = !sel.shadow;
+    render();
+  }
+  updateSubbar();
+});
+btnShapeSpotlight.addEventListener('click', () => {
+  currentShapeSpotlight = !currentShapeSpotlight;
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'shape');
+  if (sel && sel.type === 'shape' && sel.shape !== 'line') {
+    saveHistory();
+    sel.spotlight = !sel.spotlight;
+    render();
+  }
+  updateSubbar();
+});
+spotlightOpacityInput.addEventListener('input', () => {
+  spotlightOpacityVal.textContent = `${spotlightOpacityInput.value}%`;
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'shape');
+  if (sel && sel.type === 'shape') {
+    sel.spotlightOpacity = Number(spotlightOpacityInput.value) / 100;
+    render();
+  }
+});
+
 textStyleButtons.forEach((b) =>
   b.addEventListener('click', () => {
     currentTextStyle = b.dataset.textStyle as TextStyle;
@@ -1538,6 +1878,16 @@ textStyleButtons.forEach((b) =>
     updateSubbar();
   })
 );
+btnTextShadow.addEventListener('click', () => {
+  currentTextShadow = !currentTextShadow;
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'text');
+  if (sel && sel.type === 'text') {
+    saveHistory();
+    sel.shadow = sel.shadow === false;
+    render();
+  }
+  updateSubbar();
+});
 
 fontFamilySelect.addEventListener('change', () => {
   currentFontFamily = fontFamilySelect.value;
@@ -1719,7 +2069,54 @@ btnImgRotateRight.addEventListener('click', () => {
   showToast('已將圖片向右旋轉 90°');
 });
 
-// Background Crop & Rotate (restored btnBgCrop click listener!)
+// Paper Modal
+btnNewPaper.addEventListener('click', () => {
+  paperModal.classList.remove('hidden');
+});
+btnPaperCancel.addEventListener('click', () => {
+  paperModal.classList.add('hidden');
+});
+paperPatternButtons.forEach((b) =>
+  b.addEventListener('click', () => {
+    selectedPaperPattern = b.dataset.pattern as PaperPattern;
+    paperPatternButtons.forEach((x) => x.classList.toggle('active', x === b));
+  })
+);
+btnPaperConfirm.addEventListener('click', async () => {
+  const [wStr, hStr] = paperSizeSelect.value.split('x');
+  const width = Number(wStr) || 920;
+  const height = Number(hStr) || 520;
+  const bgColor = paperBgSelect.value;
+  const spacing = Number(paperSpacingSelect.value) || 28;
+  const img = await createPaperImage({
+    pattern: selectedPaperPattern,
+    bgColor,
+    spacing,
+    width,
+    height
+  });
+  bgImage = img;
+  origBgImage = img;
+  paperMode = true;
+  isBgCropping = false;
+  btnBgCrop.classList.remove('active');
+  canvas.width = width;
+  canvas.height = height;
+  objects = [];
+  historyManager.clear();
+  selectedId = null;
+  selectedIds = [];
+  updateHistoryButtons();
+  zoomScale = null;
+  applyZoom();
+  updateSubbar();
+  render();
+  scheduleAutoDraft();
+  paperModal.classList.add('hidden');
+  showToast('已建立空白計算紙（Ctrl+V 可貼上題目截圖）');
+});
+
+// Background Crop & Rotate
 btnBgCrop.addEventListener('click', () => {
   if (!bgImage) return;
   isBgCropping = !isBgCropping;
@@ -1904,20 +2301,35 @@ function rotateBgImage(dir: -1 | 1): void {
         o.points = o.points.map((p) =>
           dir === 1 ? { ...p, x: oldH - p.y, y: p.x } : { ...p, x: p.y, y: oldW - p.x }
         );
-      } else if (o.type === 'mosaic' || o.type === 'blur' || o.type === 'image') {
-        const x = o.w < 0 ? o.x + o.w : o.x;
-        const y = o.h < 0 ? o.y + o.h : o.y;
-        const w = Math.abs(o.w);
-        const h = Math.abs(o.h);
-        if (dir === 1) {
-          o.x = oldH - (y + h);
-          o.y = x;
+      } else if (o.type === 'mosaic' || o.type === 'blur' || o.type === 'image' || o.type === 'shape') {
+        if (o.type === 'shape' && o.shape === 'line') {
+          const x1 = o.x;
+          const y1 = o.y;
+          const x2 = o.x + o.w;
+          const y2 = o.y + o.h;
+          const nx1 = dir === 1 ? oldH - y1 : y1;
+          const ny1 = dir === 1 ? x1 : oldW - x1;
+          const nx2 = dir === 1 ? oldH - y2 : y2;
+          const ny2 = dir === 1 ? x2 : oldW - x2;
+          o.x = nx1;
+          o.y = ny1;
+          o.w = nx2 - nx1;
+          o.h = ny2 - ny1;
         } else {
-          o.x = y;
-          o.y = oldW - (x + w);
+          const x = o.w < 0 ? o.x + o.w : o.x;
+          const y = o.h < 0 ? o.y + o.h : o.y;
+          const w = Math.abs(o.w);
+          const h = Math.abs(o.h);
+          if (dir === 1) {
+            o.x = oldH - (y + h);
+            o.y = x;
+          } else {
+            o.x = y;
+            o.y = oldW - (x + w);
+          }
+          o.w = h;
+          o.h = w;
         }
-        o.w = h;
-        o.h = w;
       } else {
         if (dir === 1) {
           const nx = oldH - o.y;
@@ -2013,14 +2425,59 @@ btnDelete.addEventListener('click', () => {
   render();
 });
 
-btnDownload.addEventListener('click', () => {
-  const out = getExportCanvas();
+function triggerDownload(dataUrl: string, filename: string): void {
   const a = document.createElement('a');
-  a.download = `annotated_${Date.now()}.png`;
-  a.href = out.toDataURL('image/png');
+  a.download = filename;
+  a.href = dataUrl;
   a.click();
+}
+
+btnDownloadPng.addEventListener('click', () => {
+  const out = getExportCanvas();
+  triggerDownload(exportCanvasDataUrl(out, 'png'), `goodshot_${Date.now()}.png`);
   shareMenu.classList.add('hidden');
   showToast('已下載 PNG');
+});
+btnDownloadJpg.addEventListener('click', () => {
+  const out = getExportCanvas();
+  triggerDownload(exportCanvasDataUrl(out, 'jpeg', 0.92), `goodshot_${Date.now()}.jpg`);
+  shareMenu.classList.add('hidden');
+  showToast('已下載 JPG');
+});
+btnDownloadWebp.addEventListener('click', () => {
+  const out = getExportCanvas();
+  triggerDownload(exportCanvasDataUrl(out, 'webp', 0.92), `goodshot_${Date.now()}.webp`);
+  shareMenu.classList.add('hidden');
+  showToast('已下載 WebP');
+});
+btnDownloadPdf.addEventListener('click', async () => {
+  shareMenu.classList.add('hidden');
+  showToast('正在產生 PDF...');
+  const out = getExportCanvas();
+  await exportCanvasAsPdf(out, `goodshot_${Date.now()}.pdf`);
+  showToast('已下載 PDF');
+});
+
+btnSaveProject.addEventListener('click', () => {
+  shareMenu.classList.add('hidden');
+  const project = serializeProject({
+    canvasWidth: canvas.width,
+    canvasHeight: canvas.height,
+    paperMode,
+    bgImage,
+    origBgImage,
+    objects
+  });
+  const blob = new Blob([JSON.stringify(project)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  triggerDownload(url, `goodshot_${Date.now()}.goodshot`);
+  URL.revokeObjectURL(url);
+  showToast('已儲存專案檔 (.goodshot)');
+});
+
+btnOpenProject.addEventListener('click', () => {
+  shareMenu.classList.add('hidden');
+  fileInput.click();
 });
 
 btnShare.addEventListener('click', (e) => {
@@ -2091,14 +2548,48 @@ document.addEventListener('click', () => {
   emojiPopover.classList.add('hidden');
 });
 
-function loadBgFile(file: File | undefined): void {
-  if (!file || !file.type.startsWith('image/')) return;
+async function loadProjectJson(project: GoodShotProjectFile): Promise<void> {
+  const restored = await deserializeProject(project);
+  bgImage = restored.bgImage;
+  origBgImage = restored.origBgImage;
+  paperMode = restored.paperMode;
+  canvas.width = restored.canvasWidth;
+  canvas.height = restored.canvasHeight;
+  objects = restored.objects;
+  historyManager.clear();
+  selectedId = null;
+  selectedIds = [];
+  updateHistoryButtons();
+  zoomScale = null;
+  applyZoom();
+  updateSubbar();
+  render();
+  showToast('已載入專案檔，可繼續編輯！');
+}
+
+function loadBgOrProjectFile(file: File | undefined): void {
+  if (!file) return;
+  if (file.name.endsWith('.goodshot') || file.type === 'application/json') {
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const json = JSON.parse(ev.target?.result as string) as GoodShotProjectFile;
+        await loadProjectJson(json);
+      } catch {
+        showToast('無法讀取 .goodshot 專案檔');
+      }
+    };
+    reader.readAsText(file);
+    return;
+  }
+  if (!file.type.startsWith('image/')) return;
   const reader = new FileReader();
   reader.onload = (ev) => {
     const img = new Image();
     img.onload = () => {
       bgImage = img;
       origBgImage = img;
+      paperMode = false;
       isBgCropping = false;
       btnBgCrop.classList.remove('active');
       canvas.width = img.width;
@@ -2112,6 +2603,7 @@ function loadBgFile(file: File | undefined): void {
       applyZoom();
       updateSubbar();
       render();
+      scheduleAutoDraft();
       showToast('圖片已載入');
     };
     img.src = ev.target?.result as string;
@@ -2126,7 +2618,7 @@ function insertStickerFile(file: File | undefined): void {
     const img = new Image();
     img.onload = () => {
       saveHistory();
-      const maxW = Math.min(260, canvas.width * 0.4);
+      const maxW = Math.min(paperMode ? canvas.width * 0.75 : 260, canvas.width * 0.75);
       const ratio = img.naturalWidth / img.naturalHeight;
       const w = img.naturalWidth > maxW ? maxW : img.naturalWidth;
       const h = w / ratio;
@@ -2136,7 +2628,7 @@ function insertStickerFile(file: File | undefined): void {
         img,
         origImg: img,
         x: (canvas.width - w) / 2,
-        y: (canvas.height - h) / 2,
+        y: paperMode ? 24 : (canvas.height - h) / 2,
         w,
         h,
         rotation: 0
@@ -2145,7 +2637,7 @@ function insertStickerFile(file: File | undefined): void {
       selectedId = obj.id;
       selectedIds = [obj.id];
       setTool('select');
-      showToast('已插入圖片');
+      showToast(paperMode ? '已貼上題目截圖，下方可直接計算！' : '已插入圖片');
     };
     img.src = ev.target?.result as string;
   };
@@ -2154,7 +2646,7 @@ function insertStickerFile(file: File | undefined): void {
 
 btnUpload.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', () => {
-  loadBgFile(fileInput.files?.[0]);
+  loadBgOrProjectFile(fileInput.files?.[0]);
   fileInput.value = '';
 });
 btnInsertImage.addEventListener('click', () => insertImageInput.click());
@@ -2166,33 +2658,93 @@ insertImageInput.addEventListener('change', () => {
 canvasWrap.addEventListener('dragover', (e) => e.preventDefault());
 canvasWrap.addEventListener('drop', (e) => {
   e.preventDefault();
-  if (e.dataTransfer?.files.length) loadBgFile(e.dataTransfer.files[0]);
+  if (e.dataTransfer?.files.length) loadBgOrProjectFile(e.dataTransfer.files[0]);
 });
+
 window.addEventListener('paste', (e) => {
+  if (editingTextId) return;
   const items = e.clipboardData?.items;
-  if (!items) return;
-  for (const item of items) {
-    if (item.type.includes('image')) {
-      const f = item.getAsFile();
-      if (f) loadBgFile(f);
-      break;
+  if (items) {
+    for (const item of items) {
+      if (item.type.includes('image')) {
+        const f = item.getAsFile();
+        if (f) {
+          // On blank/grid/dot paper mode, paste screenshot as movable sticker object so paper stays intact
+          if (paperMode) insertStickerFile(f);
+          else loadBgOrProjectFile(f);
+        }
+        return;
+      }
     }
   }
+  if (clipboardObj) {
+    saveHistory();
+    const copy = duplicateAnnotation(clipboardObj, 24);
+    objects.push(copy);
+    selectedId = copy.id;
+    selectedIds = [copy.id];
+    clipboardObj = copy;
+    updateSubbar();
+    render();
+    showToast('已貼上物件');
+  }
 });
+
 window.addEventListener('keydown', (e) => {
   if (editingTextId) return;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+  const ctrl = e.ctrlKey || e.metaKey;
+  const key = e.key.toLowerCase();
+  if (ctrl && key === 'z') {
     e.preventDefault();
     if (e.shiftKey) restoreRedo();
     else restoreUndo();
-  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+  } else if (ctrl && key === 'y') {
     e.preventDefault();
     restoreRedo();
-  }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && (selectedId || selectedIds.length)) {
+  } else if (ctrl && key === 'c' && selectedId) {
+    const sel = objects.find((o) => o.id === selectedId);
+    if (sel) {
+      clipboardObj = sel;
+      showToast('已複製選取物件');
+    }
+  } else if (ctrl && key === 'd' && selectedId) {
+    e.preventDefault();
+    const sel = objects.find((o) => o.id === selectedId);
+    if (sel) {
+      saveHistory();
+      const copy = duplicateAnnotation(sel, 24);
+      objects.push(copy);
+      selectedId = copy.id;
+      selectedIds = [copy.id];
+      updateSubbar();
+      render();
+      showToast('已複製物件');
+    }
+  } else if (ctrl && e.key === ']' && selectedId) {
+    e.preventDefault();
+    applyLayerOrder('up');
+  } else if (ctrl && e.key === '[' && selectedId) {
+    e.preventDefault();
+    applyLayerOrder('down');
+  } else if ((e.key === 'Delete' || e.key === 'Backspace') && (selectedId || selectedIds.length)) {
     e.preventDefault();
     btnDelete.click();
   }
+});
+
+btnRestoreDraft.addEventListener('click', async () => {
+  if (!pendingDraft) return;
+  try {
+    await loadProjectJson(pendingDraft);
+  } catch {
+    showToast('草稿恢復失敗');
+  }
+  pendingDraft = null;
+  draftBanner.classList.add('hidden');
+});
+btnDismissDraft.addEventListener('click', () => {
+  pendingDraft = null;
+  draftBanner.classList.add('hidden');
 });
 
 function initDemo(): void {
@@ -2211,18 +2763,19 @@ function initDemo(): void {
   octx.fillRect(60, 104, 800, 356);
   octx.fillStyle = '#cbd5e1';
   octx.font = 'bold 15px sans-serif';
-  octx.fillText('示範畫布（可上傳圖片、拖曳放入或按 Ctrl+V 貼上截圖）', 84, 87);
+  octx.fillText('示範畫布（可上傳圖片、開啟空白方格計算紙，或按 Ctrl+V 貼上截圖）', 84, 87);
   octx.fillStyle = '#334155';
   octx.font = 'bold 24px sans-serif';
-  octx.fillText('GoodShot 圖片標註與局部遮蔽編輯器', 96, 165);
+  octx.fillText('GoodShot 圖片標註與計算紙編輯器', 96, 165);
   octx.fillStyle = '#64748b';
   octx.font = '16px sans-serif';
-  octx.fillText('已完成核心引擎模組化：箭頭、號碼、文字、馬賽克/模糊、底圖與貼圖旋轉裁切！', 96, 205);
+  octx.fillText('新功能：矩形/圓角/圓/直線＋聚光燈、方格/點點計算紙、.goodshot 專案檔、PNG/JPG/WebP/PDF 匯出！', 96, 205);
 
   const img = new Image();
   img.onload = () => {
     bgImage = img;
     origBgImage = img;
+    paperMode = false;
     canvas.width = img.width;
     canvas.height = img.height;
     zoomScale = null;
@@ -2231,6 +2784,15 @@ function initDemo(): void {
     render();
   };
   img.src = off.toDataURL('image/png');
+
+  loadAutoDraft()
+    .then((draft) => {
+      if (draft && draft.objects.length > 0) {
+        pendingDraft = draft;
+        draftBanner.classList.remove('hidden');
+      }
+    })
+    .catch(() => {});
 }
 
 initDemo();

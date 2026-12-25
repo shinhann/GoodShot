@@ -86,11 +86,11 @@ describe('HistoryManager (Undo / Redo with background dimensions)', () => {
       width: 8
     };
 
-    hm.push({ objects: [], bgImage: null, canvasWidth: 920, canvasHeight: 520 });
+    hm.push({ objects: [], bgImage: null, canvasWidth: 920, canvasHeight: 520, paperMode: false });
     expect(hm.canUndo).toBe(true);
     expect(hm.canRedo).toBe(false);
 
-    const undone = hm.undo({ objects: [arrow], bgImage: null, canvasWidth: 520, canvasHeight: 920 });
+    const undone = hm.undo({ objects: [arrow], bgImage: null, canvasWidth: 520, canvasHeight: 920, paperMode: false });
     expect(undone).not.toBeNull();
     expect(undone!.objects).toHaveLength(0);
     expect(undone!.canvasWidth).toBe(920);

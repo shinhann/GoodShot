@@ -55,6 +55,18 @@ export function getObjectBounds(obj: AnnotationObject): Bounds {
   if (obj.type === 'image') {
     return getImageBounds(obj);
   }
+  if (obj.type === 'shape') {
+    if (obj.shape === 'line') {
+      const minX = Math.min(obj.x, obj.x + obj.w) - 10;
+      const minY = Math.min(obj.y, obj.y + obj.h) - 10;
+      const maxX = Math.max(obj.x, obj.x + obj.w) + 10;
+      const maxY = Math.max(obj.y, obj.y + obj.h) + 10;
+      return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+    }
+    const x = obj.w < 0 ? obj.x + obj.w : obj.x;
+    const y = obj.h < 0 ? obj.y + obj.h : obj.y;
+    return { x, y, w: Math.abs(obj.w), h: Math.abs(obj.h) };
+  }
   if (obj.type === 'mosaic' || obj.type === 'blur') {
     const x = obj.w < 0 ? obj.x + obj.w : obj.x;
     const y = obj.h < 0 ? obj.y + obj.h : obj.y;
@@ -134,6 +146,26 @@ export function hitTest(objects: AnnotationObject[], pos: Point): { obj: Annotat
       if (distToSegment(pos.x, pos.y, o.x1, o.y1, o.x2, o.y2) <= 14) {
         return { obj: o, mode: 'move' };
       }
+    } else if (o.type === 'shape' && o.shape === 'line') {
+      if (distToSegment(pos.x, pos.y, o.x, o.y, o.x + o.w, o.y + o.h) <= 14) {
+        return { obj: o, mode: 'move' };
+      }
+    } else if (o.type === 'shape') {
+      const b = getObjectBounds(o);
+      const pad = Math.max(10, o.strokeWidth);
+      const nearOuter =
+        pos.x >= b.x - pad && pos.x <= b.x + b.w + pad && pos.y >= b.y - pad && pos.y <= b.y + b.h + pad;
+      const insideInner =
+        !o.spotlight &&
+        b.w > pad * 2.5 &&
+        b.h > pad * 2.5 &&
+        pos.x > b.x + pad &&
+        pos.x < b.x + b.w - pad &&
+        pos.y > b.y + pad &&
+        pos.y < b.y + b.h - pad;
+      if (nearOuter && !insideInner) {
+        return { obj: o, mode: 'move' };
+      }
     } else if (o.type === 'image' && o.rotation) {
       const cx = o.x + o.w / 2;
       const cy = o.y + o.h / 2;
@@ -199,12 +231,20 @@ export function hitTestSelectedUI(
     if (Math.hypot(pos.x - obj.x2, pos.y - obj.y2) <= 13) {
       return { mode: 'end', obj, cursor: 'crosshair' };
     }
+  } else if (obj.type === 'shape' && obj.shape === 'line') {
+    if (Math.hypot(pos.x - obj.x, pos.y - obj.y) <= 13) {
+      return { mode: 'line-start', obj, cursor: 'crosshair' };
+    }
+    if (Math.hypot(pos.x - (obj.x + obj.w), pos.y - (obj.y + obj.h)) <= 13) {
+      return { mode: 'line-end', obj, cursor: 'crosshair' };
+    }
   } else if (
     obj.type === 'emoji' ||
     obj.type === 'image' ||
     obj.type === 'text' ||
     obj.type === 'mosaic' ||
-    obj.type === 'blur'
+    obj.type === 'blur' ||
+    obj.type === 'shape'
   ) {
     const b = getObjectBounds(obj);
     if (obj.type === 'image' && Math.hypot(pos.x - b.x, pos.y - (b.y + b.h)) <= 13) {

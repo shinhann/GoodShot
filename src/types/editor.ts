@@ -2,6 +2,7 @@ export type ToolType =
   | 'select'
   | 'lasso'
   | 'arrow'
+  | 'shape'
   | 'text'
   | 'step'
   | 'emoji'
@@ -10,6 +11,7 @@ export type ToolType =
   | 'eraser';
 
 export type ArrowStyle = 'tapered' | 'rounded';
+export type ShapeKind = 'rect' | 'roundRect' | 'ellipse' | 'line';
 export type TextStyle = 'capsule' | 'outline';
 export type StepStyle = 'circle' | 'circled';
 export type MaskType = 'mosaic' | 'blur';
@@ -17,6 +19,15 @@ export type MaskShape = 'rect' | 'ellipse';
 export type PenMode = 'pen' | 'highlighter';
 export type BgCropMode = 'rect' | 'free';
 export type ImageCropMode = 'rect' | 'free' | null;
+export type PaperPattern = 'blank' | 'grid' | 'dot';
+
+export interface PaperConfig {
+  pattern: PaperPattern;
+  bgColor: string;
+  spacing: number;
+  width: number;
+  height: number;
+}
 
 export interface Point {
   x: number;
@@ -42,6 +53,24 @@ export interface ArrowObject {
   color: string;
   style: ArrowStyle;
   width: number;
+  shadow?: boolean;
+}
+
+export interface ShapeObject {
+  id: string;
+  type: 'shape';
+  shape: ShapeKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color: string;
+  strokeWidth: number;
+  dashed: boolean;
+  borderRadius: number;
+  shadow: boolean;
+  spotlight: boolean;
+  spotlightOpacity: number;
 }
 
 export interface TextObject {
@@ -54,6 +83,7 @@ export interface TextObject {
   fontSize: number;
   style: TextStyle;
   fontFamily: string;
+  shadow?: boolean;
   _w?: number;
   _h?: number;
 }
@@ -112,6 +142,7 @@ export interface MaskObject {
 
 export type AnnotationObject =
   | ArrowObject
+  | ShapeObject
   | TextObject
   | StepObject
   | EmojiObject
@@ -124,4 +155,5 @@ export interface HistorySnapshot {
   bgImage: HTMLImageElement | null;
   canvasWidth: number;
   canvasHeight: number;
+  paperMode: boolean;
 }

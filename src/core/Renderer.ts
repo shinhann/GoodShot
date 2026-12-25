@@ -9,6 +9,7 @@ import type {
   MaskObject,
   PenObject,
   Point,
+  ShapeObject,
   StepObject,
   TextObject
 } from '../types/editor';
@@ -19,6 +20,84 @@ import { getDeleteBtnCenter, getGroupBounds, getObjectBounds } from './HitTest';
 export function formatCircledNumber(n: number): string {
   if (n >= 1 && n <= 20) return String.fromCharCode(0x245f + n);
   return String(n);
+}
+
+export function drawShape(c: CanvasRenderingContext2D, obj: ShapeObject): void {
+  c.save();
+  c.strokeStyle = obj.color;
+  c.lineWidth = Math.max(1, obj.strokeWidth);
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  if (obj.dashed) {
+    c.setLineDash([Math.max(6, obj.strokeWidth * 2), Math.max(5, obj.strokeWidth * 1.5)]);
+  }
+  if (obj.shadow) {
+    c.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    c.shadowBlur = 8;
+    c.shadowOffsetY = 2;
+  }
+
+  if (obj.shape === 'line') {
+    c.beginPath();
+    c.moveTo(obj.x, obj.y);
+    c.lineTo(obj.x + obj.w, obj.y + obj.h);
+    c.stroke();
+    c.restore();
+    return;
+  }
+
+  const x = obj.w < 0 ? obj.x + obj.w : obj.x;
+  const y = obj.h < 0 ? obj.y + obj.h : obj.y;
+  const w = Math.abs(obj.w);
+  const h = Math.abs(obj.h);
+  if (w < 2 || h < 2) {
+    c.restore();
+    return;
+  }
+
+  c.beginPath();
+  if (obj.shape === 'ellipse') {
+    c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  } else if (obj.shape === 'roundRect') {
+    const r = Math.min(obj.borderRadius || 16, w / 2, h / 2);
+    c.roundRect(x, y, w, h, r);
+  } else {
+    c.rect(x, y, w, h);
+  }
+  c.stroke();
+  c.restore();
+}
+
+export function drawSpotlights(
+  c: CanvasRenderingContext2D,
+  cw: number,
+  ch: number,
+  spotlights: ShapeObject[]
+): void {
+  if (spotlights.length === 0) return;
+  const maxOpacity = Math.max(...spotlights.map((s) => s.spotlightOpacity || 0.55));
+  c.save();
+  c.fillStyle = `rgba(0, 0, 0, ${Math.max(0.15, Math.min(0.85, maxOpacity))})`;
+  c.beginPath();
+  c.rect(0, 0, cw, ch);
+  for (const s of spotlights) {
+    const x = s.w < 0 ? s.x + s.w : s.x;
+    const y = s.h < 0 ? s.y + s.h : s.y;
+    const w = Math.abs(s.w);
+    const h = Math.abs(s.h);
+    if (w < 2 || h < 2) continue;
+    if (s.shape === 'ellipse') {
+      c.moveTo(x + w, y + h / 2);
+      c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    } else if (s.shape === 'roundRect') {
+      const r = Math.min(s.borderRadius || 16, w / 2, h / 2);
+      c.roundRect(x, y, w, h, r);
+    } else {
+      c.rect(x, y, w, h);
+    }
+  }
+  c.fill('evenodd');
+  c.restore();
 }
 
 export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
@@ -365,10 +444,19 @@ export function drawSelection(c: CanvasRenderingContext2D, obj: AnnotationObject
     drawHandle(c, obj.x1, obj.y1);
     drawHandle(c, obj.x2, obj.y2);
     drawHandle(c, b.x + b.w + 6, b.y + b.h + 6);
+  } else if (obj.type === 'shape' && obj.shape === 'line') {
+    drawHandle(c, obj.x, obj.y);
+    drawHandle(c, obj.x + obj.w, obj.y + obj.h);
   } else if (obj.type === 'image') {
     drawHandle(c, b.x + b.w, b.y + b.h);
     drawHandle(c, b.x, b.y + b.h, '#f59e0b');
-  } else if (obj.type === 'emoji' || obj.type === 'text' || obj.type === 'mosaic' || obj.type === 'blur') {
+  } else if (
+    obj.type === 'emoji' ||
+    obj.type === 'text' ||
+    obj.type === 'mosaic' ||
+    obj.type === 'blur' ||
+    obj.type === 'shape'
+  ) {
     drawHandle(c, b.x + b.w, b.y + b.h);
   }
 
@@ -438,9 +526,20 @@ export function renderScene(
     drawMask(targetCtx, state.activeObj);
   }
 
+  // Spotlight dimming layer (above background & masks, below annotations)
+  const spotlights: ShapeObject[] = [];
+  for (const o of state.objects) {
+    if (o.type === 'shape' && o.spotlight && o.shape !== 'line') spotlights.push(o);
+  }
+  if (state.activeObj && state.activeObj.type === 'shape' && state.activeObj.spotlight && state.activeObj.shape !== 'line') {
+    spotlights.push(state.activeObj);
+  }
+  drawSpotlights(targetCtx, cw, ch, spotlights);
+
   for (const o of state.objects) {
     if (o.type === 'image') drawImageObj(targetCtx, o);
     else if (o.type === 'pen') drawPen(targetCtx, o);
+    else if (o.type === 'shape') drawShape(targetCtx, o);
     else if (o.type === 'arrow') drawArrow(targetCtx, o);
     else if (o.type === 'text') drawTextObj(targetCtx, o);
     else if (o.type === 'step') drawStep(targetCtx, o);
@@ -449,6 +548,7 @@ export function renderScene(
 
   if (state.activeObj && state.activeObj.type !== 'mosaic' && state.activeObj.type !== 'blur') {
     if (state.activeObj.type === 'pen') drawPen(targetCtx, state.activeObj);
+    else if (state.activeObj.type === 'shape') drawShape(targetCtx, state.activeObj);
     else if (state.activeObj.type === 'arrow') drawArrow(targetCtx, state.activeObj);
   }
 
