@@ -240,6 +240,7 @@ export function hitTestSelectedUI(
     }
   } else if (
     obj.type === 'emoji' ||
+    obj.type === 'step' ||
     obj.type === 'image' ||
     obj.type === 'text' ||
     obj.type === 'mosaic' ||

@@ -452,6 +452,7 @@ export function drawSelection(c: CanvasRenderingContext2D, obj: AnnotationObject
     drawHandle(c, b.x, b.y + b.h, '#f59e0b');
   } else if (
     obj.type === 'emoji' ||
+    obj.type === 'step' ||
     obj.type === 'text' ||
     obj.type === 'mosaic' ||
     obj.type === 'blur' ||

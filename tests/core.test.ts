@@ -3,7 +3,7 @@ import { getContrastStroke, getContrastText, isLightColor } from '../src/core/co
 import { fitBgCropBoxToRatio, parseCropRatio } from '../src/core/CropManager';
 import { computeExportBounds } from '../src/core/Exporter';
 import { HistoryManager } from '../src/core/HistoryManager';
-import { getObjectBounds, hitTest, pointInPolygon } from '../src/core/HitTest';
+import { getObjectBounds, hitTest, hitTestSelectedUI, pointInPolygon } from '../src/core/HitTest';
 import type { AnnotationObject, ImageObject } from '../src/types/editor';
 
 describe('colors utilities', () => {
@@ -68,6 +68,22 @@ describe('HitTest & rotated image bounds', () => {
     ];
     expect(pointInPolygon({ x: 50, y: 50 }, square)).toBe(true);
     expect(pointInPolygon({ x: 150, y: 50 }, square)).toBe(false);
+  });
+
+  it('detects bottom-right resize handle on StepObject', () => {
+    const step: AnnotationObject = {
+      id: 'st1',
+      type: 'step',
+      x: 100,
+      y: 100,
+      num: 1,
+      color: '#ef4444',
+      size: 32,
+      style: 'circle'
+    };
+    const b = getObjectBounds(step);
+    const ui = hitTestSelectedUI([step], 'st1', ['st1'], { x: b.x + b.w, y: b.y + b.h });
+    expect(ui?.mode).toBe('resize-step');
   });
 });
 

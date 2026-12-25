@@ -269,7 +269,7 @@ app.innerHTML = `
       </div>
       <div class="slider-wrap">
         <span data-i18n="size">大小</span>
-        <input type="range" id="stepSize" min="20" max="64" value="32" />
+        <input type="range" id="stepSize" min="16" max="160" value="32" />
         <span id="stepSizeVal">32</span>
       </div>
     </div>
@@ -1501,6 +1501,10 @@ canvas.addEventListener('pointermove', (e) => {
       obj.size = Math.max(20, Math.min(180, dragOrig.size + (dx + dy) * 0.8));
       emojiSizeInput.value = String(Math.round(obj.size));
       emojiSizeVal.textContent = String(Math.round(obj.size));
+    } else if (dragMode === 'resize-step' && obj.type === 'step') {
+      obj.size = Math.max(16, Math.min(160, dragOrig.size + (dx + dy) * 0.8));
+      stepSizeInput.value = String(Math.round(obj.size));
+      stepSizeVal.textContent = String(Math.round(obj.size));
     } else if (dragMode === 'resize-image' && obj.type === 'image') {
       const ratio = dragOrig.w / dragOrig.h;
       const nw = Math.max(24, dragOrig.w + dx);
