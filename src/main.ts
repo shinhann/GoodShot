@@ -178,51 +178,51 @@ app.innerHTML = `
     <div id="arrowOptions" class="group hidden" style="border-right:none; gap:8px;">
       <button type="button" class="style-preview-btn active" data-arrow-style="tapered">
         <svg id="arrowPreviewTapered" width="44" height="18" viewBox="0 0 44 18"></svg>
-        <span>漸粗</span>
+        <span data-i18n="arrowTapered">漸粗</span>
       </button>
       <button type="button" class="style-preview-btn" data-arrow-style="rounded">
         <svg id="arrowPreviewRounded" width="44" height="18" viewBox="0 0 44 18"></svg>
-        <span>圓潤</span>
+        <span data-i18n="arrowRounded">圓潤</span>
       </button>
       <div class="slider-wrap">
-        <span>粗細</span>
+        <span data-i18n="width">粗細</span>
         <input type="range" id="arrowWidth" min="1" max="60" value="8" />
         <span id="arrowWidthVal">8</span>
       </div>
-      <button type="button" id="btnArrowShadow" class="style-preview-btn active" title="切換陰影">陰影</button>
+      <button type="button" id="btnArrowShadow" class="style-preview-btn active" data-i18n="shadow" title="切換陰影">陰影</button>
     </div>
 
     <!-- 幾何圖形設定（純框線 + 陰影 + 聚光燈） -->
     <div id="shapeOptions" class="group hidden" style="border-right:none; gap:8px;">
-      <button type="button" class="style-preview-btn active" data-shape-kind="rect" title="矩形">
-        ${renderIcon('rectangle', 16)}<span>矩形</span>
+      <button type="button" class="style-preview-btn active" data-shape-kind="rect" data-i18n-title="shapeRect" title="矩形">
+        ${renderIcon('rectangle', 16)}<span data-i18n="shapeRect">矩形</span>
       </button>
-      <button type="button" class="style-preview-btn" data-shape-kind="roundRect" title="圓角矩形">
-        ${renderIcon('rounded_corner', 16)}<span>圓角矩形</span>
+      <button type="button" class="style-preview-btn" data-shape-kind="roundRect" data-i18n-title="shapeRoundRect" title="圓角矩形">
+        ${renderIcon('rounded_corner', 16)}<span data-i18n="shapeRoundRect">圓角矩形</span>
       </button>
-      <button type="button" class="style-preview-btn" data-shape-kind="ellipse" title="圓形 / 橢圓">
-        ${renderIcon('circle', 16)}<span>圓/橢圓</span>
+      <button type="button" class="style-preview-btn" data-shape-kind="ellipse" data-i18n-title="shapeEllipse" title="圓形 / 橢圓">
+        ${renderIcon('circle', 16)}<span data-i18n="shapeEllipse">圓/橢圓</span>
       </button>
-      <button type="button" class="style-preview-btn" data-shape-kind="line" title="直線">
-        ${renderIcon('horizontal_rule', 16)}<span>直線</span>
+      <button type="button" class="style-preview-btn" data-shape-kind="line" data-i18n-title="shapeLine" title="直線">
+        ${renderIcon('horizontal_rule', 16)}<span data-i18n="shapeLine">直線</span>
       </button>
       <div class="slider-wrap">
-        <span>粗細</span>
+        <span data-i18n="width">粗細</span>
         <input type="range" id="shapeStrokeWidth" min="1" max="32" value="4" />
         <span id="shapeStrokeWidthVal">4</span>
       </div>
       <div id="shapeRadiusWrap" class="slider-wrap hidden">
-        <span>圓角</span>
+        <span data-i18n="radius">圓角</span>
         <input type="range" id="shapeRadius" min="4" max="60" value="18" />
         <span id="shapeRadiusVal">18</span>
       </div>
-      <button type="button" id="btnShapeDashed" class="style-preview-btn">虛線</button>
-      <button type="button" id="btnShapeShadow" class="style-preview-btn active">陰影</button>
+      <button type="button" id="btnShapeDashed" class="style-preview-btn" data-i18n="dashed">虛線</button>
+      <button type="button" id="btnShapeShadow" class="style-preview-btn active" data-i18n="shadow">陰影</button>
       <button type="button" id="btnShapeSpotlight" class="style-preview-btn" title="將框線之外的畫面調暗（聚光燈）">
-        ${renderIcon('highlight', 16)}<span>聚光燈</span>
+        ${renderIcon('highlight', 16)}<span data-i18n="spotlight">聚光燈</span>
       </button>
       <div id="spotlightOpacityWrap" class="slider-wrap hidden">
-        <span>暗度</span>
+        <span data-i18n="spotlightOpacity">暗度</span>
         <input type="range" id="spotlightOpacity" min="25" max="85" value="55" />
         <span id="spotlightOpacityVal">55%</span>
       </div>
@@ -231,14 +231,14 @@ app.innerHTML = `
     <div id="textOptions" class="group hidden" style="border-right:none; gap:8px;">
       <button type="button" class="style-preview-btn active" data-text-style="capsule">
         <span id="textPreviewCapsule" style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-weight:700;font-size:12px;">Aa</span>
-        <span>膠囊底色</span>
+        <span data-i18n="textCapsule">膠囊底色</span>
       </button>
       <button type="button" class="style-preview-btn" data-text-style="outline">
         <span id="textPreviewOutline" style="display:inline-flex;align-items:center;padding:2px 4px;font-weight:700;font-size:14px;">Aa</span>
-        <span>描邊文字</span>
+        <span data-i18n="textOutline">描邊文字</span>
       </button>
       <div class="slider-wrap">
-        <span>字型</span>
+        <span data-i18n="font">字型</span>
         <select id="fontFamilySelect" class="ui-select" style="padding:3px 6px; font-size:12px;">
           <option value='"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif'>思源黑體 / 系統黑體</option>
           <option value='"Iansui", "DFKai-SB", "BiauKai", cursive'>芫荽體 / 標楷體</option>
@@ -247,28 +247,28 @@ app.innerHTML = `
         </select>
       </div>
       <div class="slider-wrap">
-        <span>大小</span>
+        <span data-i18n="size">大小</span>
         <input type="range" id="fontSize" min="12" max="240" value="28" />
         <span id="fontSizeVal">28</span>
       </div>
-      <button type="button" id="btnTextShadow" class="style-preview-btn active">陰影</button>
+      <button type="button" id="btnTextShadow" class="style-preview-btn active" data-i18n="shadow">陰影</button>
     </div>
 
     <div id="stepOptions" class="group hidden" style="border-right:none; gap:8px;">
       <button type="button" class="style-preview-btn active" data-step-style="circle">
         <span id="stepPreviewCircle" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-weight:700;font-size:13px;">1</span>
-        <span>實心圓</span>
+        <span data-i18n="stepCircle">實心圓</span>
       </button>
       <button type="button" class="style-preview-btn" data-step-style="circled">
         <span id="stepPreviewCircled" style="display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">①</span>
-        <span>帶圈符號</span>
+        <span data-i18n="stepCircled">帶圈符號</span>
       </button>
       <div class="slider-wrap">
-        <span>下一個號碼</span>
+        <span data-i18n="nextNum">下一個號碼</span>
         <input type="number" id="stepNextNum" min="1" max="99" value="1" />
       </div>
       <div class="slider-wrap">
-        <span>大小</span>
+        <span data-i18n="size">大小</span>
         <input type="range" id="stepSize" min="20" max="64" value="32" />
         <span id="stepSizeVal">32</span>
       </div>
@@ -295,68 +295,68 @@ app.innerHTML = `
           <div class="emoji-grid" id="moreEmojiGrid"></div>
           <button type="button" id="btnPopoverInsertImg" class="style-preview-btn" style="width:100%; justify-content:center;">
             ${renderIcon('add_photo_alternate', 16)}
-            <span>插入自訂圖片</span>
+            <span data-i18n="insertCustomImg">插入自訂圖片</span>
           </button>
         </div>
       </div>
       <div class="slider-wrap" style="margin-left:6px;">
-        <span>大小</span>
+        <span data-i18n="size">大小</span>
         <input type="range" id="emojiSize" min="24" max="120" value="44" />
         <span id="emojiSizeVal">44</span>
       </div>
     </div>
 
     <div id="penOptions" class="group hidden" style="border-right:none; gap:8px;">
-      <button type="button" class="style-preview-btn active" data-pen-mode="pen">${renderIcon('draw', 16)}<span>一般畫筆</span></button>
-      <button type="button" class="style-preview-btn" data-pen-mode="highlighter">${renderIcon('border_color', 16)}<span>螢光筆</span></button>
+      <button type="button" class="style-preview-btn active" data-pen-mode="pen">${renderIcon('draw', 16)}<span data-i18n="penNormal">一般畫筆</span></button>
+      <button type="button" class="style-preview-btn" data-pen-mode="highlighter">${renderIcon('border_color', 16)}<span data-i18n="penHighlighter">螢光筆</span></button>
       <div class="slider-wrap">
-        <span>粗細</span>
+        <span data-i18n="width">粗細</span>
         <input type="range" id="penWidth" min="2" max="24" value="6" />
         <span id="penWidthVal">6</span>
       </div>
-      <span id="highlighterHint" class="hidden" style="font-size:12px; color:#facc15;">按住 Shift 可畫直線</span>
+      <span id="highlighterHint" class="hidden" style="font-size:12px; color:#facc15;" data-i18n="highlighterHint">按住 Shift 可畫直線</span>
     </div>
 
     <div id="maskOptions" class="group hidden" style="border-right:none; gap:8px;">
-      <button type="button" class="style-preview-btn active" data-mask-type="mosaic">${renderIcon('grid_on', 16)}<span>馬賽克</span></button>
-      <button type="button" class="style-preview-btn" data-mask-type="blur">${renderIcon('blur_on', 16)}<span>模糊</span></button>
+      <button type="button" class="style-preview-btn active" data-mask-type="mosaic">${renderIcon('grid_on', 16)}<span data-i18n="maskMosaic">馬賽克</span></button>
+      <button type="button" class="style-preview-btn" data-mask-type="blur">${renderIcon('blur_on', 16)}<span data-i18n="maskBlur">模糊</span></button>
       <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-      <button type="button" class="style-preview-btn active" data-mask-shape="rect">${renderIcon('rectangle', 16)}<span>方形</span></button>
-      <button type="button" class="style-preview-btn" data-mask-shape="ellipse">${renderIcon('circle', 16)}<span>圓形</span></button>
+      <button type="button" class="style-preview-btn active" data-mask-shape="rect">${renderIcon('rectangle', 16)}<span data-i18n="maskRect">方形</span></button>
+      <button type="button" class="style-preview-btn" data-mask-shape="ellipse">${renderIcon('circle', 16)}<span data-i18n="maskEllipse">圓形</span></button>
       <div class="slider-wrap">
-        <span>強度</span>
+        <span data-i18n="strength">強度</span>
         <input type="range" id="maskStrength" min="6" max="32" value="14" />
         <span id="maskStrengthVal">14</span>
       </div>
     </div>
 
     <div id="imageOptions" class="group hidden" style="border-right:none; gap:8px;">
-      <button type="button" id="btnCropRect" class="style-preview-btn">${renderIcon('crop', 16)}<span>矩形裁切</span></button>
-      <button type="button" id="btnCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span>不規則裁切</span></button>
-      <button type="button" id="btnCropReset" class="style-preview-btn">${renderIcon('restart_alt', 16)}<span>還原原圖</span></button>
+      <button type="button" id="btnCropRect" class="style-preview-btn">${renderIcon('crop', 16)}<span data-i18n="cropRect">矩形裁切</span></button>
+      <button type="button" id="btnCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span data-i18n="cropFree">不規則裁切</span></button>
+      <button type="button" id="btnCropReset" class="style-preview-btn">${renderIcon('restart_alt', 16)}<span data-i18n="cropReset">還原原圖</span></button>
       <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-      <button type="button" id="btnImgRotateLeft" class="style-preview-btn">${renderIcon('rotate_left', 16)}<span>左轉 90°</span></button>
-      <button type="button" id="btnImgRotateRight" class="style-preview-btn">${renderIcon('rotate_right', 16)}<span>右轉 90°</span></button>
-      <span id="cropModeHint" class="hidden" style="color:#60a5fa; font-size:12px; font-weight:700;">請在圖片上拖曳圈選裁切範圍</span>
+      <button type="button" id="btnImgRotateLeft" class="style-preview-btn">${renderIcon('rotate_left', 16)}<span data-i18n="rotateLeft">左轉 90°</span></button>
+      <button type="button" id="btnImgRotateRight" class="style-preview-btn">${renderIcon('rotate_right', 16)}<span data-i18n="rotateRight">右轉 90°</span></button>
+      <span id="cropModeHint" class="hidden" style="color:#60a5fa; font-size:12px; font-weight:700;" data-i18n="cropModeHint">請在圖片上拖曳圈選裁切範圍</span>
     </div>
 
     <div id="bgCropOptions" class="group hidden" style="border-right:none; gap:8px; flex-wrap:wrap;">
-      <button type="button" id="btnBgCropRect" class="style-preview-btn active">${renderIcon('crop', 16)}<span>矩形</span></button>
-      <button type="button" id="btnBgCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span>不規則</span></button>
+      <button type="button" id="btnBgCropRect" class="style-preview-btn active">${renderIcon('crop', 16)}<span data-i18n="bgCropRect">矩形</span></button>
+      <button type="button" id="btnBgCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span data-i18n="bgCropFree">不規則</span></button>
       <div id="bgCropRatios" class="group" style="border-right:1px solid var(--border); padding-right:8px; gap:4px;">
-        <button type="button" class="style-preview-btn active" data-ratio="free" style="font-size:12px; padding:3px 8px;">自訂</button>
+        <button type="button" class="style-preview-btn active" data-ratio="free" style="font-size:12px; padding:3px 8px;" data-i18n="ratioFree">自訂</button>
         <button type="button" class="style-preview-btn" data-ratio="1:1" style="font-size:12px; padding:3px 8px;">1:1</button>
         <button type="button" class="style-preview-btn" data-ratio="4:3" style="font-size:12px; padding:3px 8px;">4:3</button>
         <button type="button" class="style-preview-btn" data-ratio="3:4" style="font-size:12px; padding:3px 8px;">3:4</button>
         <button type="button" class="style-preview-btn" data-ratio="16:9" style="font-size:12px; padding:3px 8px;">16:9</button>
         <button type="button" class="style-preview-btn" data-ratio="9:16" style="font-size:12px; padding:3px 8px;">9:16</button>
       </div>
-      <button type="button" id="btnBgCropApply" class="primary" style="padding:4px 10px; font-size:12px;">${renderIcon('check', 16)}<span>套用裁切</span></button>
-      <button type="button" id="btnBgCropCancel" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">取消</button>
-      <button type="button" id="btnBgCropReset" class="style-preview-btn hidden" style="font-size:12px; padding:4px 8px;">${renderIcon('restart_alt', 15)}<span>還原原圖</span></button>
+      <button type="button" id="btnBgCropApply" class="primary" style="padding:4px 10px; font-size:12px;">${renderIcon('check', 16)}<span data-i18n="applyCrop">套用裁切</span></button>
+      <button type="button" id="btnBgCropCancel" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" data-i18n="cancel">取消</button>
+      <button type="button" id="btnBgCropReset" class="style-preview-btn hidden" style="font-size:12px; padding:4px 8px;">${renderIcon('restart_alt', 15)}<span data-i18n="cropReset">還原原圖</span></button>
       <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-      <button type="button" id="btnRotateLeft" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">${renderIcon('rotate_left', 16)}<span>左轉 90°</span></button>
-      <button type="button" id="btnRotateRight" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">${renderIcon('rotate_right', 16)}<span>右轉 90°</span></button>
+      <button type="button" id="btnRotateLeft" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">${renderIcon('rotate_left', 16)}<span data-i18n="rotateLeft">左轉 90°</span></button>
+      <button type="button" id="btnRotateRight" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">${renderIcon('rotate_right', 16)}<span data-i18n="rotateRight">右轉 90°</span></button>
     </div>
 
     <div class="hint" id="hintText">可拖曳圖片或 .goodshot 到此，或按 Ctrl+V 貼上截圖</div>
@@ -372,17 +372,17 @@ app.innerHTML = `
   <!-- 新增空白畫紙 / 計算紙 Modal -->
   <div id="paperModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h3 class="modal-title">新增空白畫紙（計算紙模式）</h3>
+      <h3 class="modal-title" data-i18n="paperModalTitle">新增空白畫紙（計算紙模式）</h3>
       <div class="modal-row">
-        <span>紙張樣式</span>
+        <span data-i18n="paperPatternLabel">紙張樣式</span>
         <div class="modal-grid" id="paperPatternGroup">
-          <button type="button" class="style-preview-btn active" data-pattern="grid" style="justify-content:center;">方格紙</button>
-          <button type="button" class="style-preview-btn" data-pattern="dot" style="justify-content:center;">點點紙</button>
-          <button type="button" class="style-preview-btn" data-pattern="blank" style="justify-content:center;">純白紙</button>
+          <button type="button" class="style-preview-btn active" data-pattern="grid" style="justify-content:center;" data-i18n="paperGrid">方格紙</button>
+          <button type="button" class="style-preview-btn" data-pattern="dot" style="justify-content:center;" data-i18n="paperDot">點點紙</button>
+          <button type="button" class="style-preview-btn" data-pattern="blank" style="justify-content:center;" data-i18n="paperBlank">純白紙</button>
         </div>
       </div>
       <div class="modal-row">
-        <span>畫紙尺寸</span>
+        <span data-i18n="paperSizeLabel">畫紙尺寸</span>
         <select id="paperSizeSelect" class="ui-select">
           <option value="920x520">預設畫布 (920 × 520)</option>
           <option value="794x1123">A4 直式計算紙 (794 × 1123)</option>
@@ -391,7 +391,7 @@ app.innerHTML = `
         </select>
       </div>
       <div class="modal-row">
-        <span>紙張底色 & 格距</span>
+        <span data-i18n="paperBgSpacingLabel">紙張底色 & 格距</span>
         <div style="display:flex; gap:8px; align-items:center;">
           <select id="paperBgSelect" class="ui-select" style="flex:1;">
             <option value="#ffffff">純白 (#FFFFFF)</option>
@@ -405,8 +405,8 @@ app.innerHTML = `
         </div>
       </div>
       <div class="modal-actions">
-        <button type="button" id="btnPaperCancel" class="style-preview-btn">取消</button>
-        <button type="button" id="btnPaperConfirm" class="primary">建立畫紙</button>
+        <button type="button" id="btnPaperCancel" class="style-preview-btn" data-i18n="cancel">取消</button>
+        <button type="button" id="btnPaperConfirm" class="primary" data-i18n="paperCreate">建立畫紙</button>
       </div>
     </div>
   </div>
@@ -445,9 +445,9 @@ app.innerHTML = `
 
   <!-- 自動草稿恢復提示 -->
   <div id="draftBanner" class="draft-banner hidden">
-    <span>偵測到上次未儲存的編輯草稿</span>
-    <button type="button" id="btnRestoreDraft" class="primary" style="padding:4px 10px; font-size:12px;">恢復草稿</button>
-    <button type="button" id="btnDismissDraft" class="style-preview-btn" style="padding:4px 8px; font-size:12px;">略過</button>
+    <span data-i18n="draftFound">偵測到上次未儲存的編輯草稿</span>
+    <button type="button" id="btnRestoreDraft" class="primary" style="padding:4px 10px; font-size:12px;" data-i18n="draftRestore">恢復草稿</button>
+    <button type="button" id="btnDismissDraft" class="style-preview-btn" style="padding:4px 8px; font-size:12px;" data-i18n="draftDismiss">略過</button>
   </div>
 
   <div id="toast" class="toast hidden"></div>
