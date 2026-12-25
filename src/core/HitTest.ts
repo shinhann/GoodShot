@@ -1,0 +1,219 @@
+import type { AnnotationObject, Bounds, ImageObject, Point } from '../types/editor';
+
+export function rotatePoint(px: number, py: number, cx: number, cy: number, angle: number): Point {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const dx = px - cx;
+  const dy = py - cy;
+  return {
+    x: cx + dx * cos - dy * sin,
+    y: cy + dx * sin + dy * cos
+  };
+}
+
+export function getImageBounds(obj: ImageObject): Bounds {
+  const rot = obj.rotation || 0;
+  if (!rot) {
+    return { x: obj.x, y: obj.y, w: obj.w, h: obj.h };
+  }
+  const cx = obj.x + obj.w / 2;
+  const cy = obj.y + obj.h / 2;
+  const corners = [
+    rotatePoint(obj.x, obj.y, cx, cy, rot),
+    rotatePoint(obj.x + obj.w, obj.y, cx, cy, rot),
+    rotatePoint(obj.x + obj.w, obj.y + obj.h, cx, cy, rot),
+    rotatePoint(obj.x, obj.y + obj.h, cx, cy, rot)
+  ];
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const c of corners) {
+    minX = Math.min(minX, c.x);
+    minY = Math.min(minY, c.y);
+    maxX = Math.max(maxX, c.x);
+    maxY = Math.max(maxY, c.y);
+  }
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+export function getObjectBounds(obj: AnnotationObject): Bounds {
+  if (obj.type === 'arrow') {
+    const minX = Math.min(obj.x1, obj.x2) - 10;
+    const minY = Math.min(obj.y1, obj.y2) - 10;
+    const maxX = Math.max(obj.x1, obj.x2) + 10;
+    const maxY = Math.max(obj.y1, obj.y2) + 10;
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  }
+  if (obj.type === 'text') {
+    return { x: obj.x, y: obj.y, w: obj._w || 80, h: obj._h || 36 };
+  }
+  if (obj.type === 'step' || obj.type === 'emoji') {
+    const r = obj.size / 2 + 4;
+    return { x: obj.x - r, y: obj.y - r, w: r * 2, h: r * 2 };
+  }
+  if (obj.type === 'image') {
+    return getImageBounds(obj);
+  }
+  if (obj.type === 'mosaic' || obj.type === 'blur') {
+    const x = obj.w < 0 ? obj.x + obj.w : obj.x;
+    const y = obj.h < 0 ? obj.y + obj.h : obj.y;
+    return { x, y, w: Math.abs(obj.w), h: Math.abs(obj.h) };
+  }
+  if (obj.type === 'pen' && obj.points.length) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const p of obj.points) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    }
+    const pad = (obj.width || 4) + 6;
+    return { x: minX - pad, y: minY - pad, w: maxX - minX + pad * 2, h: maxY - minY + pad * 2 };
+  }
+  return { x: 0, y: 0, w: 0, h: 0 };
+}
+
+export function getDeleteBtnCenter(obj: AnnotationObject): Point {
+  const b = getObjectBounds(obj);
+  return { x: b.x + b.w, y: b.y };
+}
+
+export function getGroupBounds(objects: AnnotationObject[], selectedIds: string[]): Bounds | null {
+  if (selectedIds.length <= 1) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let count = 0;
+  for (const id of selectedIds) {
+    const o = objects.find((item) => item.id === id);
+    if (!o) continue;
+    const b = getObjectBounds(o);
+    minX = Math.min(minX, b.x);
+    minY = Math.min(minY, b.y);
+    maxX = Math.max(maxX, b.x + b.w);
+    maxY = Math.max(maxY, b.y + b.h);
+    count++;
+  }
+  if (count <= 1) return null;
+  const pad = 6;
+  return { x: minX - pad, y: minY - pad, w: maxX - minX + pad * 2, h: maxY - minY + pad * 2 };
+}
+
+export function distToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const l2 = dx * dx + dy * dy;
+  if (l2 === 0) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+export function pointInPolygon(pt: Point, poly: Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x;
+    const yi = poly[i].y;
+    const xj = poly[j].x;
+    const yj = poly[j].y;
+    if ((yi > pt.y) !== (yj > pt.y) && pt.x < ((xj - xi) * (pt.y - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+export function hitTest(objects: AnnotationObject[], pos: Point): { obj: AnnotationObject; mode: 'move' } | null {
+  for (let i = objects.length - 1; i >= 0; i--) {
+    const o = objects[i];
+    if (o.type === 'arrow') {
+      if (distToSegment(pos.x, pos.y, o.x1, o.y1, o.x2, o.y2) <= 14) {
+        return { obj: o, mode: 'move' };
+      }
+    } else if (o.type === 'image' && o.rotation) {
+      const cx = o.x + o.w / 2;
+      const cy = o.y + o.h / 2;
+      const local = rotatePoint(pos.x, pos.y, cx, cy, -o.rotation);
+      if (local.x >= o.x - 6 && local.x <= o.x + o.w + 6 && local.y >= o.y - 6 && local.y <= o.y + o.h + 6) {
+        return { obj: o, mode: 'move' };
+      }
+    } else {
+      const b = getObjectBounds(o);
+      if (pos.x >= b.x - 6 && pos.x <= b.x + b.w + 6 && pos.y >= b.y - 6 && pos.y <= b.y + b.h + 6) {
+        return { obj: o, mode: 'move' };
+      }
+    }
+  }
+  return null;
+}
+
+export interface SelectedUIHit {
+  mode: string;
+  obj?: AnnotationObject;
+  cursor: string;
+}
+
+export function hitTestSelectedUI(
+  objects: AnnotationObject[],
+  selectedId: string | null,
+  selectedIds: string[],
+  pos: Point
+): SelectedUIHit | null {
+  if (selectedIds.length > 1) {
+    const gb = getGroupBounds(objects, selectedIds);
+    if (gb) {
+      if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - gb.y) <= 14) {
+        return { mode: 'group-delete', cursor: 'pointer' };
+      }
+      if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - (gb.y + gb.h)) <= 13) {
+        return { mode: 'group-resize', cursor: 'nwse-resize' };
+      }
+      if (pos.x >= gb.x && pos.x <= gb.x + gb.w && pos.y >= gb.y && pos.y <= gb.y + gb.h) {
+        return { mode: 'group-move', cursor: 'move' };
+      }
+    }
+    return null;
+  }
+
+  if (!selectedId) return null;
+  const obj = objects.find((o) => o.id === selectedId);
+  if (!obj) return null;
+
+  const dc = getDeleteBtnCenter(obj);
+  if (Math.hypot(pos.x - dc.x, pos.y - dc.y) <= 14) {
+    return { mode: 'delete', obj, cursor: 'pointer' };
+  }
+
+  if (obj.type === 'arrow') {
+    const b = getObjectBounds(obj);
+    if (Math.hypot(pos.x - (b.x + b.w + 6), pos.y - (b.y + b.h + 6)) <= 13) {
+      return { mode: 'resize-arrow', obj, cursor: 'nwse-resize' };
+    }
+    if (Math.hypot(pos.x - obj.x1, pos.y - obj.y1) <= 13) {
+      return { mode: 'start', obj, cursor: 'crosshair' };
+    }
+    if (Math.hypot(pos.x - obj.x2, pos.y - obj.y2) <= 13) {
+      return { mode: 'end', obj, cursor: 'crosshair' };
+    }
+  } else if (
+    obj.type === 'emoji' ||
+    obj.type === 'image' ||
+    obj.type === 'text' ||
+    obj.type === 'mosaic' ||
+    obj.type === 'blur'
+  ) {
+    const b = getObjectBounds(obj);
+    if (obj.type === 'image' && Math.hypot(pos.x - b.x, pos.y - (b.y + b.h)) <= 13) {
+      return { mode: 'rotate-image', obj, cursor: 'grab' };
+    }
+    if (Math.hypot(pos.x - (b.x + b.w), pos.y - (b.y + b.h)) <= 13) {
+      return { mode: 'resize-' + obj.type, obj, cursor: 'nwse-resize' };
+    }
+  }
+
+  return null;
+}

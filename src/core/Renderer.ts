@@ -1,0 +1,554 @@
+import type {
+  AnnotationObject,
+  ArrowObject,
+  BgCropMode,
+  Bounds,
+  EmojiObject,
+  ImageCropMode,
+  ImageObject,
+  MaskObject,
+  PenObject,
+  Point,
+  StepObject,
+  TextObject
+} from '../types/editor';
+import { getContrastStroke, getContrastText } from './colors';
+import { getBgCropHandles } from './CropManager';
+import { getDeleteBtnCenter, getGroupBounds, getObjectBounds } from './HitTest';
+
+export function formatCircledNumber(n: number): string {
+  if (n >= 1 && n <= 20) return String.fromCharCode(0x245f + n);
+  return String(n);
+}
+
+export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
+  const { x1, y1, x2, y2, color, style } = obj;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 6) return;
+  const angle = Math.atan2(dy, dx);
+  const stroke = getContrastStroke(color);
+  const widthScale = (obj.width !== undefined ? obj.width : 8) / 8;
+
+  c.save();
+  c.translate(x1, y1);
+  c.rotate(angle);
+  c.shadowColor = 'rgba(0, 0, 0, 0.25)';
+  c.shadowBlur = 8;
+  c.shadowOffsetY = 2;
+
+  if (style === 'tapered') {
+    const tailR = Math.max(2, len * 0.025 * widthScale);
+    const neckW = Math.max(5, len * 0.09 * widthScale);
+    const headL = Math.max(16, len * 0.32 * Math.max(0.75, widthScale));
+    const headW = Math.max(14, len * 0.25 * widthScale);
+    const notch = headL * 0.22;
+
+    c.beginPath();
+    c.arc(tailR, 0, tailR, Math.PI * 0.5, Math.PI * 1.5);
+    c.lineTo(len - headL + notch, -neckW / 2);
+    c.lineTo(len - headL, -headW / 2);
+    c.lineTo(len, 0);
+    c.lineTo(len - headL, headW / 2);
+    c.lineTo(len - headL + notch, neckW / 2);
+    c.closePath();
+
+    c.lineJoin = 'round';
+    c.strokeStyle = stroke;
+    c.lineWidth = Math.max(3, 6 * widthScale);
+    c.stroke();
+    c.shadowColor = 'transparent';
+    c.fillStyle = color;
+    c.fill();
+  } else {
+    const sw = Math.max(2.5, len * 0.055 * widthScale);
+    const hl = Math.max(14, len * 0.28 * Math.max(0.75, widthScale));
+    const wy = hl * 0.65;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+
+    const path = () => {
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(len - 2, 0);
+      c.moveTo(len - hl, -wy);
+      c.lineTo(len, 0);
+      c.lineTo(len - hl, wy);
+    };
+    path();
+    c.strokeStyle = stroke;
+    c.lineWidth = sw + Math.max(7, sw * 0.45);
+    c.stroke();
+    c.shadowColor = 'transparent';
+    path();
+    c.strokeStyle = color;
+    c.lineWidth = sw;
+    c.stroke();
+  }
+  c.restore();
+}
+
+export function drawPen(c: CanvasRenderingContext2D, obj: PenObject): void {
+  if (!obj.points || obj.points.length === 0) return;
+  c.save();
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.strokeStyle = obj.color;
+  c.fillStyle = obj.color;
+
+  if (obj.isHighlighter) {
+    c.globalCompositeOperation = 'multiply';
+    c.globalAlpha = 0.42;
+    c.lineWidth = obj.width || 22;
+    c.beginPath();
+    c.moveTo(obj.points[0].x, obj.points[0].y);
+    if (obj.points.length === 1) {
+      c.lineTo(obj.points[0].x + 0.1, obj.points[0].y);
+    } else {
+      for (let i = 1; i < obj.points.length; i++) {
+        c.lineTo(obj.points[i].x, obj.points[i].y);
+      }
+    }
+    c.stroke();
+    c.restore();
+    return;
+  }
+
+  if (obj.points.length === 1) {
+    const p = obj.points[0];
+    const r = Math.max(1, (obj.width * (p.p !== undefined ? p.p : 0.6)) / 2);
+    c.beginPath();
+    c.arc(p.x, p.y, r, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+    return;
+  }
+
+  for (let i = 1; i < obj.points.length; i++) {
+    const prev = obj.points[i - 1];
+    const curr = obj.points[i];
+    const pPrev = prev.p !== undefined ? prev.p : 0.6;
+    const pCurr = curr.p !== undefined ? curr.p : 0.6;
+    const avgP = (pPrev + pCurr) / 2;
+
+    c.beginPath();
+    c.lineWidth = Math.max(1.2, obj.width * (0.28 + avgP * 1.15));
+    c.moveTo(prev.x, prev.y);
+    c.lineTo(curr.x, curr.y);
+    c.stroke();
+  }
+  c.restore();
+}
+
+export function drawTextObj(c: CanvasRenderingContext2D, obj: TextObject): void {
+  c.save();
+  const ff = obj.fontFamily || '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+  c.font = `700 ${obj.fontSize}px ${ff}`;
+  c.textBaseline = 'middle';
+  const lines = (obj.text || '').split('\n');
+  const lh = obj.fontSize * 1.25;
+  const maxW = Math.max(...lines.map((l) => c.measureText(l).width), 20);
+  const padX = Math.max(8, obj.fontSize * 0.43);
+  const padY = Math.max(5, obj.fontSize * 0.28);
+  const w = maxW + padX * 2;
+  const h = lines.length * lh + padY * 2;
+  obj._w = w;
+  obj._h = h;
+
+  if (obj.style === 'capsule') {
+    c.shadowColor = 'rgba(0,0,0,0.28)';
+    c.shadowBlur = 8;
+    c.shadowOffsetY = 2;
+    c.fillStyle = obj.color;
+    c.strokeStyle = getContrastStroke(obj.color);
+    c.lineWidth = Math.max(2, obj.fontSize * 0.11);
+    c.beginPath();
+    c.roundRect(obj.x, obj.y, w, h, Math.min(Math.max(18, obj.fontSize * 0.65), h / 2));
+    c.fill();
+    c.stroke();
+    c.shadowColor = 'transparent';
+    c.fillStyle = getContrastText(obj.color);
+    lines.forEach((l, i) => c.fillText(l, obj.x + padX, obj.y + padY + (i + 0.5) * lh));
+  } else {
+    c.lineJoin = 'round';
+    c.lineWidth = Math.max(4, obj.fontSize * 0.25);
+    c.strokeStyle = getContrastStroke(obj.color);
+    c.fillStyle = obj.color;
+    c.shadowColor = 'rgba(0,0,0,0.32)';
+    c.shadowBlur = 6;
+    c.shadowOffsetY = 2;
+    lines.forEach((l, i) => {
+      const cy = obj.y + padY + (i + 0.5) * lh;
+      c.strokeText(l, obj.x + padX, cy);
+      c.shadowColor = 'transparent';
+      c.fillText(l, obj.x + padX, cy);
+    });
+  }
+  c.restore();
+}
+
+export function drawStep(c: CanvasRenderingContext2D, obj: StepObject): void {
+  const r = obj.size / 2;
+  c.save();
+  c.translate(obj.x, obj.y);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  if (obj.style === 'circle') {
+    c.shadowColor = 'rgba(0,0,0,0.3)';
+    c.shadowBlur = 6;
+    c.fillStyle = obj.color;
+    c.strokeStyle = getContrastStroke(obj.color);
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.shadowColor = 'transparent';
+    c.fillStyle = getContrastText(obj.color);
+    c.font = `700 ${Math.round(obj.size * 0.56)}px sans-serif`;
+    c.fillText(String(obj.num), 0, 1);
+  } else {
+    const txt = formatCircledNumber(obj.num);
+    c.font = `700 ${Math.round(obj.size * 1.05)}px sans-serif`;
+    c.lineWidth = 4;
+    c.strokeStyle = getContrastStroke(obj.color);
+    c.strokeText(txt, 0, 1);
+    c.fillStyle = obj.color;
+    c.fillText(txt, 0, 1);
+  }
+  c.restore();
+}
+
+export function drawEmoji(c: CanvasRenderingContext2D, obj: EmojiObject): void {
+  c.save();
+  c.font = `${obj.size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  if (obj.emoji === '✔') {
+    c.fillStyle = '#22c55e';
+  }
+  c.fillText(obj.emoji, obj.x, obj.y);
+  c.restore();
+}
+
+export function drawImageObj(c: CanvasRenderingContext2D, obj: ImageObject): void {
+  if (!obj.img) return;
+  c.save();
+  const rot = obj.rotation || 0;
+  if (rot) {
+    const cx = obj.x + obj.w / 2;
+    const cy = obj.y + obj.h / 2;
+    c.translate(cx, cy);
+    c.rotate(rot);
+    c.drawImage(obj.img, -obj.w / 2, -obj.h / 2, obj.w, obj.h);
+  } else {
+    c.drawImage(obj.img, obj.x, obj.y, obj.w, obj.h);
+  }
+  c.restore();
+}
+
+export function drawMask(c: CanvasRenderingContext2D, obj: MaskObject): void {
+  let { x, y, w, h } = obj;
+  const { type, shape, strength } = obj;
+  if (w < 0) {
+    x += w;
+    w = Math.abs(w);
+  }
+  if (h < 0) {
+    y += h;
+    h = Math.abs(h);
+  }
+  if (w < 4 || h < 4) return;
+
+  const rx = Math.max(0, Math.floor(x));
+  const ry = Math.max(0, Math.floor(y));
+  const rw = Math.min(c.canvas.width - rx, Math.floor(w));
+  const rh = Math.min(c.canvas.height - ry, Math.floor(h));
+  if (rw <= 0 || rh <= 0) return;
+
+  c.save();
+  c.beginPath();
+  if (shape === 'ellipse') {
+    c.ellipse(rx + rw / 2, ry + rh / 2, rw / 2, rh / 2, 0, 0, Math.PI * 2);
+  } else {
+    c.rect(rx, ry, rw, rh);
+  }
+  c.clip();
+
+  if (type === 'mosaic') {
+    const blockSize = Math.max(4, Number(strength) || 14);
+    const sw = Math.max(1, Math.ceil(rw / blockSize));
+    const sh = Math.max(1, Math.ceil(rh / blockSize));
+    const temp = document.createElement('canvas');
+    temp.width = sw;
+    temp.height = sh;
+    const tctx = temp.getContext('2d');
+    if (tctx) {
+      tctx.drawImage(c.canvas, rx, ry, rw, rh, 0, 0, sw, sh);
+      c.imageSmoothingEnabled = false;
+      c.drawImage(temp, 0, 0, sw, sh, rx, ry, rw, rh);
+    }
+  } else {
+    const temp = document.createElement('canvas');
+    temp.width = rw;
+    temp.height = rh;
+    const tctx = temp.getContext('2d');
+    if (tctx) {
+      tctx.filter = `blur(${Math.max(2, (Number(strength) || 14) * 0.7)}px)`;
+      tctx.drawImage(c.canvas, rx, ry, rw, rh, 0, 0, rw, rh);
+      c.drawImage(temp, rx, ry);
+    }
+  }
+  c.restore();
+}
+
+export function drawHandle(c: CanvasRenderingContext2D, x: number, y: number, color = '#3b82f6'): void {
+  c.save();
+  c.fillStyle = '#fff';
+  c.strokeStyle = color;
+  c.lineWidth = 2.5;
+  c.beginPath();
+  c.arc(x, y, 7, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.restore();
+}
+
+export function drawGroupSelection(c: CanvasRenderingContext2D, b: Bounds): void {
+  c.save();
+  c.strokeStyle = '#3b82f6';
+  c.lineWidth = 2;
+  c.setLineDash([6, 4]);
+  c.strokeRect(b.x, b.y, b.w, b.h);
+  c.restore();
+
+  drawHandle(c, b.x + b.w, b.y + b.h);
+
+  const dx = b.x + b.w;
+  const dy = b.y;
+  c.save();
+  c.fillStyle = '#ef4444';
+  c.strokeStyle = '#ffffff';
+  c.lineWidth = 2;
+  c.shadowColor = 'rgba(0,0,0,0.35)';
+  c.shadowBlur = 6;
+  c.beginPath();
+  c.arc(dx, dy, 11, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.shadowColor = 'transparent';
+  c.strokeStyle = '#ffffff';
+  c.lineWidth = 2.2;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(dx - 4, dy - 4);
+  c.lineTo(dx + 4, dy + 4);
+  c.moveTo(dx + 4, dy - 4);
+  c.lineTo(dx - 4, dy + 4);
+  c.stroke();
+  c.restore();
+}
+
+export function drawSelection(c: CanvasRenderingContext2D, obj: AnnotationObject, isPrimary: boolean): void {
+  const b = getObjectBounds(obj);
+  c.save();
+  c.strokeStyle = '#3b82f6';
+  c.lineWidth = 1.5;
+  c.setLineDash([5, 4]);
+  c.strokeRect(b.x, b.y, b.w, b.h);
+  c.restore();
+
+  if (!isPrimary) return;
+
+  if (obj.type === 'arrow') {
+    drawHandle(c, obj.x1, obj.y1);
+    drawHandle(c, obj.x2, obj.y2);
+    drawHandle(c, b.x + b.w + 6, b.y + b.h + 6);
+  } else if (obj.type === 'image') {
+    drawHandle(c, b.x + b.w, b.y + b.h);
+    drawHandle(c, b.x, b.y + b.h, '#f59e0b');
+  } else if (obj.type === 'emoji' || obj.type === 'text' || obj.type === 'mosaic' || obj.type === 'blur') {
+    drawHandle(c, b.x + b.w, b.y + b.h);
+  }
+
+  const dc = getDeleteBtnCenter(obj);
+  c.save();
+  c.fillStyle = '#ef4444';
+  c.strokeStyle = '#ffffff';
+  c.lineWidth = 2;
+  c.shadowColor = 'rgba(0,0,0,0.35)';
+  c.shadowBlur = 6;
+  c.beginPath();
+  c.arc(dc.x, dc.y, 11, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.shadowColor = 'transparent';
+  c.strokeStyle = '#ffffff';
+  c.lineWidth = 2.2;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(dc.x - 4, dc.y - 4);
+  c.lineTo(dc.x + 4, dc.y + 4);
+  c.moveTo(dc.x + 4, dc.y - 4);
+  c.lineTo(dc.x - 4, dc.y + 4);
+  c.stroke();
+  c.restore();
+}
+
+export interface RenderState {
+  bgImage: HTMLImageElement | null;
+  bgWidth?: number;
+  bgHeight?: number;
+  objects: AnnotationObject[];
+  activeObj: AnnotationObject | null;
+  selectedId: string | null;
+  selectedIds: string[];
+  currentTool: string;
+  lassoPoints: Point[];
+  isCroppingImage: boolean;
+  imageCropMode: ImageCropMode;
+  cropRectStart: Point | null;
+  cropRectCurrent: Point | null;
+  cropPoints: Point[];
+  isBgCropping: boolean;
+  bgCropMode: BgCropMode;
+  bgCropBox: Bounds;
+  bgCropFreePoints: Point[];
+}
+
+export function renderScene(
+  targetCtx: CanvasRenderingContext2D,
+  state: RenderState,
+  includeSelection = true
+): void {
+  const cw = state.bgWidth ?? targetCtx.canvas.width;
+  const ch = state.bgHeight ?? targetCtx.canvas.height;
+  if (state.bgWidth === undefined) {
+    targetCtx.clearRect(0, 0, cw, ch);
+  }
+  if (state.bgImage) {
+    targetCtx.drawImage(state.bgImage, 0, 0, cw, ch);
+  }
+
+  for (const o of state.objects) {
+    if (o.type === 'mosaic' || o.type === 'blur') drawMask(targetCtx, o);
+  }
+  if (state.activeObj && (state.activeObj.type === 'mosaic' || state.activeObj.type === 'blur')) {
+    drawMask(targetCtx, state.activeObj);
+  }
+
+  for (const o of state.objects) {
+    if (o.type === 'image') drawImageObj(targetCtx, o);
+    else if (o.type === 'pen') drawPen(targetCtx, o);
+    else if (o.type === 'arrow') drawArrow(targetCtx, o);
+    else if (o.type === 'text') drawTextObj(targetCtx, o);
+    else if (o.type === 'step') drawStep(targetCtx, o);
+    else if (o.type === 'emoji') drawEmoji(targetCtx, o);
+  }
+
+  if (state.activeObj && state.activeObj.type !== 'mosaic' && state.activeObj.type !== 'blur') {
+    if (state.activeObj.type === 'pen') drawPen(targetCtx, state.activeObj);
+    else if (state.activeObj.type === 'arrow') drawArrow(targetCtx, state.activeObj);
+  }
+
+  if (!includeSelection) return;
+
+  if (state.selectedIds.length > 1) {
+    const gb = getGroupBounds(state.objects, state.selectedIds);
+    if (gb) drawGroupSelection(targetCtx, gb);
+  } else if (state.selectedId) {
+    const sel = state.objects.find((o) => o.id === state.selectedId);
+    if (sel) drawSelection(targetCtx, sel, true);
+  }
+
+  if (state.currentTool === 'lasso' && state.lassoPoints.length > 1) {
+    targetCtx.save();
+    targetCtx.strokeStyle = '#60a5fa';
+    targetCtx.fillStyle = 'rgba(59,130,246,0.18)';
+    targetCtx.lineWidth = 2;
+    targetCtx.setLineDash([5, 4]);
+    targetCtx.beginPath();
+    targetCtx.moveTo(state.lassoPoints[0].x, state.lassoPoints[0].y);
+    for (let i = 1; i < state.lassoPoints.length; i++) {
+      targetCtx.lineTo(state.lassoPoints[i].x, state.lassoPoints[i].y);
+    }
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.stroke();
+    targetCtx.restore();
+  }
+
+  if (state.isCroppingImage) {
+    targetCtx.save();
+    targetCtx.strokeStyle = '#f59e0b';
+    targetCtx.fillStyle = 'rgba(245,158,11,0.22)';
+    targetCtx.lineWidth = 2;
+    targetCtx.setLineDash([6, 4]);
+    if (state.imageCropMode === 'rect' && state.cropRectStart && state.cropRectCurrent) {
+      const rx = Math.min(state.cropRectStart.x, state.cropRectCurrent.x);
+      const ry = Math.min(state.cropRectStart.y, state.cropRectCurrent.y);
+      const rw = Math.abs(state.cropRectCurrent.x - state.cropRectStart.x);
+      const rh = Math.abs(state.cropRectCurrent.y - state.cropRectStart.y);
+      targetCtx.fillRect(rx, ry, rw, rh);
+      targetCtx.strokeRect(rx, ry, rw, rh);
+    } else if (state.imageCropMode === 'free' && state.cropPoints.length > 1) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(state.cropPoints[0].x, state.cropPoints[0].y);
+      for (let i = 1; i < state.cropPoints.length; i++) {
+        targetCtx.lineTo(state.cropPoints[i].x, state.cropPoints[i].y);
+      }
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  }
+
+  if (state.isBgCropping) {
+    if (state.bgCropMode === 'rect') {
+      const b = state.bgCropBox;
+      targetCtx.save();
+      targetCtx.fillStyle = 'rgba(0,0,0,0.52)';
+      targetCtx.beginPath();
+      targetCtx.rect(0, 0, cw, ch);
+      targetCtx.rect(b.x, b.y, b.w, b.h);
+      targetCtx.fill('evenodd');
+
+      targetCtx.strokeStyle = 'rgba(255,255,255,0.45)';
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.moveTo(b.x + b.w / 3, b.y);
+      targetCtx.lineTo(b.x + b.w / 3, b.y + b.h);
+      targetCtx.moveTo(b.x + (b.w * 2) / 3, b.y);
+      targetCtx.lineTo(b.x + (b.w * 2) / 3, b.y + b.h);
+      targetCtx.moveTo(b.x, b.y + b.h / 3);
+      targetCtx.lineTo(b.x + b.w, b.y + b.h / 3);
+      targetCtx.moveTo(b.x, b.y + (b.h * 2) / 3);
+      targetCtx.lineTo(b.x + b.w, b.y + (b.h * 2) / 3);
+      targetCtx.stroke();
+
+      targetCtx.strokeStyle = '#fff';
+      targetCtx.lineWidth = 2;
+      targetCtx.strokeRect(b.x, b.y, b.w, b.h);
+
+      getBgCropHandles(b).forEach((h) => drawHandle(targetCtx, h.x, h.y));
+      targetCtx.restore();
+    } else if (state.bgCropMode === 'free' && state.bgCropFreePoints.length > 1) {
+      targetCtx.save();
+      targetCtx.strokeStyle = '#f59e0b';
+      targetCtx.fillStyle = 'rgba(245,158,11,0.22)';
+      targetCtx.lineWidth = 2.5;
+      targetCtx.setLineDash([6, 4]);
+      targetCtx.beginPath();
+      targetCtx.moveTo(state.bgCropFreePoints[0].x, state.bgCropFreePoints[0].y);
+      for (let i = 1; i < state.bgCropFreePoints.length; i++) {
+        targetCtx.lineTo(state.bgCropFreePoints[i].x, state.bgCropFreePoints[i].y);
+      }
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+  }
+}
