@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTranslator, detectLocale } from '../src/i18n';
+import { getLocaleFonts, LOCALE_FONT_URLS } from '../src/i18n/fonts';
 import { TRANSLATIONS, type Locale } from '../src/i18n/locales';
 
 describe('i18n completeness & locale detection', () => {
@@ -31,5 +32,17 @@ describe('i18n completeness & locale detection', () => {
     const tKo = createTranslator('ko');
     expect(tJa('paperGrid')).toBe('方眼紙');
     expect(tKo('paperGrid')).toBe('모눈종이');
+  });
+
+  it('provides 4 cross-platform Google Fonts options and URLs for every locale', () => {
+    for (const loc of locales) {
+      const fonts = getLocaleFonts(loc);
+      expect(fonts).toHaveLength(4);
+      expect(LOCALE_FONT_URLS[loc]).toContain('https://fonts.googleapis.com/css2?');
+      for (const f of fonts) {
+        expect(f.label.length).toBeGreaterThan(0);
+        expect(f.value.length).toBeGreaterThan(0);
+      }
+    }
   });
 });

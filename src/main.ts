@@ -39,6 +39,7 @@ import {
 import { isEmbedMode, listenEmbedLoad, sendEmbedSave } from './core/EmbedBridge';
 import { renderScene } from './core/Renderer';
 import { createTranslator, getSavedLocale, saveLocale } from './i18n';
+import { ensureLocaleFontsLoaded, getLocaleFonts, loadCanvasFont } from './i18n/fonts';
 import { LOCALE_LABELS, type Locale, type TranslationKey } from './i18n/locales';
 import { renderIcon } from './ui/icons';
 
@@ -630,7 +631,7 @@ let currentShapeShadow = true;
 let currentShapeSpotlight = false;
 let currentTextStyle: TextStyle = 'capsule';
 let currentTextShadow = true;
-let currentFontFamily = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+let currentFontFamily = getLocaleFonts(currentLocale)[0].value;
 let currentStepStyle: StepStyle = 'circle';
 let currentEmoji = '✅';
 let currentMaskType: MaskType = 'mosaic';
@@ -1984,6 +1985,10 @@ fontFamilySelect.addEventListener('change', () => {
     render();
   }
   updatePreviews();
+  loadCanvasFont(currentFontFamily, Number(fontSizeInput.value), () => {
+    render();
+    updatePreviews();
+  });
 });
 
 fontSizeInput.addEventListener('input', () => {
@@ -2869,6 +2874,25 @@ function applyTranslations(): void {
   const hint = document.getElementById('hintText');
   if (hint) hint.textContent = t('hintDefault');
   if (zoomScale === null) zoomLabelText.textContent = t('zoomFit');
+  populateFontSelect(currentLocale);
+  ensureLocaleFontsLoaded(currentLocale, () => {
+    render();
+    updatePreviews();
+  });
+}
+
+function populateFontSelect(locale: Locale): void {
+  const fonts = getLocaleFonts(locale);
+  const prev = fontFamilySelect.value;
+  fontFamilySelect.innerHTML = fonts
+    .map((f) => `<option value='${f.value}' style='font-family:${f.value}'>${f.label}</option>`)
+    .join('');
+  if (fonts.some((f) => f.value === prev)) {
+    fontFamilySelect.value = prev;
+  } else {
+    fontFamilySelect.value = fonts[0].value;
+    currentFontFamily = fonts[0].value;
+  }
 }
 
 localeSelect.value = currentLocale;
