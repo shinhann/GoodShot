@@ -23,17 +23,17 @@ export function getScreenUiScale(renderedScale: number, isCoarsePointer: boolean
  */
 export function computeSizePresets(width: number, height: number): SizePresets {
   const minSide = Math.max(260, Math.min(width || 920, height || 520));
-  const factor = Math.max(1, Math.min(4.2, minSide / 520));
+  const factor = Math.max(0.85, Math.min(2.5, minSide / 720));
   const r = (base: number, minVal: number) => Math.max(minVal, Math.round(base * factor));
 
   return {
-    text: [r(20, 14), r(30, 20), r(48, 32)],
-    arrow: [r(5, 3), r(9, 6), r(16, 10)],
-    shape: [r(3, 2), r(5, 3), r(9, 6)],
-    step: [r(24, 20), r(34, 26), r(52, 36)],
-    pen: [r(4, 2), r(7, 4), r(13, 8)],
-    highlighter: [r(16, 12), r(24, 18), r(38, 26)],
-    emoji: [r(32, 24), r(48, 34), r(74, 52)]
+    text: [r(18, 13), r(26, 18), r(42, 28)],
+    arrow: [r(4, 2), r(6, 4), r(11, 7)],
+    shape: [r(2, 2), r(4, 2), r(7, 4)],
+    step: [r(22, 18), r(30, 22), r(46, 32)],
+    pen: [r(3, 2), r(6, 4), r(11, 7)],
+    highlighter: [r(14, 10), r(22, 16), r(34, 24)],
+    emoji: [r(28, 22), r(42, 30), r(64, 46)]
   };
 }
 

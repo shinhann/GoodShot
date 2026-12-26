@@ -5,7 +5,7 @@ import {
   getScreenUiScale
 } from '../src/core/ViewportMath';
 import { hitTest, hitTestSelectedUI } from '../src/core/HitTest';
-import type { StepObject } from '../src/types/editor';
+import type { PenObject, StepObject } from '../src/types/editor';
 
 describe('ViewportMath', () => {
   it('computes larger uiScale when high-res canvas is shrunk on coarse pointer', () => {
@@ -25,6 +25,9 @@ describe('ViewportMath', () => {
     expect(largeCanvas.text[1]).toBeGreaterThan(smallCanvas.text[1]);
     expect(largeCanvas.arrow[1]).toBeGreaterThan(smallCanvas.arrow[1]);
     expect(largeCanvas.pen[1]).toBeGreaterThan(smallCanvas.pen[1]);
+    // Keeps arrow sleek rather than oversized on both screenshots and 2400x1800 photos
+    expect(smallCanvas.arrow[1]).toBeLessThanOrEqual(6);
+    expect(largeCanvas.arrow[1]).toBeLessThanOrEqual(16);
   });
 
   it('keeps focal point anchored during pinch zoom + pan', () => {
@@ -69,5 +72,21 @@ describe('HitTest with hitScale', () => {
     // Object body bounds: [80..120], point at x=132 is 12px outside (misses at hitScale=1 pad 6, hits at hitScale=2 pad 12)
     expect(hitTest([step], { x: 132, y: 100 }, 1)).toBeNull();
     expect(hitTest([step], { x: 132, y: 100 }, 2)?.obj.id).toBe('s1');
+  });
+
+  it('ignores pen strokes when ignorePen option is enabled for drawing tools', () => {
+    const pen: PenObject = {
+      id: 'p1',
+      type: 'pen',
+      points: [
+        { x: 90, y: 90 },
+        { x: 110, y: 110 }
+      ],
+      color: '#111827',
+      width: 6,
+      isHighlighter: false
+    };
+    expect(hitTest([pen], { x: 100, y: 100 }, 1)?.obj.id).toBe('p1');
+    expect(hitTest([pen], { x: 100, y: 100 }, 1, { ignorePen: true })).toBeNull();
   });
 });

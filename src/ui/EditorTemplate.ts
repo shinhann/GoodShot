@@ -131,11 +131,6 @@ export function renderEditorTemplate(): string {
         <svg id="arrowPreviewRounded" width="44" height="18" viewBox="0 0 44 18"></svg>
         <span data-i18n="arrowRounded">圓潤</span>
       </button>
-      <div class="size-presets" data-preset-target="arrow">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
-      </div>
       <div class="slider-wrap">
         <span data-i18n="width">粗細</span>
         <input type="range" id="arrowWidth" min="1" max="60" value="8" />
@@ -158,11 +153,6 @@ export function renderEditorTemplate(): string {
       <button type="button" class="style-preview-btn" data-shape-kind="line" data-i18n-title="shapeLine" title="直線">
         ${renderIcon('horizontal_rule', 16)}<span data-i18n="shapeLine">直線</span>
       </button>
-      <div class="size-presets" data-preset-target="shape">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
-      </div>
       <div class="slider-wrap">
         <span data-i18n="width">粗細</span>
         <input type="range" id="shapeStrokeWidth" min="1" max="32" value="4" />
@@ -203,11 +193,6 @@ export function renderEditorTemplate(): string {
           <option value='"Noto Serif TC", "PMingLiU", "MingLiU", serif'>思源宋體 / 明體</option>
         </select>
       </div>
-      <div class="size-presets" data-preset-target="text">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
-      </div>
       <div class="slider-wrap">
         <span data-i18n="size">大小</span>
         <input type="range" id="fontSize" min="12" max="240" value="28" />
@@ -228,11 +213,6 @@ export function renderEditorTemplate(): string {
       <div class="slider-wrap">
         <span data-i18n="nextNum">下一個號碼</span>
         <input type="number" id="stepNextNum" min="1" max="99" value="1" />
-      </div>
-      <div class="size-presets" data-preset-target="step">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
       </div>
       <div class="slider-wrap">
         <span data-i18n="size">大小</span>
@@ -261,11 +241,6 @@ export function renderEditorTemplate(): string {
         <div id="emojiPopover" class="emoji-popover hidden">
           <div class="emoji-grid" id="moreEmojiGrid"></div>
         </div>
-      </div>
-      <div class="size-presets" data-preset-target="emoji" style="margin-left:6px;">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
       </div>
       <div class="slider-wrap">
         <span data-i18n="size">大小</span>

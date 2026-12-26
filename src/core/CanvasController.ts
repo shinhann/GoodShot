@@ -128,6 +128,17 @@ export interface CanvasController {
   cancelLongPress: () => void;
 }
 
+const MAX_OBJ_SIZE = 2400;
+
+function syncSliderValue(input: HTMLInputElement, label: HTMLSpanElement, val: number): void {
+  const rounded = Math.round(val);
+  if (rounded > Number(input.max)) {
+    input.max = String(rounded);
+  }
+  input.value = String(rounded);
+  label.textContent = String(rounded);
+}
+
 function getTouchDist(touches: TouchList): number {
   const dx = touches[0].clientX - touches[1].clientX;
   const dy = touches[0].clientY - touches[1].clientY;
@@ -395,7 +406,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
           };
           return;
         }
-        if (currentTool !== 'lasso' && ui.obj) {
+        if (ui.obj) {
           if (ui.mode === 'delete') {
             deps.saveHistory();
             deps.setObjects(objects.filter((o) => o.id !== ui.obj!.id));
@@ -452,6 +463,26 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     }
 
     if (currentTool === 'lasso') {
+      if (selectedId) {
+        const selObj = objects.find((o) => o.id === selectedId);
+        const hitSel = selObj ? hitTest([selObj], pos, deps.getHitScale()) : null;
+        if (hitSel) {
+          if (checkDoubleTap(hitSel.obj, pos, e)) return;
+          isDragging = true;
+          dragMode = 'move';
+          dragStart = pos;
+          dragOrig =
+            hitSel.obj.type === 'pen'
+              ? { ...hitSel.obj, points: hitSel.obj.points.map((p) => ({ ...p })) }
+              : { ...hitSel.obj };
+          deps.saveHistory();
+          deps.trashZone.show();
+          startLongPress(e.clientX, e.clientY, hitSel.obj);
+          deps.updateSubbar();
+          deps.render();
+          return;
+        }
+      }
       isDrawing = true;
       lassoPoints = [pos, pos];
       return;
@@ -470,7 +501,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     }
 
     if (['arrow', 'shape', 'text', 'step', 'emoji'].includes(currentTool)) {
-      const hit = hitTest(objects, pos, deps.getHitScale());
+      const hit = hitTest(objects, pos, deps.getHitScale(), { ignorePen: true });
       if (hit) {
         if (checkDoubleTap(hit.obj, pos, e)) return;
         deps.setSelectedId(hit.obj.id);
@@ -745,12 +776,22 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         deps.getHitScale(),
         deps.shouldShowDeleteHandle()
       );
-      if (ui && (currentTool !== 'lasso' || ui.mode.startsWith('group-'))) {
+      if (ui) {
         canvas.style.cursor = ui.cursor;
       } else if (
-        currentTool !== 'lasso' &&
-        ['select', 'arrow', 'text', 'step', 'emoji'].includes(currentTool) &&
-        hitTest(objects, pos)
+        currentTool === 'lasso' &&
+        selectedId &&
+        (() => {
+          const selObj = objects.find((o) => o.id === selectedId);
+          return Boolean(selObj && hitTest([selObj], pos, deps.getHitScale()));
+        })()
+      ) {
+        canvas.style.cursor = 'move';
+      } else if (currentTool === 'select' && hitTest(objects, pos, deps.getHitScale())) {
+        canvas.style.cursor = 'move';
+      } else if (
+        ['arrow', 'shape', 'text', 'step', 'emoji'].includes(currentTool) &&
+        hitTest(objects, pos, deps.getHitScale(), { ignorePen: true })
       ) {
         canvas.style.cursor = 'move';
       } else {
@@ -875,13 +916,11 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         obj.w = Math.max(12, pos.x - bx);
         obj.h = Math.max(12, pos.y - by);
       } else if (dragMode === 'resize-emoji' && obj.type === 'emoji') {
-        obj.size = Math.max(20, Math.min(180, dragOrig.size + (dx + dy) * 0.8));
-        deps.emojiSizeInput.value = String(Math.round(obj.size));
-        deps.emojiSizeVal.textContent = String(Math.round(obj.size));
+        obj.size = Math.max(16, Math.min(MAX_OBJ_SIZE, dragOrig.size + (dx + dy) * 0.8));
+        syncSliderValue(deps.emojiSizeInput, deps.emojiSizeVal, obj.size);
       } else if (dragMode === 'resize-step' && obj.type === 'step') {
-        obj.size = Math.max(16, Math.min(160, dragOrig.size + (dx + dy) * 0.8));
-        deps.stepSizeInput.value = String(Math.round(obj.size));
-        deps.stepSizeVal.textContent = String(Math.round(obj.size));
+        obj.size = Math.max(16, Math.min(MAX_OBJ_SIZE, dragOrig.size + (dx + dy) * 0.8));
+        syncSliderValue(deps.stepSizeInput, deps.stepSizeVal, obj.size);
       } else if (dragMode === 'resize-image' && obj.type === 'image') {
         const ratio = dragOrig.w / dragOrig.h;
         const rot = obj.rotation || 0;
@@ -911,9 +950,8 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         }
         obj.rotation = newRot;
       } else if (dragMode === 'resize-text' && obj.type === 'text') {
-        obj.fontSize = Math.max(12, Math.round(dragOrig.fontSize + dy * 0.4));
-        deps.fontSizeInput.value = String(obj.fontSize);
-        deps.fontSizeVal.textContent = String(obj.fontSize);
+        obj.fontSize = Math.max(12, Math.min(MAX_OBJ_SIZE, Math.round(dragOrig.fontSize + dy * 0.4)));
+        syncSliderValue(deps.fontSizeInput, deps.fontSizeVal, obj.fontSize);
       } else if (
         (dragMode === 'resize-mosaic' || dragMode === 'resize-blur') &&
         (obj.type === 'mosaic' || obj.type === 'blur')
@@ -1093,6 +1131,10 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
             .map((o) => o.id);
           deps.setSelectedIds(nextSelected);
           deps.setSelectedId(nextSelected.length === 1 ? nextSelected[0] : null);
+        } else {
+          lastTapId = null;
+          deps.setSelectedIds([]);
+          deps.setSelectedId(null);
         }
         lassoPoints = [];
         deps.updateSubbar();
@@ -1178,9 +1220,14 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         const angle = getTouchAngle(e.touches);
         const dAngle = angle - pinchStartAngle;
         if (sel.type === 'text' && pinchObjOrig.type === 'text') {
-          sel.fontSize = Math.max(12, Math.min(360, Math.round(pinchObjOrig.fontSize * ratio)));
-        } else if ((sel.type === 'step' || sel.type === 'emoji') && pinchObjOrig.size) {
-          sel.size = Math.max(16, Math.min(240, Math.round(pinchObjOrig.size * ratio)));
+          sel.fontSize = Math.max(12, Math.min(MAX_OBJ_SIZE, Math.round(pinchObjOrig.fontSize * ratio)));
+          syncSliderValue(deps.fontSizeInput, deps.fontSizeVal, sel.fontSize);
+        } else if (sel.type === 'step' && pinchObjOrig.size) {
+          sel.size = Math.max(16, Math.min(MAX_OBJ_SIZE, Math.round(pinchObjOrig.size * ratio)));
+          syncSliderValue(deps.stepSizeInput, deps.stepSizeVal, sel.size);
+        } else if (sel.type === 'emoji' && pinchObjOrig.size) {
+          sel.size = Math.max(16, Math.min(MAX_OBJ_SIZE, Math.round(pinchObjOrig.size * ratio)));
+          syncSliderValue(deps.emojiSizeInput, deps.emojiSizeVal, sel.size);
         } else if (sel.type === 'image' && pinchObjOrig.type === 'image') {
           const cx = pinchObjOrig.x + pinchObjOrig.w / 2;
           const cy = pinchObjOrig.y + pinchObjOrig.h / 2;

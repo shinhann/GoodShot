@@ -369,7 +369,7 @@ export function createMobileHud(
       parts.push(btn('stepStyle', 'circled', 'circle', state.stepStyle === 'circled', t('stepCircled')));
     }
 
-    const hasSizeDots = ['pen', 'arrow', 'shape', 'text', 'step', 'emoji'].includes(state.tool);
+    const hasSizeDots = state.tool === 'pen';
     if (hasSizeDots) {
       if (parts.length > 0) parts.push('<div class="mob-strip-divider"></div>');
       const dots: Array<[number, string, string]> = [

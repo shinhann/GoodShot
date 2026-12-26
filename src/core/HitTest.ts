@@ -173,15 +173,22 @@ export function pointInPolygon(pt: Point, poly: Point[]): boolean {
   return inside;
 }
 
+export interface HitTestOptions {
+  ignorePen?: boolean;
+}
+
 export function hitTest(
   objects: AnnotationObject[],
   pos: Point,
-  hitScale = 1
+  hitScale = 1,
+  options?: HitTestOptions
 ): { obj: AnnotationObject; mode: 'move' } | null {
   const segTol = 14 * hitScale;
   const boxPad = 6 * hitScale;
+  const ignorePen = options?.ignorePen ?? false;
   for (let i = objects.length - 1; i >= 0; i--) {
     const o = objects[i];
+    if (ignorePen && o.type === 'pen') continue;
     if (o.type === 'arrow') {
       if (o.cx !== undefined && o.cy !== undefined) {
         const steps = 10;

@@ -250,36 +250,53 @@ function getHitScale(): number {
   return getUiScale();
 }
 
+function syncRangeInput(input: HTMLInputElement, label: HTMLSpanElement, val: number): void {
+  const rounded = Math.round(val);
+  if (rounded > Number(input.max)) {
+    input.max = String(rounded);
+  }
+  input.value = String(rounded);
+  label.textContent = String(rounded);
+}
+
+function getActivePenPresetIdx(): number {
+  const activeBtn = document.querySelector<HTMLButtonElement>(
+    '.size-presets[data-preset-target="pen"] .size-preset-btn.active'
+  );
+  const idx = Number(activeBtn?.dataset.presetIdx ?? 1);
+  return idx === 0 || idx === 1 || idx === 2 ? idx : 1;
+}
+
+function applyPenModeRangeAndPreset(idx = getActivePenPresetIdx()): void {
+  if (currentPenMode === 'highlighter') {
+    penWidthInput.min = '10';
+    penWidthInput.max = String(Math.max(64, currentPresets.highlighter[2] * 2));
+    syncRangeInput(penWidthInput, penWidthVal, currentPresets.highlighter[idx]);
+  } else {
+    penWidthInput.min = '2';
+    penWidthInput.max = String(Math.max(32, currentPresets.pen[2] * 2));
+    syncRangeInput(penWidthInput, penWidthVal, currentPresets.pen[idx]);
+  }
+}
+
 function applyCanvasPresets(w: number, h: number): void {
   currentPresets = computeSizePresets(w, h);
   fontSizeInput.max = String(Math.max(240, currentPresets.text[2] * 3));
-  fontSizeInput.value = String(currentPresets.text[1]);
-  fontSizeVal.textContent = fontSizeInput.value;
+  syncRangeInput(fontSizeInput, fontSizeVal, currentPresets.text[1]);
 
-  arrowWidthInput.max = String(Math.max(60, currentPresets.arrow[2] * 2));
-  arrowWidthInput.value = String(currentPresets.arrow[1]);
-  arrowWidthVal.textContent = arrowWidthInput.value;
+  arrowWidthInput.max = String(Math.max(48, currentPresets.arrow[2] * 2));
+  syncRangeInput(arrowWidthInput, arrowWidthVal, currentPresets.arrow[1]);
 
   shapeStrokeWidthInput.max = String(Math.max(32, currentPresets.shape[2] * 2));
-  shapeStrokeWidthInput.value = String(currentPresets.shape[1]);
-  shapeStrokeWidthVal.textContent = shapeStrokeWidthInput.value;
+  syncRangeInput(shapeStrokeWidthInput, shapeStrokeWidthVal, currentPresets.shape[1]);
 
-  stepSizeInput.max = String(Math.max(160, currentPresets.step[2] * 2));
-  stepSizeInput.value = String(currentPresets.step[1]);
-  stepSizeVal.textContent = stepSizeInput.value;
+  stepSizeInput.max = String(Math.max(180, currentPresets.step[2] * 3));
+  syncRangeInput(stepSizeInput, stepSizeVal, currentPresets.step[1]);
 
-  emojiSizeInput.max = String(Math.max(160, currentPresets.emoji[2] * 2));
-  emojiSizeInput.value = String(currentPresets.emoji[1]);
-  emojiSizeVal.textContent = emojiSizeInput.value;
+  emojiSizeInput.max = String(Math.max(200, currentPresets.emoji[2] * 3));
+  syncRangeInput(emojiSizeInput, emojiSizeVal, currentPresets.emoji[1]);
 
-  if (currentPenMode === 'highlighter') {
-    penWidthInput.max = String(Math.max(48, currentPresets.highlighter[2] * 2));
-    penWidthInput.value = String(currentPresets.highlighter[1]);
-  } else {
-    penWidthInput.max = String(Math.max(24, currentPresets.pen[2] * 2));
-    penWidthInput.value = String(currentPresets.pen[1]);
-  }
-  penWidthVal.textContent = penWidthInput.value;
+  applyPenModeRangeAndPreset();
 }
 
 let zoomScale: number | null = null;
@@ -521,8 +538,7 @@ function updateSubbar(): void {
     const sh = sel && sel.type === 'arrow' ? sel.shadow !== false : currentArrowShadow;
     btnArrowShadow.classList.toggle('active', sh);
     if (sel && sel.type === 'arrow') {
-      arrowWidthInput.value = String(sel.width ?? 8);
-      arrowWidthVal.textContent = String(sel.width ?? 8);
+      syncRangeInput(arrowWidthInput, arrowWidthVal, sel.width ?? 8);
     }
   } else if (currentTool === 'shape' || (sel && sel.type === 'shape')) {
     shapeOptions.classList.remove('hidden');
@@ -538,8 +554,7 @@ function updateSubbar(): void {
     btnShapeSpotlight.classList.toggle('active', spotlight);
     spotlightOpacityWrap.classList.toggle('hidden', sk === 'line' || !spotlight);
     if (sel && sel.type === 'shape') {
-      shapeStrokeWidthInput.value = String(sel.strokeWidth);
-      shapeStrokeWidthVal.textContent = String(sel.strokeWidth);
+      syncRangeInput(shapeStrokeWidthInput, shapeStrokeWidthVal, sel.strokeWidth);
       shapeRadiusInput.value = String(sel.borderRadius || 18);
       shapeRadiusVal.textContent = String(sel.borderRadius || 18);
       const op = Math.round((sel.spotlightOpacity || 0.55) * 100);
@@ -552,8 +567,7 @@ function updateSubbar(): void {
     textStyleButtons.forEach((b) => b.classList.toggle('active', b.dataset.textStyle === st));
     btnTextShadow.classList.toggle('active', sel && sel.type === 'text' ? sel.shadow !== false : currentTextShadow);
     if (sel && sel.type === 'text') {
-      fontSizeInput.value = String(sel.fontSize);
-      fontSizeVal.textContent = String(sel.fontSize);
+      syncRangeInput(fontSizeInput, fontSizeVal, sel.fontSize);
       fontFamilySelect.value = sel.fontFamily || currentFontFamily;
     } else {
       fontFamilySelect.value = currentFontFamily;
@@ -563,33 +577,26 @@ function updateSubbar(): void {
     const st = sel && sel.type === 'step' ? sel.style : currentStepStyle;
     stepStyleButtons.forEach((b) => b.classList.toggle('active', b.dataset.stepStyle === st));
     if (sel && sel.type === 'step') {
-      stepSizeInput.value = String(sel.size);
-      stepSizeVal.textContent = String(sel.size);
+      syncRangeInput(stepSizeInput, stepSizeVal, sel.size);
     }
   } else if (currentTool === 'emoji' || (sel && sel.type === 'emoji')) {
     emojiOptions.classList.remove('hidden');
     if (sel && sel.type === 'emoji') {
-      emojiSizeInput.value = String(Math.round(sel.size));
-      emojiSizeVal.textContent = String(Math.round(sel.size));
+      syncRangeInput(emojiSizeInput, emojiSizeVal, sel.size);
     }
   } else if (currentTool === 'pen') {
     penOptions.classList.remove('hidden');
     penModeButtons.forEach((b) => b.classList.toggle('active', b.dataset.penMode === currentPenMode));
     highlighterHint.classList.toggle('hidden', currentPenMode !== 'highlighter');
     if (currentPenMode === 'highlighter') {
-      penWidthInput.min = '12';
-      penWidthInput.max = '48';
-      if (Number(penWidthInput.value) < 12) {
-        penWidthInput.value = '22';
-        penWidthVal.textContent = '22';
+      penWidthInput.min = '10';
+      penWidthInput.max = String(Math.max(64, currentPresets.highlighter[2] * 2));
+      if (Number(penWidthInput.value) < 10) {
+        syncRangeInput(penWidthInput, penWidthVal, currentPresets.highlighter[getActivePenPresetIdx()]);
       }
     } else {
       penWidthInput.min = '2';
-      penWidthInput.max = '24';
-      if (Number(penWidthInput.value) > 24) {
-        penWidthInput.value = '6';
-        penWidthVal.textContent = '6';
-      }
+      penWidthInput.max = String(Math.max(32, currentPresets.pen[2] * 2));
     }
   } else if (currentTool === 'mask' || (sel && (sel.type === 'mosaic' || sel.type === 'blur'))) {
     maskOptions.classList.remove('hidden');
@@ -1086,17 +1093,7 @@ emojiSizeInput.addEventListener('input', () => {
 penModeButtons.forEach((b) =>
   b.addEventListener('click', () => {
     currentPenMode = b.dataset.penMode as PenMode;
-    if (currentPenMode === 'highlighter') {
-      penWidthInput.min = '12';
-      penWidthInput.max = '48';
-      penWidthInput.value = '22';
-      penWidthVal.textContent = '22';
-    } else {
-      penWidthInput.min = '2';
-      penWidthInput.max = '24';
-      penWidthInput.value = '6';
-      penWidthVal.textContent = '6';
-    }
+    applyPenModeRangeAndPreset();
     updateSubbar();
   })
 );
@@ -1402,6 +1399,7 @@ function applyBgCrop(): void {
     bgImage = newImg;
     canvas.width = cw;
     canvas.height = ch;
+    applyCanvasPresets(cw, ch);
     shiftObjects(objects, -cx, -cy);
     canvasController?.resetFreehandState();
     isBgCropping = false;
@@ -2016,41 +2014,17 @@ if (!isScreenCaptureSupported()) {
   btnScreenCapture.addEventListener('click', handleScreenCapture);
 }
 
-// S / M / L Size Preset Buttons
+// S / M / L Size Preset Buttons (Pen & Highlighter)
 document.querySelectorAll<HTMLDivElement>('.size-presets').forEach((group) => {
   const target = group.dataset.presetTarget;
   const buttons = group.querySelectorAll<HTMLButtonElement>('.size-preset-btn');
   buttons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.presetIdx ?? 1);
+      const idx = Number(btn.dataset.presetIdx ?? 1) as 0 | 1 | 2;
       buttons.forEach((b) => b.classList.toggle('active', b === btn));
-      let inputEl: HTMLInputElement | null = null;
-      let val = 8;
-      if (target === 'arrow') {
-        inputEl = arrowWidthInput;
-        val = currentPresets.arrow[idx];
-      } else if (target === 'shape') {
-        inputEl = shapeStrokeWidthInput;
-        val = currentPresets.shape[idx];
-      } else if (target === 'text') {
-        inputEl = fontSizeInput;
-        val = currentPresets.text[idx];
-      } else if (target === 'step') {
-        inputEl = stepSizeInput;
-        val = currentPresets.step[idx];
-      } else if (target === 'emoji') {
-        inputEl = emojiSizeInput;
-        val = currentPresets.emoji[idx];
-      } else if (target === 'pen') {
-        inputEl = penWidthInput;
-        val =
-          currentPenMode === 'highlighter'
-            ? currentPresets.highlighter[idx]
-            : currentPresets.pen[idx];
-      }
-      if (inputEl) {
-        inputEl.value = String(val);
-        inputEl.dispatchEvent(new Event('input'));
+      if (target === 'pen') {
+        applyPenModeRangeAndPreset(idx);
+        penWidthInput.dispatchEvent(new Event('input'));
       }
     });
   });
