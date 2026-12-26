@@ -225,6 +225,10 @@ export function drawTextObj(c: CanvasRenderingContext2D, obj: TextObject): void 
   const ff = obj.fontFamily || '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
   c.font = `700 ${obj.fontSize}px ${ff}`;
   c.textBaseline = 'middle';
+  const extCtx = c as CanvasRenderingContext2D & { letterSpacing?: string };
+  if ('letterSpacing' in extCtx && obj.style === 'outline') {
+    extCtx.letterSpacing = `${Math.max(1, Math.round(obj.fontSize * 0.04))}px`;
+  }
   const lines = (obj.text || '').split('\n');
   const lh = obj.fontSize * 1.25;
   const maxW = Math.max(...lines.map((l) => c.measureText(l).width), 20);
@@ -235,10 +239,14 @@ export function drawTextObj(c: CanvasRenderingContext2D, obj: TextObject): void 
   obj._w = w;
   obj._h = h;
 
+  const useShadow = obj.shadow !== false;
+
   if (obj.style === 'capsule') {
-    c.shadowColor = 'rgba(0,0,0,0.28)';
-    c.shadowBlur = 8;
-    c.shadowOffsetY = 2;
+    if (useShadow) {
+      c.shadowColor = 'rgba(0,0,0,0.28)';
+      c.shadowBlur = 8;
+      c.shadowOffsetY = 2;
+    }
     c.fillStyle = obj.color;
     c.strokeStyle = getContrastStroke(obj.color);
     c.lineWidth = Math.max(2, obj.fontSize * 0.11);
@@ -251,14 +259,16 @@ export function drawTextObj(c: CanvasRenderingContext2D, obj: TextObject): void 
     lines.forEach((l, i) => c.fillText(l, obj.x + padX, obj.y + padY + (i + 0.5) * lh));
   } else {
     c.lineJoin = 'round';
-    c.lineWidth = Math.max(4, obj.fontSize * 0.25);
+    c.lineWidth = Math.max(3, obj.fontSize * 0.14);
     c.strokeStyle = getContrastStroke(obj.color);
     c.fillStyle = obj.color;
-    c.shadowColor = 'rgba(0,0,0,0.32)';
-    c.shadowBlur = 6;
-    c.shadowOffsetY = 2;
     lines.forEach((l, i) => {
       const cy = obj.y + padY + (i + 0.5) * lh;
+      if (useShadow) {
+        c.shadowColor = 'rgba(0,0,0,0.26)';
+        c.shadowBlur = 4;
+        c.shadowOffsetY = 2;
+      }
       c.strokeText(l, obj.x + padX, cy);
       c.shadowColor = 'transparent';
       c.fillText(l, obj.x + padX, cy);
