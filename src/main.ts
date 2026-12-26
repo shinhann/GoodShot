@@ -142,39 +142,27 @@ app.innerHTML = `
           </button>
           <button id="btnDownloadPdf" style="justify-content:flex-start;">
             ${renderIcon('picture_as_pdf', 18)}
-            <span data-i18n="downloadPdf">下載 PDF（計算紙/筆記）</span>
+            <span data-i18n="downloadPdf">下載 PDF</span>
           </button>
           <div style="height:1px; background:var(--border); margin:2px 0;"></div>
           <button id="btnSaveProject" style="justify-content:flex-start;">
             ${renderIcon('save', 18)}
             <span data-i18n="saveProject">儲存專案檔 (.goodshot)</span>
           </button>
-          <button id="btnCopyBase64" style="justify-content:flex-start;">
+          <button id="btnCopyBase64" data-i18n-title="copyBase64Title" title="複製圖片的 Base64 編碼文字（可直接貼進網頁 HTML、CSS 或 Markdown 中使用）" style="justify-content:flex-start;">
             ${renderIcon('code', 18)}
             <span data-i18n="copyBase64">複製 Base64</span>
           </button>
         </div>
       </div>
+      <button id="btnClear" class="icon-btn" data-i18n-title="clearAll" title="清空所有標註" style="color:#f87171;">${renderIcon('delete_sweep')}</button>
       <button id="btnHelp" class="icon-btn" data-i18n-title="helpTitle" title="操作說明與快捷鍵">${renderIcon('help')}</button>
-      <div class="dropdown-wrap">
-        <button id="btnMore" class="icon-btn" data-i18n-title="moreTitle" title="更多操作">${renderIcon('more_vert')}</button>
-        <div id="moreMenu" class="dropdown-menu hidden" style="min-width:190px;">
-          <div style="padding:4px 8px; display:flex; flex-direction:column; gap:4px;">
-            <span style="font-size:11px; color:var(--muted);" data-i18n="language">語言 / Language</span>
-            <select id="localeSelect" class="ui-select" style="padding:4px 6px; font-size:12px;">
-              <option value="zh-Hant">繁體中文</option>
-              <option value="en">English</option>
-              <option value="ja">日本語</option>
-              <option value="ko">한국어</option>
-            </select>
-          </div>
-          <div style="height:1px; background:var(--border); margin:2px 0;"></div>
-          <button id="btnClear" style="justify-content:flex-start; color:#f87171;">
-            ${renderIcon('delete_sweep', 18)}
-            <span data-i18n="clearAll">清空所有標註</span>
-          </button>
-        </div>
-      </div>
+      <select id="localeSelect" class="ui-select" data-i18n-title="language" title="語言 / Language" style="padding:4px 6px; font-size:12px; height:32px;">
+        <option value="zh-Hant">繁中</option>
+        <option value="en">EN</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+      </select>
     </div>
   </div>
 
@@ -322,13 +310,9 @@ app.innerHTML = `
       <button type="button" class="emoji-item" data-emoji="⭐">⭐</button>
       <button type="button" class="emoji-item" data-emoji="🔥">🔥</button>
       <div class="dropdown-wrap">
-        <button type="button" id="btnMoreEmoji" class="style-preview-btn" title="更多表情符號或插入圖片">${renderIcon('add', 16)}</button>
+        <button type="button" id="btnMoreEmoji" class="style-preview-btn" data-i18n-title="moreEmojiTitle" title="更多表情符號">${renderIcon('add', 16)}</button>
         <div id="emojiPopover" class="emoji-popover hidden">
           <div class="emoji-grid" id="moreEmojiGrid"></div>
-          <button type="button" id="btnPopoverInsertImg" class="style-preview-btn" style="width:100%; justify-content:center;">
-            ${renderIcon('add_photo_alternate', 16)}
-            <span data-i18n="insertCustomImg">插入自訂圖片</span>
-          </button>
         </div>
       </div>
       <div class="size-presets" data-preset-target="emoji" style="margin-left:6px;">
@@ -572,8 +556,6 @@ const btnDownloadJpg = document.getElementById('btnDownloadJpg') as HTMLButtonEl
 const btnDownloadWebp = document.getElementById('btnDownloadWebp') as HTMLButtonElement;
 const btnDownloadPdf = document.getElementById('btnDownloadPdf') as HTMLButtonElement;
 const btnSaveProject = document.getElementById('btnSaveProject') as HTMLButtonElement;
-const btnMore = document.getElementById('btnMore') as HTMLButtonElement;
-const moreMenu = document.getElementById('moreMenu') as HTMLDivElement;
 const btnHelp = document.getElementById('btnHelp') as HTMLButtonElement;
 const helpModal = document.getElementById('helpModal') as HTMLDivElement;
 const btnHelpClose = document.getElementById('btnHelpClose') as HTMLButtonElement;
@@ -631,7 +613,6 @@ const emojiButtons = document.querySelectorAll<HTMLButtonElement>('#emojiOptions
 const btnMoreEmoji = document.getElementById('btnMoreEmoji') as HTMLButtonElement;
 const emojiPopover = document.getElementById('emojiPopover') as HTMLDivElement;
 const moreEmojiGrid = document.getElementById('moreEmojiGrid') as HTMLDivElement;
-const btnPopoverInsertImg = document.getElementById('btnPopoverInsertImg') as HTMLButtonElement;
 const emojiSizeInput = document.getElementById('emojiSize') as HTMLInputElement;
 const emojiSizeVal = document.getElementById('emojiSizeVal') as HTMLSpanElement;
 
@@ -2242,10 +2223,6 @@ btnMoreEmoji.addEventListener('click', (e) => {
   e.stopPropagation();
   emojiPopover.classList.toggle('hidden');
 });
-btnPopoverInsertImg.addEventListener('click', () => {
-  emojiPopover.classList.add('hidden');
-  insertImageInput.click();
-});
 emojiSizeInput.addEventListener('input', () => {
   emojiSizeVal.textContent = emojiSizeInput.value;
   const sel = objects.find((o) => o.id === selectedId && o.type === 'emoji');
@@ -2936,7 +2913,6 @@ btnSaveProject.addEventListener('click', () => {
 
 btnShare.addEventListener('click', (e) => {
   e.stopPropagation();
-  moreMenu.classList.add('hidden');
   shareMenu.classList.toggle('hidden');
 });
 
@@ -2961,12 +2937,6 @@ btnCopyImage.addEventListener('click', () => {
   }, 'image/png');
 });
 
-btnMore.addEventListener('click', (e) => {
-  e.stopPropagation();
-  shareMenu.classList.add('hidden');
-  moreMenu.classList.toggle('hidden');
-});
-
 btnCopyBase64.addEventListener('click', () => {
   const out = getExportCanvas();
   const ta = document.createElement('textarea');
@@ -2981,7 +2951,6 @@ btnCopyBase64.addEventListener('click', () => {
   }
   document.body.removeChild(ta);
   shareMenu.classList.add('hidden');
-  moreMenu.classList.add('hidden');
 });
 
 btnClear.addEventListener('click', () => {
@@ -2990,7 +2959,6 @@ btnClear.addEventListener('click', () => {
   objects = [];
   selectedId = null;
   selectedIds = [];
-  moreMenu.classList.add('hidden');
   updateSubbar();
   render();
   showToast('已清空所有標註');
@@ -2998,7 +2966,6 @@ btnClear.addEventListener('click', () => {
 
 document.addEventListener('click', () => {
   shareMenu.classList.add('hidden');
-  moreMenu.classList.add('hidden');
   emojiPopover.classList.add('hidden');
   colorPopover.classList.add('hidden');
 });
