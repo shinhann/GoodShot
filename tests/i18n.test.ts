@@ -34,15 +34,18 @@ describe('i18n completeness & locale detection', () => {
     expect(tKo('paperGrid')).toBe('모눈종이');
   });
 
-  it('provides 4 cross-platform Google Fonts options and URLs for every locale', () => {
+  it('provides cross-platform Google Fonts options and URLs for every locale', () => {
     for (const loc of locales) {
       const fonts = getLocaleFonts(loc);
-      expect(fonts).toHaveLength(4);
+      expect(fonts.length).toBeGreaterThanOrEqual(4);
       expect(LOCALE_FONT_URLS[loc]).toContain('https://fonts.googleapis.com/css2?');
       for (const f of fonts) {
         expect(f.label.length).toBeGreaterThan(0);
         expect(f.value.length).toBeGreaterThan(0);
       }
     }
+    const zhFonts = getLocaleFonts('zh-Hant');
+    expect(zhFonts.some((f) => f.value.includes('Bpmf Iansui'))).toBe(true);
+    expect(LOCALE_FONT_URLS['zh-Hant']).toContain('Bpmf+Iansui');
   });
 });

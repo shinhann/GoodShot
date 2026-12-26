@@ -325,10 +325,11 @@ export function drawPen(c: CanvasRenderingContext2D, obj: PenObject): void {
 export function drawTextObj(c: CanvasRenderingContext2D, obj: TextObject): void {
   c.save();
   const ff = obj.fontFamily || '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-  c.font = `700 ${obj.fontSize}px ${ff}`;
+  const isBpmf = ff.includes('Bpmf Iansui');
+  c.font = `${isBpmf ? 400 : 700} ${obj.fontSize}px ${ff}`;
   c.textBaseline = 'middle';
   const extCtx = c as CanvasRenderingContext2D & { letterSpacing?: string };
-  if ('letterSpacing' in extCtx && obj.style === 'outline') {
+  if ('letterSpacing' in extCtx && obj.style === 'outline' && !isBpmf) {
     extCtx.letterSpacing = `${Math.max(1, Math.round(obj.fontSize * 0.04))}px`;
   }
   const lines = (obj.text || '').split('\n');
@@ -361,7 +362,7 @@ export function drawTextObj(c: CanvasRenderingContext2D, obj: TextObject): void 
     lines.forEach((l, i) => c.fillText(l, obj.x + padX, obj.y + padY + (i + 0.5) * lh));
   } else {
     c.lineJoin = 'round';
-    c.lineWidth = Math.max(3, obj.fontSize * 0.14);
+    c.lineWidth = isBpmf ? Math.max(1.8, obj.fontSize * 0.08) : Math.max(3, obj.fontSize * 0.14);
     c.strokeStyle = getContrastStroke(obj.color);
     c.fillStyle = obj.color;
     lines.forEach((l, i) => {
