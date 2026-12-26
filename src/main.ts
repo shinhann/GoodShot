@@ -17,7 +17,7 @@ import type {
 } from './types/editor';
 import { getContrastStroke, getContrastText, uid } from './core/colors';
 import { fitBgCropBoxToRatio, hitTestBgCrop, parseCropRatio } from './core/CropManager';
-import { buildExportCanvas, exportCanvasAsPdf, exportCanvasDataUrl } from './core/Exporter';
+import { buildExportCanvas, exportCanvasDataUrl } from './core/Exporter';
 import { HistoryManager } from './core/HistoryManager';
 import { getGroupBounds, getObjectBounds, hitTest, hitTestSelectedUI } from './core/HitTest';
 import {
@@ -35,8 +35,9 @@ import {
   shiftObjects
 } from './core/BackgroundOps';
 import { createChangeNotifier } from './core/EditorStore';
+import { initExportController } from './core/ExportController';
+import { initFileLoader } from './core/FileLoader';
 import {
-  deserializeProject,
   loadAutoDraft,
   saveAutoDraft,
   serializeProject,
@@ -80,8 +81,6 @@ const canvasWrap = document.getElementById('canvasWrap') as HTMLDivElement;
 const textOverlay = document.getElementById('textOverlay') as HTMLTextAreaElement;
 const toast = document.getElementById('toast') as HTMLDivElement;
 
-const btnUpload = document.getElementById('btnUpload') as HTMLButtonElement;
-const fileInput = document.getElementById('fileInput') as HTMLInputElement;
 const btnNewPaper = document.getElementById('btnNewPaper') as HTMLButtonElement;
 const btnWebcam = document.getElementById('btnWebcam') as HTMLButtonElement;
 const btnScreenCapture = document.getElementById('btnScreenCapture') as HTMLButtonElement;
@@ -90,8 +89,6 @@ const btnRotateLeft = document.getElementById('btnRotateLeft') as HTMLButtonElem
 const btnRotateRight = document.getElementById('btnRotateRight') as HTMLButtonElement;
 const btnAddBorder = document.getElementById('btnAddBorder') as HTMLButtonElement;
 const toolButtons = document.querySelectorAll<HTMLButtonElement>('#toolButtons button[data-tool]');
-const btnInsertImage = document.getElementById('btnInsertImage') as HTMLButtonElement;
-const insertImageInput = document.getElementById('insertImageInput') as HTMLInputElement;
 
 const colorSwatches = document.querySelectorAll<HTMLElement>('.swatch');
 const btnMoreColors = document.getElementById('btnMoreColors') as HTMLButtonElement;
@@ -106,16 +103,7 @@ const btnZoomLabel = document.getElementById('btnZoomLabel') as HTMLButtonElemen
 const zoomLabelText = document.getElementById('zoomLabelText') as HTMLSpanElement;
 const btnZoomIn = document.getElementById('btnZoomIn') as HTMLButtonElement;
 const canvasStage = document.querySelector('.canvas-stage') as HTMLDivElement;
-const btnShare = document.getElementById('btnShare') as HTMLButtonElement;
-const shareMenu = document.getElementById('shareMenu') as HTMLDivElement;
-const btnCopyImage = document.getElementById('btnCopyImage') as HTMLButtonElement;
-const btnDownloadPng = document.getElementById('btnDownloadPng') as HTMLButtonElement;
-const btnDownloadJpg = document.getElementById('btnDownloadJpg') as HTMLButtonElement;
-const btnDownloadWebp = document.getElementById('btnDownloadWebp') as HTMLButtonElement;
-const btnDownloadPdf = document.getElementById('btnDownloadPdf') as HTMLButtonElement;
-const btnSaveProject = document.getElementById('btnSaveProject') as HTMLButtonElement;
 const localeSelect = document.getElementById('localeSelect') as HTMLSelectElement;
-const btnCopyBase64 = document.getElementById('btnCopyBase64') as HTMLButtonElement;
 const btnClear = document.getElementById('btnClear') as HTMLButtonElement;
 
 const layerOptions = document.getElementById('layerOptions') as HTMLDivElement;
@@ -2382,96 +2370,19 @@ btnDelete.addEventListener('click', () => {
   render();
 });
 
-function triggerDownload(dataUrl: string, filename: string): void {
-  const a = document.createElement('a');
-  a.download = filename;
-  a.href = dataUrl;
-  a.click();
-}
-
-btnDownloadPng.addEventListener('click', () => {
-  const out = getExportCanvas();
-  triggerDownload(exportCanvasDataUrl(out, 'png'), `goodshot_${Date.now()}.png`);
-  shareMenu.classList.add('hidden');
-  showToast('已下載 PNG');
-});
-btnDownloadJpg.addEventListener('click', () => {
-  const out = getExportCanvas();
-  triggerDownload(exportCanvasDataUrl(out, 'jpeg', 0.92), `goodshot_${Date.now()}.jpg`);
-  shareMenu.classList.add('hidden');
-  showToast('已下載 JPG');
-});
-btnDownloadWebp.addEventListener('click', () => {
-  const out = getExportCanvas();
-  triggerDownload(exportCanvasDataUrl(out, 'webp', 0.92), `goodshot_${Date.now()}.webp`);
-  shareMenu.classList.add('hidden');
-  showToast('已下載 WebP');
-});
-btnDownloadPdf.addEventListener('click', async () => {
-  shareMenu.classList.add('hidden');
-  showToast('正在產生 PDF...');
-  const out = getExportCanvas();
-  await exportCanvasAsPdf(out, `goodshot_${Date.now()}.pdf`);
-  showToast('已下載 PDF');
-});
-
-btnSaveProject.addEventListener('click', () => {
-  shareMenu.classList.add('hidden');
-  const project = serializeProject({
+const exportController = initExportController({
+  getExportCanvas,
+  getProjectSnapshot: () => ({
     canvasWidth: canvas.width,
     canvasHeight: canvas.height,
     paperMode,
     bgImage,
     origBgImage,
     objects
-  });
-  const blob = new Blob([JSON.stringify(project)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  triggerDownload(url, `goodshot_${Date.now()}.goodshot`);
-  URL.revokeObjectURL(url);
-  showToast('已儲存專案檔 (.goodshot)');
-});
-
-btnShare.addEventListener('click', (e) => {
-  e.stopPropagation();
-  shareMenu.classList.toggle('hidden');
-});
-
-btnCopyImage.addEventListener('click', () => {
-  shareMenu.classList.add('hidden');
-  const out = getExportCanvas();
-  out.toBlob(async (blob) => {
-    if (!blob) {
-      showToast('產生圖片失敗');
-      return;
-    }
-    try {
-      if (navigator.clipboard && window.ClipboardItem) {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        showToast('已複製圖片到剪貼簿，可直接貼上！');
-      } else {
-        showToast('目前瀏覽器不支援直接複製圖片，請改用下載 PNG');
-      }
-    } catch {
-      showToast('複製圖片失敗（請確認瀏覽器權限或使用 HTTPS 環境）');
-    }
-  }, 'image/png');
-});
-
-btnCopyBase64.addEventListener('click', () => {
-  const out = getExportCanvas();
-  const ta = document.createElement('textarea');
-  ta.value = out.toDataURL('image/png');
-  document.body.appendChild(ta);
-  ta.select();
-  try {
-    document.execCommand('copy');
-    showToast('已複製 Base64');
-  } catch {
-    showToast('複製失敗');
-  }
-  document.body.removeChild(ta);
-  shareMenu.classList.add('hidden');
+  }),
+  isEmbedMode,
+  onEmbedSave: () => btnEmbedSave.click(),
+  showToast
 });
 
 btnClear.addEventListener('click', () => {
@@ -2486,154 +2397,83 @@ btnClear.addEventListener('click', () => {
 });
 
 document.addEventListener('click', () => {
-  shareMenu.classList.add('hidden');
+  exportController.closeShareMenu();
   emojiPopover.classList.add('hidden');
   colorPopover.classList.add('hidden');
 });
 
-async function loadProjectJson(project: GoodShotProjectFile): Promise<void> {
-  const restored = await deserializeProject(project);
-  bgImage = restored.bgImage;
-  origBgImage = restored.origBgImage;
-  paperMode = restored.paperMode;
-  canvas.width = restored.canvasWidth;
-  canvas.height = restored.canvasHeight;
-  objects = restored.objects;
-  historyManager.clear();
-  selectedId = null;
-  selectedIds = [];
-  updateHistoryButtons();
-  zoomScale = null;
-  applyZoom();
-  updateSubbar();
-  render();
-  showToast('已載入專案檔，可繼續編輯！');
-}
-
-function loadBgOrProjectFile(file: File | undefined): void {
-  if (!file) return;
-  if (file.name.endsWith('.goodshot') || file.type === 'application/json') {
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      try {
-        const json = JSON.parse(ev.target?.result as string) as GoodShotProjectFile;
-        await loadProjectJson(json);
-      } catch {
-        showToast('無法讀取 .goodshot 專案檔');
-      }
+const fileLoader = initFileLoader({
+  canvasWrap,
+  isPaperMode: () => paperMode,
+  isEditingText: () => Boolean(editingTextId),
+  applyRestoredProject: (restored) => {
+    bgImage = restored.bgImage;
+    origBgImage = restored.origBgImage;
+    paperMode = restored.paperMode;
+    canvas.width = restored.canvasWidth;
+    canvas.height = restored.canvasHeight;
+    objects = restored.objects;
+    historyManager.clear();
+    selectedId = null;
+    selectedIds = [];
+    updateHistoryButtons();
+    zoomScale = null;
+    notifyChange({ zoom: true, subbar: true, render: true });
+  },
+  applyLoadedBackground: (finalImg) => {
+    bgImage = finalImg;
+    origBgImage = finalImg;
+    paperMode = false;
+    isBgCropping = false;
+    btnBgCrop.classList.remove('active');
+    canvas.width = finalImg.width;
+    canvas.height = finalImg.height;
+    applyCanvasPresets(finalImg.width, finalImg.height);
+    objects = [];
+    historyManager.clear();
+    selectedId = null;
+    selectedIds = [];
+    updateHistoryButtons();
+    zoomScale = null;
+    notifyChange({ zoom: true, subbar: true, render: true, draft: true });
+    startScreen?.hide();
+    showToast('圖片已載入');
+  },
+  insertImageObject: (img) => {
+    saveHistory();
+    const maxW = Math.min(paperMode ? canvas.width * 0.75 : 260, canvas.width * 0.75);
+    const ratio = img.naturalWidth / img.naturalHeight;
+    const w = img.naturalWidth > maxW ? maxW : img.naturalWidth;
+    const h = w / ratio;
+    const obj: ImageObject = {
+      id: uid(),
+      type: 'image',
+      img,
+      origImg: img,
+      x: (canvas.width - w) / 2,
+      y: paperMode ? 24 : (canvas.height - h) / 2,
+      w,
+      h,
+      rotation: 0
     };
-    reader.readAsText(file);
-    return;
-  }
-  if (!file.type.startsWith('image/')) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = async () => {
-      const { img: finalImg } = await downscaleImageIfNeeded(img, 2400);
-      bgImage = finalImg;
-      origBgImage = finalImg;
-      paperMode = false;
-      isBgCropping = false;
-      btnBgCrop.classList.remove('active');
-      canvas.width = finalImg.width;
-      canvas.height = finalImg.height;
-      applyCanvasPresets(finalImg.width, finalImg.height);
-      objects = [];
-      historyManager.clear();
-      selectedId = null;
-      selectedIds = [];
-      updateHistoryButtons();
-      zoomScale = null;
-      applyZoom();
-      updateSubbar();
-      render();
-      startScreen?.hide();
-      scheduleAutoDraft();
-      showToast('圖片已載入');
-    };
-    img.src = ev.target?.result as string;
-  };
-  reader.readAsDataURL(file);
-}
-
-function insertStickerFile(file: File | undefined): void {
-  if (!file || !file.type.startsWith('image/')) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = () => {
-      saveHistory();
-      const maxW = Math.min(paperMode ? canvas.width * 0.75 : 260, canvas.width * 0.75);
-      const ratio = img.naturalWidth / img.naturalHeight;
-      const w = img.naturalWidth > maxW ? maxW : img.naturalWidth;
-      const h = w / ratio;
-      const obj: ImageObject = {
-        id: uid(),
-        type: 'image',
-        img,
-        origImg: img,
-        x: (canvas.width - w) / 2,
-        y: paperMode ? 24 : (canvas.height - h) / 2,
-        w,
-        h,
-        rotation: 0
-      };
-      objects.push(obj);
-      selectedId = obj.id;
-      selectedIds = [obj.id];
-      setTool('select');
-      showToast(paperMode ? '已貼上題目截圖，下方可直接計算！' : '已插入圖片');
-    };
-    img.src = ev.target?.result as string;
-  };
-  reader.readAsDataURL(file);
-}
-
-btnUpload.addEventListener('click', () => fileInput.click());
-fileInput.addEventListener('change', () => {
-  loadBgOrProjectFile(fileInput.files?.[0]);
-  fileInput.value = '';
-});
-btnInsertImage.addEventListener('click', () => insertImageInput.click());
-insertImageInput.addEventListener('change', () => {
-  insertStickerFile(insertImageInput.files?.[0]);
-  insertImageInput.value = '';
-});
-
-canvasWrap.addEventListener('dragover', (e) => e.preventDefault());
-canvasWrap.addEventListener('drop', (e) => {
-  e.preventDefault();
-  if (e.dataTransfer?.files.length) loadBgOrProjectFile(e.dataTransfer.files[0]);
-});
-
-window.addEventListener('paste', (e) => {
-  if (editingTextId) return;
-  const items = e.clipboardData?.items;
-  if (items) {
-    for (const item of items) {
-      if (item.type.includes('image')) {
-        const f = item.getAsFile();
-        if (f) {
-          // On blank/grid/dot paper mode, paste screenshot as movable sticker object so paper stays intact
-          if (paperMode) insertStickerFile(f);
-          else loadBgOrProjectFile(f);
-        }
-        return;
-      }
-    }
-  }
-  if (clipboardObj) {
+    objects.push(obj);
+    selectedId = obj.id;
+    selectedIds = [obj.id];
+    setTool('select');
+    showToast(paperMode ? '已貼上題目截圖，下方可直接計算！' : '已插入圖片');
+  },
+  onPasteAnnotation: () => {
+    if (!clipboardObj) return;
     saveHistory();
     const copy = duplicateAnnotation(clipboardObj, 24);
     objects.push(copy);
     selectedId = copy.id;
     selectedIds = [copy.id];
     clipboardObj = copy;
-    updateSubbar();
-    render();
+    notifyChange({ subbar: true, render: true });
     showToast('已貼上物件');
-  }
+  },
+  showToast
 });
 
 let isSpaceDown = false;
@@ -2801,7 +2641,7 @@ window.addEventListener('keydown', (e) => {
       }
     } else {
       e.preventDefault();
-      btnCopyImage.click();
+      exportController.copyImage();
     }
   } else if (ctrl && key === 'd' && selectedId) {
     e.preventDefault();
@@ -2839,7 +2679,7 @@ window.addEventListener('keyup', (e) => {
 btnRestoreDraft.addEventListener('click', async () => {
   if (!pendingDraft) return;
   try {
-    await loadProjectJson(pendingDraft);
+    await fileLoader.loadProjectJson(pendingDraft);
   } catch {
     showToast('草稿恢復失敗');
   }
@@ -3087,30 +2927,13 @@ document.querySelectorAll<HTMLDivElement>('.size-presets').forEach((group) => {
 });
 
 async function handleMobileShare(): Promise<void> {
-  if (isEmbedMode()) {
-    btnEmbedSave.click();
-    return;
-  }
-  const out = getExportCanvas();
-  const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/png'));
-  if (blob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
-    const file = new File([blob], `goodshot_${Date.now()}.png`, { type: 'image/png' });
-    if (navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: 'GoodShot' });
-        return;
-      } catch {
-        // Fallback to export menu if user dismissed or share failed
-      }
-    }
-  }
-  shareMenu.classList.toggle('hidden');
+  await exportController.handleMobileShare();
 }
 
 const startScreen = createStartScreen(
   startScreenHost,
   {
-    onUpload: () => fileInput.click(),
+    onUpload: () => fileLoader.openUpload(),
     onWebcam: handleWebcamCapture,
     onScreenCapture: handleScreenCapture,
     onQuickPaper: async (pattern) => {
@@ -3185,7 +3008,7 @@ const mobileHud = createMobileHud(
       }
       syncMobileStrip();
     },
-    onInsertImage: () => btnInsertImage.click(),
+    onInsertImage: () => fileLoader.openInsertImage(),
     onCropBg: () => btnBgCrop.click(),
     onShare: handleMobileShare,
     onSelectPreset: (target, idx) => {
