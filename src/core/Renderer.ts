@@ -584,32 +584,46 @@ export function drawRotateHandle(c: CanvasRenderingContext2D, x: number, y: numb
 
   c.shadowColor = 'transparent';
   c.strokeStyle = '#1e293b';
-  c.lineWidth = 1.9 * uiScale;
+  c.fillStyle = '#1e293b';
+  c.lineWidth = 1.85 * uiScale;
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  const ar = 5.2 * uiScale;
-  const cy = y + 1.2 * uiScale;
-  const startA = -Math.PI * 0.88;
-  const endA = -Math.PI * 0.12;
-  c.beginPath();
-  c.arc(x, cy, ar, startA, endA);
-  c.stroke();
+  const ar = 4.6 * uiScale;
 
-  const lx = x + Math.cos(startA) * ar;
-  const ly = cy + Math.sin(startA) * ar;
+  // Top arc (clockwise from left-top to right-top) + filled arrowhead pointing right-down
   c.beginPath();
-  c.moveTo(lx - 1.2 * uiScale, ly - 2.6 * uiScale);
-  c.lineTo(lx, ly);
-  c.lineTo(lx + 2.8 * uiScale, ly - 0.6 * uiScale);
+  c.arc(x, y, ar, Math.PI * 1.05, Math.PI * 1.72);
   c.stroke();
+  const tx = x + Math.cos(Math.PI * 1.72) * ar;
+  const ty = y + Math.sin(Math.PI * 1.72) * ar;
+  c.save();
+  c.translate(tx, ty);
+  c.rotate(Math.PI * 0.22);
+  c.beginPath();
+  c.moveTo(2.4 * uiScale, 0);
+  c.lineTo(-1.6 * uiScale, -2.2 * uiScale);
+  c.lineTo(-1.6 * uiScale, 2.2 * uiScale);
+  c.closePath();
+  c.fill();
+  c.restore();
 
-  const rx = x + Math.cos(endA) * ar;
-  const ry = cy + Math.sin(endA) * ar;
+  // Bottom arc (clockwise from right-bottom to left-bottom) + filled arrowhead pointing left-up
   c.beginPath();
-  c.moveTo(rx - 2.8 * uiScale, ry - 0.6 * uiScale);
-  c.lineTo(rx, ry);
-  c.lineTo(rx + 1.2 * uiScale, ry - 2.6 * uiScale);
+  c.arc(x, y, ar, Math.PI * 0.05, Math.PI * 0.72);
   c.stroke();
+  const bx = x + Math.cos(Math.PI * 0.72) * ar;
+  const by = y + Math.sin(Math.PI * 0.72) * ar;
+  c.save();
+  c.translate(bx, by);
+  c.rotate(Math.PI * 1.22);
+  c.beginPath();
+  c.moveTo(2.4 * uiScale, 0);
+  c.lineTo(-1.6 * uiScale, -2.2 * uiScale);
+  c.lineTo(-1.6 * uiScale, 2.2 * uiScale);
+  c.closePath();
+  c.fill();
+  c.restore();
+
   c.restore();
 }
 
