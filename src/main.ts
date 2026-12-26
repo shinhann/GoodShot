@@ -49,6 +49,9 @@ import { createTranslator, getSavedLocale, saveLocale } from './i18n';
 import { ensureLocaleFontsLoaded, getLocaleFonts, loadCanvasFont } from './i18n/fonts';
 import { LOCALE_LABELS, type Locale, type TranslationKey } from './i18n/locales';
 import { renderIcon } from './ui/icons';
+import { captureScreenToImage, isScreenCaptureSupported } from './core/ScreenCapture';
+import { createStartScreen } from './ui/StartScreen';
+import { createMobileHud } from './ui/MobileHud';
 
 let currentLocale: Locale = getSavedLocale();
 let t = createTranslator(currentLocale);
@@ -62,6 +65,7 @@ app.innerHTML = `
       <button id="btnUpload" class="icon-btn" title="上傳圖片或 .goodshot 專案檔">${renderIcon('upload')}</button>
       <input type="file" id="fileInput" accept="image/*,.goodshot" class="hidden" />
       <button id="btnNewPaper" class="icon-btn" title="新增空白畫紙 / 計算紙（純白／方格／點點）">${renderIcon('note_add')}</button>
+      <button id="btnScreenCapture" class="icon-btn" data-i18n-title="screenCaptureTitle" title="擷取螢幕畫面 / 視窗">${renderIcon('monitor_screenshot')}</button>
       <button id="btnBgCrop" class="icon-btn" title="調整底圖（裁切 / 旋轉）">${renderIcon('crop')}</button>
     </div>
 
@@ -187,6 +191,11 @@ app.innerHTML = `
         <svg id="arrowPreviewRounded" width="44" height="18" viewBox="0 0 44 18"></svg>
         <span data-i18n="arrowRounded">圓潤</span>
       </button>
+      <div class="size-presets" data-preset-target="arrow">
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+      </div>
       <div class="slider-wrap">
         <span data-i18n="width">粗細</span>
         <input type="range" id="arrowWidth" min="1" max="60" value="8" />
@@ -209,6 +218,11 @@ app.innerHTML = `
       <button type="button" class="style-preview-btn" data-shape-kind="line" data-i18n-title="shapeLine" title="直線">
         ${renderIcon('horizontal_rule', 16)}<span data-i18n="shapeLine">直線</span>
       </button>
+      <div class="size-presets" data-preset-target="shape">
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+      </div>
       <div class="slider-wrap">
         <span data-i18n="width">粗細</span>
         <input type="range" id="shapeStrokeWidth" min="1" max="32" value="4" />
@@ -249,6 +263,11 @@ app.innerHTML = `
           <option value='"Noto Serif TC", "PMingLiU", "MingLiU", serif'>思源宋體 / 明體</option>
         </select>
       </div>
+      <div class="size-presets" data-preset-target="text">
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+      </div>
       <div class="slider-wrap">
         <span data-i18n="size">大小</span>
         <input type="range" id="fontSize" min="12" max="240" value="28" />
@@ -269,6 +288,11 @@ app.innerHTML = `
       <div class="slider-wrap">
         <span data-i18n="nextNum">下一個號碼</span>
         <input type="number" id="stepNextNum" min="1" max="99" value="1" />
+      </div>
+      <div class="size-presets" data-preset-target="step">
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
       </div>
       <div class="slider-wrap">
         <span data-i18n="size">大小</span>
@@ -302,7 +326,12 @@ app.innerHTML = `
           </button>
         </div>
       </div>
-      <div class="slider-wrap" style="margin-left:6px;">
+      <div class="size-presets" data-preset-target="emoji" style="margin-left:6px;">
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+      </div>
+      <div class="slider-wrap">
         <span data-i18n="size">大小</span>
         <input type="range" id="emojiSize" min="24" max="120" value="44" />
         <span id="emojiSizeVal">44</span>
@@ -312,6 +341,11 @@ app.innerHTML = `
     <div id="penOptions" class="group hidden" style="border-right:none; gap:8px;">
       <button type="button" class="style-preview-btn active" data-pen-mode="pen">${renderIcon('draw', 16)}<span data-i18n="penNormal">一般畫筆</span></button>
       <button type="button" class="style-preview-btn" data-pen-mode="highlighter">${renderIcon('border_color', 16)}<span data-i18n="penHighlighter">螢光筆</span></button>
+      <div class="size-presets" data-preset-target="pen">
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+      </div>
       <div class="slider-wrap">
         <span data-i18n="width">粗細</span>
         <input type="range" id="penWidth" min="2" max="24" value="6" />
@@ -486,6 +520,8 @@ app.innerHTML = `
     <button type="button" id="btnDismissDraft" class="style-preview-btn" style="padding:4px 8px; font-size:12px;" data-i18n="draftDismiss">略過</button>
   </div>
 
+  <div id="startScreenHost"></div>
+  <div id="mobileHudHost"></div>
   <div id="toast" class="toast hidden"></div>
 `;
 
@@ -499,6 +535,7 @@ const toast = document.getElementById('toast') as HTMLDivElement;
 const btnUpload = document.getElementById('btnUpload') as HTMLButtonElement;
 const fileInput = document.getElementById('fileInput') as HTMLInputElement;
 const btnNewPaper = document.getElementById('btnNewPaper') as HTMLButtonElement;
+const btnScreenCapture = document.getElementById('btnScreenCapture') as HTMLButtonElement;
 const btnBgCrop = document.getElementById('btnBgCrop') as HTMLButtonElement;
 const btnRotateLeft = document.getElementById('btnRotateLeft') as HTMLButtonElement;
 const btnRotateRight = document.getElementById('btnRotateRight') as HTMLButtonElement;
@@ -803,6 +840,7 @@ function scheduleAutoDraft(): void {
 function updateHistoryButtons(): void {
   btnUndo.disabled = !historyManager.canUndo;
   btnRedo.disabled = !historyManager.canRedo;
+  mobileHud?.setHistoryState(historyManager.canUndo, historyManager.canRedo);
 }
 
 function saveHistory(): void {
@@ -946,6 +984,7 @@ function setTool(tool: ToolType): void {
     selectedIds = [];
   }
   emojiPopover.classList.add('hidden');
+  mobileHud?.setActiveTool(tool);
   updateSubbar();
   render();
 }
@@ -1929,6 +1968,7 @@ colorSwatches.forEach((sw) =>
       render();
     }
     updatePreviews();
+    mobileHud?.setColor(currentColor);
   })
 );
 
@@ -1944,6 +1984,7 @@ colorPicker.addEventListener('input', () => {
     render();
   }
   updatePreviews();
+  mobileHud?.setColor(currentColor);
 });
 
 arrowStyleButtons.forEach((b) =>
@@ -2917,6 +2958,7 @@ function loadBgOrProjectFile(file: File | undefined): void {
       applyZoom();
       updateSubbar();
       render();
+      startScreen?.hide();
       scheduleAutoDraft();
       showToast('圖片已載入');
     };
@@ -3057,6 +3099,8 @@ function applyTranslations(): void {
   const hint = document.getElementById('hintText');
   if (hint) hint.textContent = t('hintDefault');
   if (zoomScale === null) zoomLabelText.textContent = t('zoomFit');
+  startScreen?.updateTranslations(t);
+  mobileHud?.updateTranslations(t);
   populateFontSelect(currentLocale);
   ensureLocaleFontsLoaded(currentLocale, () => {
     render();
@@ -3269,15 +3313,197 @@ function initDemo(): void {
       if (draft && draft.objects.length > 0) {
         pendingDraft = draft;
         draftBanner.classList.remove('hidden');
+        startScreen?.setDraftVisible(true);
       }
     })
     .catch(() => {});
 }
 
 const btnEmbedSave = document.getElementById('btnEmbedSave') as HTMLButtonElement;
+const startScreenHost = document.getElementById('startScreenHost') as HTMLDivElement;
+const mobileHudHost = document.getElementById('mobileHudHost') as HTMLDivElement;
+
+async function applyLoadedImage(img: HTMLImageElement, toastMsg: string): Promise<void> {
+  const { img: finalImg } = await downscaleImageIfNeeded(img, 2400);
+  bgImage = finalImg;
+  origBgImage = finalImg;
+  paperMode = false;
+  isBgCropping = false;
+  btnBgCrop.classList.remove('active');
+  canvas.width = finalImg.width;
+  canvas.height = finalImg.height;
+  applyCanvasPresets(finalImg.width, finalImg.height);
+  objects = [];
+  historyManager.clear();
+  selectedId = null;
+  selectedIds = [];
+  updateHistoryButtons();
+  zoomScale = null;
+  applyZoom();
+  updateSubbar();
+  render();
+  startScreen?.hide();
+  scheduleAutoDraft();
+  showToast(toastMsg);
+}
+
+async function handleScreenCapture(): Promise<void> {
+  try {
+    const img = await captureScreenToImage();
+    if (img) {
+      await applyLoadedImage(img, t('toastScreenCaptured'));
+    }
+  } catch {
+    showToast(t('toastScreenCaptureCanceled'));
+  }
+}
+
+if (!isScreenCaptureSupported()) {
+  btnScreenCapture.classList.add('hidden');
+} else {
+  btnScreenCapture.addEventListener('click', handleScreenCapture);
+}
+
+// S / M / L Size Preset Buttons
+document.querySelectorAll<HTMLDivElement>('.size-presets').forEach((group) => {
+  const target = group.dataset.presetTarget;
+  const buttons = group.querySelectorAll<HTMLButtonElement>('.size-preset-btn');
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.presetIdx ?? 1);
+      buttons.forEach((b) => b.classList.toggle('active', b === btn));
+      let inputEl: HTMLInputElement | null = null;
+      let val = 8;
+      if (target === 'arrow') {
+        inputEl = arrowWidthInput;
+        val = currentPresets.arrow[idx];
+      } else if (target === 'shape') {
+        inputEl = shapeStrokeWidthInput;
+        val = currentPresets.shape[idx];
+      } else if (target === 'text') {
+        inputEl = fontSizeInput;
+        val = currentPresets.text[idx];
+      } else if (target === 'step') {
+        inputEl = stepSizeInput;
+        val = currentPresets.step[idx];
+      } else if (target === 'emoji') {
+        inputEl = emojiSizeInput;
+        val = currentPresets.emoji[idx];
+      } else if (target === 'pen') {
+        inputEl = penWidthInput;
+        val =
+          currentPenMode === 'highlighter'
+            ? currentPresets.highlighter[idx]
+            : currentPresets.pen[idx];
+      }
+      if (inputEl) {
+        inputEl.value = String(val);
+        inputEl.dispatchEvent(new Event('input'));
+      }
+    });
+  });
+});
+
+async function handleMobileShare(): Promise<void> {
+  if (isEmbedMode()) {
+    btnEmbedSave.click();
+    return;
+  }
+  const out = getExportCanvas();
+  const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/png'));
+  if (blob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
+    const file = new File([blob], `goodshot_${Date.now()}.png`, { type: 'image/png' });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'GoodShot' });
+        return;
+      } catch {
+        // Fallback to export menu if user dismissed or share failed
+      }
+    }
+  }
+  shareMenu.classList.toggle('hidden');
+}
+
+const startScreen = createStartScreen(
+  startScreenHost,
+  {
+    onUpload: () => fileInput.click(),
+    onScreenCapture: handleScreenCapture,
+    onQuickPaper: async (pattern) => {
+      const width = 1200;
+      const height = 800;
+      const img = await createPaperImage({
+        pattern,
+        bgColor: pattern === 'transparent' ? 'transparent' : '#ffffff',
+        spacing: 28,
+        width,
+        height
+      });
+      bgImage = img;
+      origBgImage = img;
+      paperMode = true;
+      isBgCropping = false;
+      btnBgCrop.classList.remove('active');
+      canvas.width = width;
+      canvas.height = height;
+      applyCanvasPresets(width, height);
+      objects = [];
+      historyManager.clear();
+      selectedId = null;
+      selectedIds = [];
+      updateHistoryButtons();
+      zoomScale = null;
+      applyZoom();
+      updateSubbar();
+      render();
+      scheduleAutoDraft();
+      showToast(t('toastPaperCreated'));
+    },
+    onOpenPaperModal: () => btnNewPaper.click(),
+    onDemo: () => {},
+    onRestoreDraft: () => {
+      startScreen.hide();
+      btnRestoreDraft.click();
+    }
+  },
+  t
+);
+
+const mobileHud = createMobileHud(
+  mobileHudHost,
+  {
+    onUndo: restoreUndo,
+    onRedo: restoreRedo,
+    onOpenStart: () => startScreen.show(),
+    onToggleTune: () => {
+      document.body.classList.toggle('mobile-subbar-open');
+    },
+    onSelectColor: (color) => {
+      currentColor = color;
+      colorPicker.value = color;
+      colorSwatches.forEach((s) => s.classList.toggle('active', s.dataset.color === color));
+      customColorWrap.classList.toggle('active', !Array.from(colorSwatches).some((s) => s.dataset.color === color));
+      const sel = objects.find((o) => o.id === selectedId);
+      if (sel && 'color' in sel) {
+        saveHistory();
+        sel.color = currentColor;
+        render();
+      }
+      updatePreviews();
+      mobileHud.setColor(color);
+    },
+    onSelectTool: (tool) => setTool(tool),
+    onInsertImage: () => btnInsertImage.click(),
+    onCropBg: () => btnBgCrop.click(),
+    onShare: handleMobileShare
+  },
+  t
+);
 
 if (isEmbedMode()) {
   btnEmbedSave.classList.remove('hidden');
+  mobileHud.setEmbedMode(true);
   listenEmbedLoad((dataUrl) => {
     const img = new Image();
     img.onload = () => {
@@ -3310,3 +3536,6 @@ btnEmbedSave.addEventListener('click', () => {
 
 applyTranslations();
 initDemo();
+if (!isEmbedMode()) {
+  startScreen.show();
+}
