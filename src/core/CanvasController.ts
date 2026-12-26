@@ -16,6 +16,12 @@ import type {
 import type { TranslationKey } from '../i18n/locales';
 import { uid } from './colors';
 import { hitTestBgCrop, parseCropRatio } from './CropManager';
+import {
+  FREEHAND_MIN_PATH_LEN,
+  FREEHAND_SNAP_RADIUS,
+  isPointNearStart,
+  shouldCloseFreehandPath
+} from './FreehandCrop';
 import { getGroupBounds, getObjectBounds, hitTest, hitTestSelectedUI } from './HitTest';
 import { computePinchZoomScroll } from './ViewportMath';
 import type { createMobileHud } from '../ui/MobileHud';
@@ -26,6 +32,9 @@ export interface CanvasTransientState {
   activeObj: AnnotationObject | null;
   lassoPoints: Point[];
   isCroppingImage: boolean;
+  freehandPointerPos: Point | null;
+  freehandPointerDown: boolean;
+  freehandSnapped: boolean;
 }
 
 export interface CanvasControllerDeps {
@@ -104,6 +113,7 @@ export interface CanvasControllerDeps {
   render: () => void;
   scheduleAutoDraft: () => void;
   applyZoom: () => void;
+  applyBgCrop: () => void;
   applyImageCrop: () => void;
 
   trashZone: ReturnType<typeof createTrashZone>;
@@ -113,6 +123,7 @@ export interface CanvasControllerDeps {
 
 export interface CanvasController {
   getTransientState: () => CanvasTransientState;
+  resetFreehandState: () => void;
   stopPanning: () => void;
   cancelLongPress: () => void;
 }
@@ -154,6 +165,22 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
   let bgCropDragStart: Point | null = null;
   let bgCropBoxOrig: Bounds | null = null;
   let isDrawingBgCropFree = false;
+  let freehandPointerPos: Point | null = null;
+  let freehandPointerDown = false;
+  let freehandSnapped = false;
+
+  function resetFreehandState(): void {
+    isDrawingBgCropFree = false;
+    isCroppingImage = false;
+    freehandPointerPos = null;
+    freehandPointerDown = false;
+    freehandSnapped = false;
+  }
+
+  function getFreehandThresholds(): { snapR: number; minLen: number } {
+    const s = Math.max(0.75, deps.getHitScale());
+    return { snapR: FREEHAND_SNAP_RADIUS * s, minLen: FREEHAND_MIN_PATH_LEN * s };
+  }
 
   let isPinching = false;
   let pinchMode: 'canvas' | 'object' = 'canvas';
@@ -286,7 +313,17 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         }
       } else {
         isDrawingBgCropFree = true;
-        deps.setBgCropFreePoints([pos]);
+        freehandPointerDown = true;
+        freehandPointerPos = pos;
+        const pts = deps.getBgCropFreePoints();
+        if (pts.length === 0) {
+          deps.setBgCropFreePoints([pos]);
+        } else {
+          pts.push(pos);
+        }
+        const { snapR, minLen } = getFreehandThresholds();
+        freehandSnapped = isPointNearStart(deps.getBgCropFreePoints(), pos, snapR, minLen);
+        deps.updateSubbar();
         deps.render();
       }
       return;
@@ -299,7 +336,17 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         deps.setCropRectStart(pos);
         deps.setCropRectCurrent(pos);
       } else {
-        deps.setCropPoints([pos]);
+        freehandPointerDown = true;
+        freehandPointerPos = pos;
+        const pts = deps.getCropPoints();
+        if (pts.length === 0) {
+          deps.setCropPoints([pos]);
+        } else {
+          pts.push(pos);
+        }
+        const { snapR, minLen } = getFreehandThresholds();
+        freehandSnapped = isPointNearStart(deps.getCropPoints(), pos, snapR, minLen);
+        deps.updateSubbar();
       }
       deps.render();
       return;
@@ -585,7 +632,14 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
       if (deps.getBgCropMode() === 'free') {
         canvas.style.cursor = 'crosshair';
         if (isDrawingBgCropFree) {
-          deps.getBgCropFreePoints().push(pos);
+          const pts = deps.getBgCropFreePoints();
+          const last = pts[pts.length - 1];
+          if (!last || Math.hypot(pos.x - last.x, pos.y - last.y) >= 1.5) {
+            pts.push(pos);
+          }
+          freehandPointerPos = pos;
+          const { snapR, minLen } = getFreehandThresholds();
+          freehandSnapped = isPointNearStart(pts, pos, snapR, minLen);
           deps.render();
         }
         return;
@@ -661,8 +715,18 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     }
 
     if (isCroppingImage) {
-      if (deps.getImageCropMode() === 'rect') deps.setCropRectCurrent(pos);
-      else deps.getCropPoints().push(pos);
+      if (deps.getImageCropMode() === 'rect') {
+        deps.setCropRectCurrent(pos);
+      } else {
+        const pts = deps.getCropPoints();
+        const last = pts[pts.length - 1];
+        if (!last || Math.hypot(pos.x - last.x, pos.y - last.y) >= 1.5) {
+          pts.push(pos);
+        }
+        freehandPointerPos = pos;
+        const { snapR, minLen } = getFreehandThresholds();
+        freehandSnapped = isPointNearStart(pts, pos, snapR, minLen);
+      }
       deps.render();
       return;
     }
@@ -937,13 +1001,48 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     deps.getMobileHud()?.setDrawingActive(false);
     if (deps.getIsBgCropping()) {
       bgCropDragHandle = null;
-      isDrawingBgCropFree = false;
+      if (deps.getBgCropMode() === 'free' && isDrawingBgCropFree) {
+        isDrawingBgCropFree = false;
+        freehandPointerDown = false;
+        const pts = deps.getBgCropFreePoints();
+        const { snapR, minLen } = getFreehandThresholds();
+        const shouldClose =
+          freehandSnapped ||
+          (freehandPointerPos ? shouldCloseFreehandPath(pts, freehandPointerPos, snapR, minLen) : false);
+        freehandPointerPos = null;
+        freehandSnapped = false;
+        if (shouldClose) {
+          deps.applyBgCrop();
+        } else {
+          deps.updateSubbar();
+          deps.render();
+        }
+      } else {
+        isDrawingBgCropFree = false;
+      }
       return;
     }
     const selectedId = deps.getSelectedId();
     if (isCroppingImage && selectedId) {
       isCroppingImage = false;
-      deps.applyImageCrop();
+      if (deps.getImageCropMode() === 'free') {
+        freehandPointerDown = false;
+        const pts = deps.getCropPoints();
+        const { snapR, minLen } = getFreehandThresholds();
+        const shouldClose =
+          freehandSnapped ||
+          (freehandPointerPos ? shouldCloseFreehandPath(pts, freehandPointerPos, snapR, minLen) : false);
+        freehandPointerPos = null;
+        freehandSnapped = false;
+        if (shouldClose) {
+          deps.applyImageCrop();
+        } else {
+          deps.updateSubbar();
+          deps.render();
+        }
+      } else {
+        deps.applyImageCrop();
+      }
       return;
     }
     const objects = deps.getObjects();
@@ -1223,8 +1322,12 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     getTransientState: () => ({
       activeObj,
       lassoPoints,
-      isCroppingImage
+      isCroppingImage,
+      freehandPointerPos,
+      freehandPointerDown,
+      freehandSnapped
     }),
+    resetFreehandState,
     stopPanning: () => {
       isPanningCanvas = false;
     },

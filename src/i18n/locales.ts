@@ -91,6 +91,7 @@ export const zhHant = {
   bgCropFree: '不規則',
   ratioFree: '自訂',
   applyCrop: '套用裁切',
+  redraw: '重畫',
   cancel: '取消',
   hintDefault: '可拖曳圖片或 .goodshot 到此，按 Ctrl+V 貼上截圖，Space+拖曳平移畫布',
 
@@ -268,6 +269,7 @@ export const en: Record<TranslationKey, string> = {
   bgCropFree: 'Freehand',
   ratioFree: 'Free',
   applyCrop: 'Apply Crop',
+  redraw: 'Redraw',
   cancel: 'Cancel',
   hintDefault: 'Drop image or .goodshot here, Ctrl+V to paste, Space+Drag to pan',
 
@@ -439,6 +441,7 @@ export const ja: Record<TranslationKey, string> = {
   bgCropFree: '自由',
   ratioFree: '自由',
   applyCrop: '切り抜き適用',
+  redraw: '描き直す',
   cancel: 'キャンセル',
   hintDefault: '画像や .goodshot をドロップ、Ctrl+V で貼り付け、Space+ドラッグで移動',
 
@@ -610,6 +613,7 @@ export const ko: Record<TranslationKey, string> = {
   bgCropFree: '자유',
   ratioFree: '자유',
   applyCrop: '자르기 적용',
+  redraw: '다시 그리기',
   cancel: '취소',
   hintDefault: '이미지나 .goodshot 드롭, Ctrl+V 붙여넣기, Space+드래그로 화면 이동',
 

@@ -1440,3 +1440,54 @@ body.trash-dragging .mob-bottom-center {
 .obj-ctx-btn.danger {
   color: #f87171;
 }
+
+/* Freehand Crop Floating Bar */
+.freehand-crop-bar {
+  position: fixed;
+  top: calc(108px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+}
+
+.freehand-crop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.freehand-crop-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.freehand-crop-btn.danger {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.freehand-crop-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.28);
+}
+
+@media (max-width: 767px) {
+  .freehand-crop-bar {
+    top: calc(66px + env(safe-area-inset-top));
+  }
+}

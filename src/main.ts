@@ -187,6 +187,9 @@ const bgCropRatioButtons = document.querySelectorAll<HTMLButtonElement>('#bgCrop
 const btnBgCropApply = document.getElementById('btnBgCropApply') as HTMLButtonElement;
 const btnBgCropCancel = document.getElementById('btnBgCropCancel') as HTMLButtonElement;
 const btnBgCropReset = document.getElementById('btnBgCropReset') as HTMLButtonElement;
+const freehandCropBar = document.getElementById('freehandCropBar') as HTMLDivElement;
+const btnFreehandRedraw = document.getElementById('btnFreehandRedraw') as HTMLButtonElement;
+const btnFreehandCancel = document.getElementById('btnFreehandCancel') as HTMLButtonElement;
 
 const draftBanner = document.getElementById('draftBanner') as HTMLDivElement;
 const btnRestoreDraft = document.getElementById('btnRestoreDraft') as HTMLButtonElement;
@@ -400,7 +403,10 @@ function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = tr
   const transient = canvasController?.getTransientState() ?? {
     activeObj: null,
     lassoPoints: [],
-    isCroppingImage: false
+    isCroppingImage: false,
+    freehandPointerPos: null,
+    freehandPointerDown: false,
+    freehandSnapped: false
   };
   renderScene(
     targetCtx,
@@ -422,7 +428,10 @@ function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = tr
       isBgCropping,
       bgCropMode,
       bgCropBox,
-      bgCropFreePoints
+      bgCropFreePoints,
+      freehandPointerPos: transient.freehandPointerPos,
+      freehandPointerDown: transient.freehandPointerDown,
+      freehandSnapped: transient.freehandSnapped
     },
     includeSelection
   );
@@ -599,6 +608,16 @@ function updateSubbar(): void {
     btnCropReset.classList.toggle('hidden', !sel.origImg || sel.origImg === sel.img);
     cropModeHint.classList.toggle('hidden', !imageCropMode);
   }
+  const isFreehandActive =
+    (isBgCropping && bgCropMode === 'free') || (imageCropMode === 'free' && sel?.type === 'image');
+  const freehandPtsCount =
+    isBgCropping && bgCropMode === 'free'
+      ? bgCropFreePoints.length
+      : imageCropMode === 'free'
+        ? cropPoints.length
+        : 0;
+  freehandCropBar.classList.toggle('hidden', !isFreehandActive);
+  btnFreehandRedraw.classList.toggle('hidden', freehandPtsCount === 0);
   updatePreviews();
   syncMobileStrip();
 }
@@ -1126,7 +1145,13 @@ btnCropRect.addEventListener('click', () => {
 });
 btnCropFree.addEventListener('click', () => {
   imageCropMode = 'free';
+  cropPoints = [];
+  canvasController?.resetFreehandState();
+  if (window.innerWidth < 768) {
+    document.body.classList.remove('mobile-subbar-open');
+  }
   updateSubbar();
+  render();
 });
 btnCropReset.addEventListener('click', () => {
   const sel = objects.find((o): o is ImageObject => o.id === selectedId && o.type === 'image');
@@ -1262,6 +1287,10 @@ btnBgCropRect.addEventListener('click', () => {
 btnBgCropFree.addEventListener('click', () => {
   bgCropMode = 'free';
   bgCropFreePoints = [];
+  canvasController?.resetFreehandState();
+  if (window.innerWidth < 768) {
+    document.body.classList.remove('mobile-subbar-open');
+  }
   updateSubbar();
   render();
 });
@@ -1273,10 +1302,41 @@ bgCropRatioButtons.forEach((b) =>
     render();
   })
 );
+function cancelFreehandCrop(): void {
+  canvasController?.resetFreehandState();
+  if (isBgCropping && bgCropMode === 'free') {
+    isBgCropping = false;
+    bgCropFreePoints = [];
+    btnBgCrop.classList.remove('active');
+  }
+  if (imageCropMode === 'free') {
+    imageCropMode = null;
+    cropPoints = [];
+  }
+  document.body.classList.remove('mobile-subbar-open');
+  updateSubbar();
+  render();
+}
+
+btnFreehandRedraw.addEventListener('click', () => {
+  canvasController?.resetFreehandState();
+  if (isBgCropping && bgCropMode === 'free') {
+    bgCropFreePoints = [];
+  } else if (imageCropMode === 'free') {
+    cropPoints = [];
+  }
+  updateSubbar();
+  render();
+});
+
+btnFreehandCancel.addEventListener('click', cancelFreehandCrop);
+
 btnBgCropCancel.addEventListener('click', () => {
+  canvasController?.resetFreehandState();
   isBgCropping = false;
   bgCropFreePoints = [];
   btnBgCrop.classList.remove('active');
+  document.body.classList.remove('mobile-subbar-open');
   updateSubbar();
   render();
 });
@@ -1292,7 +1352,7 @@ btnBgCropReset.addEventListener('click', () => {
   render();
   showToast('已還原底圖原圖');
 });
-btnBgCropApply.addEventListener('click', () => {
+function applyBgCrop(): void {
   if (!bgImage) return;
   let cx = 0;
   let cy = 0;
@@ -1343,6 +1403,7 @@ btnBgCropApply.addEventListener('click', () => {
     canvas.width = cw;
     canvas.height = ch;
     shiftObjects(objects, -cx, -cy);
+    canvasController?.resetFreehandState();
     isBgCropping = false;
     bgCropFreePoints = [];
     btnBgCrop.classList.remove('active');
@@ -1350,7 +1411,9 @@ btnBgCropApply.addEventListener('click', () => {
     showToast('底圖裁切完成');
   };
   newImg.src = off.toDataURL('image/png');
-});
+}
+
+btnBgCropApply.addEventListener('click', applyBgCrop);
 
 function rotateBgImage(dir: -1 | 1): void {
   if (!bgImage) return;
@@ -1629,6 +1692,11 @@ canvasWrap.addEventListener(
 
 window.addEventListener('keydown', (e) => {
   if (editingTextId) return;
+  if (e.key === 'Escape' && ((isBgCropping && bgCropMode === 'free') || imageCropMode === 'free')) {
+    e.preventDefault();
+    cancelFreehandCrop();
+    return;
+  }
   if (e.code === 'Space' && !isSpaceDown) {
     isSpaceDown = true;
     canvasWrap.classList.add('panning');
@@ -1882,6 +1950,7 @@ canvasController = initCanvasController({
   render,
   scheduleAutoDraft,
   applyZoom,
+  applyBgCrop,
   applyImageCrop,
 
   trashZone,

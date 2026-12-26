@@ -337,6 +337,10 @@ export function renderEditorTemplate(): string {
   </div>
 
   <div class="canvas-wrap" id="canvasWrap">
+    <div id="freehandCropBar" class="freehand-crop-bar hidden" role="toolbar">
+      <button type="button" id="btnFreehandRedraw" class="freehand-crop-btn hidden">${renderIcon('restart_alt', 16)}<span data-i18n="redraw">重畫</span></button>
+      <button type="button" id="btnFreehandCancel" class="freehand-crop-btn danger">${renderIcon('close', 16)}<span data-i18n="cancel">取消</span></button>
+    </div>
     <div class="canvas-stage">
       <canvas id="canvas"></canvas>
       <textarea id="textOverlay" class="hidden" rows="1"></textarea>

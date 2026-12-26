@@ -15,6 +15,7 @@ import type {
 } from '../types/editor';
 import { getContrastStroke, getContrastText } from './colors';
 import { getBgCropHandles } from './CropManager';
+import { drawFreehandCropOverlay } from './FreehandCrop';
 import { getArrowCurveMidpoint, getDeleteBtnCenter, getGroupBounds, getImageHandles, getObjectBounds } from './HitTest';
 
 export function formatCircledNumber(n: number): string {
@@ -710,6 +711,9 @@ export interface RenderState {
   bgCropMode: BgCropMode;
   bgCropBox: Bounds;
   bgCropFreePoints: Point[];
+  freehandPointerPos?: Point | null;
+  freehandPointerDown?: boolean;
+  freehandSnapped?: boolean;
 }
 
 export function renderScene(
@@ -788,30 +792,32 @@ export function renderScene(
     targetCtx.restore();
   }
 
-  if (state.isCroppingImage) {
+  if (state.isCroppingImage && state.imageCropMode === 'rect' && state.cropRectStart && state.cropRectCurrent) {
     targetCtx.save();
     targetCtx.strokeStyle = '#f59e0b';
     targetCtx.fillStyle = 'rgba(245,158,11,0.22)';
     targetCtx.lineWidth = 2;
     targetCtx.setLineDash([6, 4]);
-    if (state.imageCropMode === 'rect' && state.cropRectStart && state.cropRectCurrent) {
-      const rx = Math.min(state.cropRectStart.x, state.cropRectCurrent.x);
-      const ry = Math.min(state.cropRectStart.y, state.cropRectCurrent.y);
-      const rw = Math.abs(state.cropRectCurrent.x - state.cropRectStart.x);
-      const rh = Math.abs(state.cropRectCurrent.y - state.cropRectStart.y);
-      targetCtx.fillRect(rx, ry, rw, rh);
-      targetCtx.strokeRect(rx, ry, rw, rh);
-    } else if (state.imageCropMode === 'free' && state.cropPoints.length > 1) {
-      targetCtx.beginPath();
-      targetCtx.moveTo(state.cropPoints[0].x, state.cropPoints[0].y);
-      for (let i = 1; i < state.cropPoints.length; i++) {
-        targetCtx.lineTo(state.cropPoints[i].x, state.cropPoints[i].y);
-      }
-      targetCtx.closePath();
-      targetCtx.fill();
-      targetCtx.stroke();
-    }
+    const rx = Math.min(state.cropRectStart.x, state.cropRectCurrent.x);
+    const ry = Math.min(state.cropRectStart.y, state.cropRectCurrent.y);
+    const rw = Math.abs(state.cropRectCurrent.x - state.cropRectStart.x);
+    const rh = Math.abs(state.cropRectCurrent.y - state.cropRectStart.y);
+    targetCtx.fillRect(rx, ry, rw, rh);
+    targetCtx.strokeRect(rx, ry, rw, rh);
     targetCtx.restore();
+  } else if (
+    state.imageCropMode === 'free' &&
+    (state.cropPoints.length > 0 || (state.freehandPointerDown && state.freehandPointerPos))
+  ) {
+    drawFreehandCropOverlay(targetCtx, {
+      points: state.cropPoints,
+      pointerPos: state.freehandPointerPos,
+      isPointerDown: state.freehandPointerDown,
+      isSnapped: state.freehandSnapped,
+      uiScale,
+      canvasW: cw,
+      canvasH: ch
+    });
   }
 
   if (state.isBgCropping) {
@@ -843,21 +849,19 @@ export function renderScene(
 
       getBgCropHandles(b).forEach((h) => drawHandle(targetCtx, h.x, h.y, '#3b82f6', uiScale));
       targetCtx.restore();
-    } else if (state.bgCropMode === 'free' && state.bgCropFreePoints.length > 1) {
-      targetCtx.save();
-      targetCtx.strokeStyle = '#f59e0b';
-      targetCtx.fillStyle = 'rgba(245,158,11,0.22)';
-      targetCtx.lineWidth = 2.5;
-      targetCtx.setLineDash([6, 4]);
-      targetCtx.beginPath();
-      targetCtx.moveTo(state.bgCropFreePoints[0].x, state.bgCropFreePoints[0].y);
-      for (let i = 1; i < state.bgCropFreePoints.length; i++) {
-        targetCtx.lineTo(state.bgCropFreePoints[i].x, state.bgCropFreePoints[i].y);
-      }
-      targetCtx.closePath();
-      targetCtx.fill();
-      targetCtx.stroke();
-      targetCtx.restore();
+    } else if (
+      state.bgCropMode === 'free' &&
+      (state.bgCropFreePoints.length > 0 || (state.freehandPointerDown && state.freehandPointerPos))
+    ) {
+      drawFreehandCropOverlay(targetCtx, {
+        points: state.bgCropFreePoints,
+        pointerPos: state.freehandPointerPos,
+        isPointerDown: state.freehandPointerDown,
+        isSnapped: state.freehandSnapped,
+        uiScale,
+        canvasW: cw,
+        canvasH: ch
+      });
     }
   }
 }
