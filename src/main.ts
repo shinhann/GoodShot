@@ -54,6 +54,7 @@ import { isWebcamSupported, openWebcamCaptureModal } from './core/WebcamCapture'
 import { createStartScreen } from './ui/StartScreen';
 import { createMobileHud } from './ui/MobileHud';
 import { createTrashZone } from './ui/TrashZone';
+import { createObjectContextMenu } from './ui/ObjectContextMenu';
 
 let currentLocale: Locale = getSavedLocale();
 let t = createTranslator(currentLocale);
@@ -172,6 +173,7 @@ app.innerHTML = `
   <div class="subbar">
     <!-- 選取物件時的圖層順序控制 -->
     <div id="layerOptions" class="group hidden" style="gap:4px;">
+      <button type="button" id="btnLayerDuplicate" class="style-preview-btn" data-i18n-title="duplicate" title="複製 (Ctrl+D)">${renderIcon('content_copy', 15)}<span data-i18n="duplicate">複製</span></button>
       <button type="button" id="btnLayerTop" class="style-preview-btn" title="置頂">${renderIcon('vertical_align_top', 15)}</button>
       <button type="button" id="btnLayerUp" class="style-preview-btn" title="上移一層 (Ctrl+])">${renderIcon('arrow_upward', 15)}</button>
       <button type="button" id="btnLayerDown" class="style-preview-btn" title="下移一層 (Ctrl+[)">${renderIcon('arrow_downward', 15)}</button>
@@ -517,6 +519,7 @@ app.innerHTML = `
   <div id="startScreenHost"></div>
   <div id="mobileHudHost"></div>
   <div id="trashZoneHost"></div>
+  <div id="objContextMenuHost"></div>
   <div id="toast" class="toast hidden"></div>
 `;
 
@@ -572,6 +575,7 @@ const layerOptions = document.getElementById('layerOptions') as HTMLDivElement;
 const btnLayerTop = document.getElementById('btnLayerTop') as HTMLButtonElement;
 const btnLayerUp = document.getElementById('btnLayerUp') as HTMLButtonElement;
 const btnLayerDown = document.getElementById('btnLayerDown') as HTMLButtonElement;
+const btnLayerDuplicate = document.getElementById('btnLayerDuplicate') as HTMLButtonElement;
 const btnLayerBottom = document.getElementById('btnLayerBottom') as HTMLButtonElement;
 
 const arrowOptions = document.getElementById('arrowOptions') as HTMLDivElement;
@@ -1164,6 +1168,7 @@ textOverlay.addEventListener('keydown', (e) => {
 textOverlay.addEventListener('blur', () => closeTextEditor(true));
 
 canvas.addEventListener('pointerdown', (e) => {
+  objContextMenu?.hide();
   if (!isBgCropping && !imageCropMode) {
     document.body.classList.remove('mobile-subbar-open');
   }
@@ -1273,6 +1278,7 @@ canvas.addEventListener('pointerdown', (e) => {
       dragOrig = hit.obj.type === 'pen' ? { ...hit.obj, points: hit.obj.points.map((p) => ({ ...p })) } : { ...hit.obj };
       saveHistory();
       trashZone.show();
+      startLongPress(e.clientX, e.clientY, hit.obj);
     } else {
       lastTapId = null;
       selectedId = null;
@@ -1323,6 +1329,7 @@ canvas.addEventListener('pointerdown', (e) => {
       dragOrig = hit.obj.type === 'pen' ? { ...hit.obj, points: hit.obj.points.map((p) => ({ ...p })) } : { ...hit.obj };
       saveHistory();
       trashZone.show();
+      startLongPress(e.clientX, e.clientY, hit.obj);
       updateSubbar();
       render();
       return;
@@ -2071,6 +2078,20 @@ btnLayerUp.addEventListener('click', () => applyLayerOrder('up'));
 btnLayerDown.addEventListener('click', () => applyLayerOrder('down'));
 btnLayerBottom.addEventListener('click', () => applyLayerOrder('bottom'));
 
+function duplicateSelectedObject(): void {
+  const sel = objects.find((o) => o.id === selectedId);
+  if (!sel) return;
+  saveHistory();
+  const copy = duplicateAnnotation(sel, 24);
+  objects.push(copy);
+  selectedId = copy.id;
+  selectedIds = [copy.id];
+  updateSubbar();
+  render();
+}
+
+btnLayerDuplicate.addEventListener('click', duplicateSelectedObject);
+
 // Toolbar & Subbar Bindings
 toolButtons.forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool as ToolType)));
 
@@ -2610,6 +2631,7 @@ document.querySelector('.subbar')?.addEventListener('click', (e) => {
   if (window.innerWidth >= 768) return;
   const btn = (e.target as HTMLElement).closest('button');
   if (!btn) return;
+  if (btn.id === 'btnLayerUp' || btn.id === 'btnLayerDown') return;
   if (isBgCropping && btn.id !== 'btnBgCropApply' && btn.id !== 'btnBgCropCancel') return;
   document.body.classList.remove('mobile-subbar-open');
 });
@@ -3314,6 +3336,7 @@ function applyTranslations(): void {
   if (zoomScale === null) zoomLabelText.textContent = t('zoomFit');
   startScreen?.updateTranslations(t);
   mobileHud?.updateTranslations(t);
+  objContextMenu?.updateTranslations(t);
   populateFontSelect(currentLocale);
   ensureLocaleFontsLoaded(currentLocale, () => {
     render();
@@ -3537,12 +3560,87 @@ const startScreenHost = document.getElementById('startScreenHost') as HTMLDivEle
 const mobileHudHost = document.getElementById('mobileHudHost') as HTMLDivElement;
 const trashZoneHost = document.getElementById('trashZoneHost') as HTMLDivElement;
 const trashZone = createTrashZone(trashZoneHost);
+const objContextMenuHost = document.getElementById('objContextMenuHost') as HTMLDivElement;
+const objContextMenu = createObjectContextMenu(
+  objContextMenuHost,
+  {
+    onDuplicate: duplicateSelectedObject,
+    onLayer: (dir) => applyLayerOrder(dir),
+    onOpenSettings: () => {
+      updateSubbar();
+      if (window.innerWidth < 768) {
+        document.body.classList.add('mobile-subbar-open');
+      }
+    },
+    onDelete: () => btnDelete.click()
+  },
+  t
+);
+
+let longPressTimer: number | null = null;
+let longPressStart: { x: number; y: number } | null = null;
+
+function cancelLongPress(): void {
+  if (longPressTimer !== null) {
+    window.clearTimeout(longPressTimer);
+    longPressTimer = null;
+  }
+  longPressStart = null;
+}
+
+function startLongPress(clientX: number, clientY: number, obj: AnnotationObject): void {
+  cancelLongPress();
+  longPressStart = { x: clientX, y: clientY };
+  longPressTimer = window.setTimeout(() => {
+    longPressTimer = null;
+    longPressStart = null;
+    isDragging = false;
+    dragMode = null;
+    dragOrig = null;
+    trashZone.hide();
+    selectedId = obj.id;
+    selectedIds = [obj.id];
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(15);
+    }
+    updateSubbar();
+    render();
+    objContextMenu.show(clientX, clientY);
+  }, 420);
+}
+
+canvas.addEventListener('contextmenu', (e) => {
+  const pos = getMousePos(e);
+  const hit = hitTest(objects, pos, getHitScale());
+  if (!hit) return;
+  e.preventDefault();
+  cancelLongPress();
+  selectedId = hit.obj.id;
+  selectedIds = [hit.obj.id];
+  updateSubbar();
+  render();
+  objContextMenu.show(e.clientX, e.clientY);
+});
+
+document.addEventListener('pointerdown', (e) => {
+  if (!objContextMenuHost.contains(e.target as Node)) {
+    objContextMenu.hide();
+  }
+});
 
 window.addEventListener('pointermove', (e) => {
+  if (longPressStart) {
+    if (Math.hypot(e.clientX - longPressStart.x, e.clientY - longPressStart.y) > 8) {
+      cancelLongPress();
+    }
+  }
   if (isDragging && (dragMode === 'move' || dragMode === 'group-move')) {
     trashZone.updatePointer(e.clientX, e.clientY);
   }
 });
+
+window.addEventListener('pointerup', cancelLongPress);
+window.addEventListener('pointercancel', cancelLongPress);
 
 async function applyLoadedImage(img: HTMLImageElement, toastMsg: string): Promise<void> {
   const { img: finalImg } = await downscaleImageIfNeeded(img, 2400);

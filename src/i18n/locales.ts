@@ -177,7 +177,11 @@ export const zhHant = {
   webcamError: '無法開啟相機，請確認瀏覽器相機權限',
   webcamZoomHint: '雙指捏合或拖動滑桿可縮放',
   startUploadDesktop: '選擇圖片檔案',
-  startUploadDesktopDesc: '開啟電腦圖片或 .goodshot 專案'
+  startUploadDesktopDesc: '開啟電腦圖片或 .goodshot 專案',
+  duplicate: '複製',
+  layerUpShort: '上移',
+  layerDownShort: '下移',
+  deleteShort: '刪除'
 } as const;
 
 export type TranslationKey = keyof typeof zhHant;
@@ -346,7 +350,11 @@ export const en: Record<TranslationKey, string> = {
   webcamError: 'Unable to access camera. Please check browser permissions.',
   webcamZoomHint: 'Pinch or drag slider to zoom',
   startUploadDesktop: 'Choose Image File',
-  startUploadDesktopDesc: 'Open an image or .goodshot project'
+  startUploadDesktopDesc: 'Open an image or .goodshot project',
+  duplicate: 'Duplicate',
+  layerUpShort: 'Up',
+  layerDownShort: 'Down',
+  deleteShort: 'Delete'
 };
 
 export const ja: Record<TranslationKey, string> = {
@@ -513,7 +521,11 @@ export const ja: Record<TranslationKey, string> = {
   webcamError: 'カメラを起動できません。ブラウザの権限を確認してください',
   webcamZoomHint: 'ピンチ操作またはスライダーで拡大縮小',
   startUploadDesktop: '画像ファイルを選択',
-  startUploadDesktopDesc: '画像や .goodshot プロジェクトを開く'
+  startUploadDesktopDesc: '画像や .goodshot プロジェクトを開く',
+  duplicate: '複製',
+  layerUpShort: '前面へ',
+  layerDownShort: '背面へ',
+  deleteShort: '削除'
 };
 
 export const ko: Record<TranslationKey, string> = {
@@ -680,7 +692,11 @@ export const ko: Record<TranslationKey, string> = {
   webcamError: '카메라를 열 수 없습니다. 브라우저 권한을 확인하세요.',
   webcamZoomHint: '두 손가락으로 확대/축소 또는 슬라이더 사용',
   startUploadDesktop: '이미지 파일 선택',
-  startUploadDesktopDesc: '이미지 또는 .goodshot 프로젝트 열기'
+  startUploadDesktopDesc: '이미지 또는 .goodshot 프로젝트 열기',
+  duplicate: '복제',
+  layerUpShort: '앞으로',
+  layerDownShort: '뒤로',
+  deleteShort: '삭제'
 };
 
 export const TRANSLATIONS: Record<Locale, Record<TranslationKey, string>> = {

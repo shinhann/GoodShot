@@ -854,6 +854,22 @@ select.ui-select {
     height: 24px;
   }
 
+  .subbar .slider-wrap {
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .subbar .ui-select,
+  .subbar input[type="number"] {
+    font-size: 14px !important;
+    min-height: 38px;
+    padding: 6px 10px !important;
+  }
+
+  .subbar input[type="number"] {
+    width: 66px;
+  }
+
   .draft-banner {
     top: calc(64px + env(safe-area-inset-top));
     bottom: auto;
@@ -1385,4 +1401,42 @@ body.trash-dragging .mob-bottom-center {
     opacity: 0;
     transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 26px)) scale(0.25) rotate(var(--rot));
   }
+}
+
+/* Object Long-Press / Right-Click Context Menu */
+.obj-context-menu {
+  position: fixed;
+  z-index: 82;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 20px);
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+}
+
+.obj-ctx-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.obj-ctx-btn:hover {
+  background: rgba(59, 130, 246, 0.25);
+}
+
+.obj-ctx-btn.danger {
+  color: #f87171;
 }
