@@ -16,10 +16,9 @@ import type {
   ToolType
 } from './types/editor';
 import { getContrastStroke, getContrastText, uid } from './core/colors';
-import { fitBgCropBoxToRatio, hitTestBgCrop, parseCropRatio } from './core/CropManager';
+import { fitBgCropBoxToRatio } from './core/CropManager';
 import { buildExportCanvas, exportCanvasDataUrl } from './core/Exporter';
 import { HistoryManager } from './core/HistoryManager';
-import { getGroupBounds, getObjectBounds, hitTest, hitTestSelectedUI } from './core/HitTest';
 import {
   bringForward,
   bringToFront,
@@ -35,6 +34,7 @@ import {
   shiftObjects
 } from './core/BackgroundOps';
 import { createChangeNotifier } from './core/EditorStore';
+import { initCanvasController, type CanvasController } from './core/CanvasController';
 import { initExportController } from './core/ExportController';
 import { initFileLoader } from './core/FileLoader';
 import {
@@ -46,7 +46,6 @@ import {
 import { isEmbedMode, listenEmbedLoad, sendEmbedSave } from './core/EmbedBridge';
 import { renderScene } from './core/Renderer';
 import {
-  computePinchZoomScroll,
   computeSizePresets,
   downscaleImageIfNeeded,
   getScreenUiScale,
@@ -223,7 +222,6 @@ let pendingDraft: GoodShotProjectFile | null = null;
 let draftTimer: number | undefined;
 
 let imageCropMode: ImageCropMode = null;
-let isCroppingImage = false;
 let cropRectStart: Point | null = null;
 let cropRectCurrent: Point | null = null;
 let cropPoints: Point[] = [];
@@ -232,22 +230,11 @@ let isBgCropping = false;
 let bgCropMode: BgCropMode = 'rect';
 let bgCropRatio = 'free';
 let bgCropBox: Bounds = { x: 0, y: 0, w: 0, h: 0 };
-let bgCropDragHandle: string | null = null;
-let bgCropDragStart: Point | null = null;
-let bgCropBoxOrig: Bounds | null = null;
 let bgCropFreePoints: Point[] = [];
-let isDrawingBgCropFree = false;
 
-let isDrawing = false;
-let isDragging = false;
-let dragMode: string | null = null;
-let dragStart: Point | null = null;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let dragOrig: any = null;
-let activeObj: AnnotationObject | null = null;
-let lassoPoints: Point[] = [];
 let editingTextId: string | null = null;
 let toastTimer: number | undefined;
+let canvasController: CanvasController | null = null;
 
 const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 let currentPresets: SizePresets = computeSizePresets(920, 520);
@@ -294,31 +281,6 @@ function applyCanvasPresets(w: number, h: number): void {
 
 let zoomScale: number | null = null;
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3];
-let isPinching = false;
-let pinchMode: 'canvas' | 'object' = 'canvas';
-let pinchStartDist = 0;
-let pinchStartAngle = 0;
-let pinchStartScale = 1;
-let pinchLastMid = { x: 0, y: 0 };
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let pinchObjOrig: any = null;
-
-function getTouchDist(touches: TouchList): number {
-  const dx = touches[0].clientX - touches[1].clientX;
-  const dy = touches[0].clientY - touches[1].clientY;
-  return Math.hypot(dx, dy);
-}
-
-function getTouchMid(touches: TouchList): Point {
-  return {
-    x: (touches[0].clientX + touches[1].clientX) / 2,
-    y: (touches[0].clientY + touches[1].clientY) / 2
-  };
-}
-
-function getTouchAngle(touches: TouchList): number {
-  return Math.atan2(touches[1].clientY - touches[0].clientY, touches[1].clientX - touches[0].clientX);
-}
 
 function applyZoom(): void {
   if (zoomScale === null) {
@@ -429,22 +391,17 @@ function restoreRedo(): void {
   showToast('已重做');
 }
 
-function getMousePos(e: PointerEvent | MouseEvent): Point {
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  return {
-    x: (e.clientX - rect.left) * scaleX,
-    y: (e.clientY - rect.top) * scaleY
-  };
-}
-
 function shouldShowDeleteHandle(): boolean {
   return window.innerWidth >= 768;
 }
 
 function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = true): void {
   canvas.classList.toggle('signature-paper', paperMode && !bgImage);
+  const transient = canvasController?.getTransientState() ?? {
+    activeObj: null,
+    lassoPoints: [],
+    isCroppingImage: false
+  };
   renderScene(
     targetCtx,
     {
@@ -452,12 +409,12 @@ function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = tr
       uiScale: includeSelection ? getUiScale() : 1,
       showDeleteHandle: shouldShowDeleteHandle(),
       objects,
-      activeObj,
+      activeObj: transient.activeObj,
       selectedId,
       selectedIds,
       currentTool,
-      lassoPoints,
-      isCroppingImage,
+      lassoPoints: transient.lassoPoints,
+      isCroppingImage: transient.isCroppingImage,
       imageCropMode,
       cropRectStart,
       cropRectCurrent,
@@ -692,793 +649,6 @@ textOverlay.addEventListener('keydown', (e) => {
   }
 });
 textOverlay.addEventListener('blur', () => closeTextEditor(true));
-
-canvas.addEventListener('pointerdown', (e) => {
-  objContextMenu?.hide();
-  if (!isBgCropping && !imageCropMode) {
-    document.body.classList.remove('mobile-subbar-open');
-  }
-  mobileHud?.closePopovers();
-  if (editingTextId) {
-    closeTextEditor(true);
-    return;
-  }
-  const pos = getMousePos(e);
-
-  if (isBgCropping) {
-    if (bgCropMode === 'rect') {
-      const hit = hitTestBgCrop(bgCropBox, pos);
-      if (hit) {
-        bgCropDragHandle = hit.id;
-        bgCropDragStart = pos;
-        bgCropBoxOrig = { ...bgCropBox };
-      }
-    } else {
-      isDrawingBgCropFree = true;
-      bgCropFreePoints = [pos];
-      render();
-    }
-    return;
-  }
-
-  if (imageCropMode && selectedId) {
-    isCroppingImage = true;
-    if (imageCropMode === 'rect') {
-      cropRectStart = pos;
-      cropRectCurrent = pos;
-    } else {
-      cropPoints = [pos];
-    }
-    render();
-    return;
-  }
-
-  if (currentTool !== 'eraser' && currentTool !== 'pen') {
-    const ui = hitTestSelectedUI(
-      objects,
-      selectedId,
-      selectedIds,
-      pos,
-      getHitScale(),
-      shouldShowDeleteHandle()
-    );
-    if (ui) {
-      if (ui.mode === 'group-delete') {
-        saveHistory();
-        objects = objects.filter((o) => !selectedIds.includes(o.id));
-        selectedId = null;
-        selectedIds = [];
-        updateSubbar();
-        render();
-        return;
-      }
-      if (ui.mode === 'group-move' || ui.mode === 'group-resize') {
-        saveHistory();
-        isDragging = true;
-        dragMode = ui.mode;
-        dragStart = pos;
-        if (ui.mode === 'group-move') trashZone.show();
-        const gb = getGroupBounds(objects, selectedIds);
-        dragOrig = {
-          groupBounds: gb,
-          items: selectedIds
-            .map((id) => {
-              const o = objects.find((item) => item.id === id);
-              if (!o) return null;
-              if (o.type === 'pen') return { ...o, points: o.points.map((p) => ({ ...p })) };
-              return { ...o };
-            })
-            .filter(Boolean)
-        };
-        return;
-      }
-      if (currentTool !== 'lasso' && ui.obj) {
-        if (ui.mode === 'delete') {
-          saveHistory();
-          objects = objects.filter((o) => o.id !== ui.obj!.id);
-          selectedId = null;
-          selectedIds = selectedIds.filter((id) => id !== ui.obj!.id);
-          updateSubbar();
-          render();
-          return;
-        }
-        saveHistory();
-        isDragging = true;
-        dragMode = ui.mode;
-        dragStart = pos;
-        dragOrig = { ...ui.obj };
-        return;
-      }
-    }
-  }
-
-  if (currentTool === 'select') {
-    const hit = hitTest(objects, pos, getHitScale());
-    if (hit) {
-      if (checkDoubleTap(hit.obj, pos, e)) return;
-      selectedId = hit.obj.id;
-      selectedIds = [hit.obj.id];
-      isDragging = true;
-      dragMode = 'move';
-      dragStart = pos;
-      dragOrig = hit.obj.type === 'pen' ? { ...hit.obj, points: hit.obj.points.map((p) => ({ ...p })) } : { ...hit.obj };
-      saveHistory();
-      trashZone.show();
-      startLongPress(e.clientX, e.clientY, hit.obj);
-    } else {
-      lastTapId = null;
-      selectedId = null;
-      selectedIds = [];
-      if (
-        zoomScale !== null ||
-        canvasWrap.scrollWidth > canvasWrap.clientWidth ||
-        canvasWrap.scrollHeight > canvasWrap.clientHeight
-      ) {
-        isPanningCanvas = true;
-        panStartClient = { x: e.clientX, y: e.clientY };
-        panStartScroll = { left: canvasWrap.scrollLeft, top: canvasWrap.scrollTop };
-        canvasWrap.classList.add('panning-active');
-      }
-    }
-    updateSubbar();
-    render();
-    return;
-  }
-
-  if (currentTool === 'lasso') {
-    isDrawing = true;
-    lassoPoints = [pos, pos];
-    return;
-  }
-
-  if (currentTool === 'eraser') {
-    const hit = hitTest(objects, pos, getHitScale());
-    if (hit) {
-      saveHistory();
-      objects = objects.filter((o) => o.id !== hit.obj.id);
-      if (selectedId === hit.obj.id) selectedId = null;
-      updateSubbar();
-      render();
-    }
-    return;
-  }
-
-  if (['arrow', 'shape', 'text', 'step', 'emoji'].includes(currentTool)) {
-    const hit = hitTest(objects, pos, getHitScale());
-    if (hit) {
-      if (checkDoubleTap(hit.obj, pos, e)) return;
-      selectedId = hit.obj.id;
-      selectedIds = [hit.obj.id];
-      isDragging = true;
-      dragMode = 'move';
-      dragStart = pos;
-      dragOrig = hit.obj.type === 'pen' ? { ...hit.obj, points: hit.obj.points.map((p) => ({ ...p })) } : { ...hit.obj };
-      saveHistory();
-      trashZone.show();
-      startLongPress(e.clientX, e.clientY, hit.obj);
-      updateSubbar();
-      render();
-      return;
-    }
-  }
-
-  if (currentTool === 'text') {
-    e.preventDefault();
-    saveHistory();
-    const obj: AnnotationObject = {
-      id: uid(),
-      type: 'text',
-      x: pos.x,
-      y: pos.y,
-      text: '',
-      color: currentColor,
-      fontSize: Number(fontSizeInput.value),
-      style: currentTextStyle,
-      fontFamily: currentFontFamily,
-      shadow: currentTextShadow
-    };
-    objects.push(obj);
-    selectedId = obj.id;
-    updateSubbar();
-    render();
-    openTextEditor(obj);
-    return;
-  }
-
-  if (currentTool === 'step') {
-    saveHistory();
-    const num = Number(stepNextNumInput.value) || 1;
-    const obj: AnnotationObject = {
-      id: uid(),
-      type: 'step',
-      x: pos.x,
-      y: pos.y,
-      num,
-      color: currentColor,
-      size: Number(stepSizeInput.value),
-      style: currentStepStyle
-    };
-    objects.push(obj);
-    selectedId = obj.id;
-    stepNextNumInput.value = String(num + 1);
-    updateSubbar();
-    render();
-    return;
-  }
-
-  if (currentTool === 'emoji') {
-    saveHistory();
-    const obj: AnnotationObject = {
-      id: uid(),
-      type: 'emoji',
-      x: pos.x,
-      y: pos.y,
-      emoji: currentEmoji,
-      size: Number(emojiSizeInput.value)
-    };
-    objects.push(obj);
-    selectedId = obj.id;
-    updateSubbar();
-    render();
-    return;
-  }
-
-  if (currentTool === 'arrow') {
-    isDrawing = true;
-    mobileHud?.setDrawingActive(true);
-    activeObj = {
-      id: uid(),
-      type: 'arrow',
-      x1: pos.x,
-      y1: pos.y,
-      x2: pos.x,
-      y2: pos.y,
-      color: currentColor,
-      style: currentArrowStyle,
-      width: Number(arrowWidthInput.value),
-      shadow: currentArrowShadow
-    };
-    return;
-  }
-
-  if (currentTool === 'shape') {
-    isDrawing = true;
-    activeObj = {
-      id: uid(),
-      type: 'shape',
-      shape: currentShapeKind,
-      x: pos.x,
-      y: pos.y,
-      w: 0,
-      h: 0,
-      color: currentColor,
-      strokeWidth: Number(shapeStrokeWidthInput.value),
-      dashed: currentShapeDashed,
-      borderRadius: Number(shapeRadiusInput.value),
-      shadow: currentShapeShadow,
-      spotlight: currentShapeKind !== 'line' && currentShapeSpotlight,
-      spotlightOpacity: Number(spotlightOpacityInput.value) / 100
-    };
-    return;
-  }
-
-  if (currentTool === 'pen') {
-    isDrawing = true;
-    const isHL = currentPenMode === 'highlighter';
-    const hasHwPressure = !isHL && e.pointerType === 'pen' && e.pressure > 0;
-    const initP = hasHwPressure ? e.pressure : 0.55;
-    activeObj = {
-      id: uid(),
-      type: 'pen',
-      color: currentColor,
-      isHighlighter: isHL,
-      width: Number(penWidthInput.value),
-      points: [{ x: pos.x, y: pos.y, p: initP, t: performance.now() }]
-    };
-    return;
-  }
-
-  if (currentTool === 'mask') {
-    isDrawing = true;
-    activeObj = {
-      id: uid(),
-      type: currentMaskType,
-      x: pos.x,
-      y: pos.y,
-      w: 0,
-      h: 0,
-      shape: currentMaskShape,
-      strength: Number(maskStrengthInput.value)
-    };
-  }
-});
-
-canvas.addEventListener('pointermove', (e) => {
-  const pos = getMousePos(e);
-
-  if (isBgCropping) {
-    if (bgCropMode === 'free') {
-      canvas.style.cursor = 'crosshair';
-      if (isDrawingBgCropFree) {
-        bgCropFreePoints.push(pos);
-        render();
-      }
-      return;
-    }
-    if (!bgCropDragHandle || !bgCropDragStart || !bgCropBoxOrig) {
-      const hit = hitTestBgCrop(bgCropBox, pos);
-      canvas.style.cursor = hit ? hit.cursor : 'default';
-      return;
-    }
-    const dx = pos.x - bgCropDragStart.x;
-    const dy = pos.y - bgCropDragStart.y;
-    const o = bgCropBoxOrig;
-    const cw = canvas.width;
-    const ch = canvas.height;
-    const minS = 40;
-    const ratio = parseCropRatio(bgCropRatio);
-
-    if (bgCropDragHandle === 'move') {
-      bgCropBox.x = Math.max(0, Math.min(cw - o.w, o.x + dx));
-      bgCropBox.y = Math.max(0, Math.min(ch - o.h, o.y + dy));
-    } else {
-      let x1 = o.x;
-      let y1 = o.y;
-      let x2 = o.x + o.w;
-      let y2 = o.y + o.h;
-      if (bgCropDragHandle.includes('l')) x1 = Math.max(0, Math.min(x2 - minS, o.x + dx));
-      if (bgCropDragHandle.includes('r')) x2 = Math.min(cw, Math.max(x1 + minS, o.x + o.w + dx));
-      if (bgCropDragHandle.includes('t')) y1 = Math.max(0, Math.min(y2 - minS, o.y + dy));
-      if (bgCropDragHandle.includes('b')) y2 = Math.min(ch, Math.max(y1 + minS, o.y + o.h + dy));
-      if (ratio) {
-        let nw = x2 - x1;
-        let nh = y2 - y1;
-        if (bgCropDragHandle === 't' || bgCropDragHandle === 'b') {
-          nw = nh * ratio;
-          const cx = (x1 + x2) / 2;
-          x1 = cx - nw / 2;
-          x2 = cx + nw / 2;
-        } else {
-          nh = nw / ratio;
-          if (bgCropDragHandle.includes('t')) y1 = y2 - nh;
-          else y2 = y1 + nh;
-        }
-        if (x1 < 0) {
-          x1 = 0;
-          x2 = Math.min(cw, x1 + nw);
-          nh = (x2 - x1) / ratio;
-          y2 = y1 + nh;
-        }
-        if (x2 > cw) {
-          x2 = cw;
-          x1 = Math.max(0, x2 - nw);
-          nh = (x2 - x1) / ratio;
-          y2 = y1 + nh;
-        }
-        if (y1 < 0) {
-          y1 = 0;
-          y2 = Math.min(ch, y1 + nh);
-          nw = (y2 - y1) * ratio;
-          x2 = x1 + nw;
-        }
-        if (y2 > ch) {
-          y2 = ch;
-          y1 = Math.max(0, y2 - nh);
-          nw = (y2 - y1) * ratio;
-          x2 = x1 + nw;
-        }
-      }
-      bgCropBox = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
-    }
-    render();
-    return;
-  }
-
-  if (isCroppingImage) {
-    if (imageCropMode === 'rect') cropRectCurrent = pos;
-    else cropPoints.push(pos);
-    render();
-    return;
-  }
-
-  if (!isDragging && !isDrawing && currentTool !== 'eraser') {
-    const ui = hitTestSelectedUI(
-      objects,
-      selectedId,
-      selectedIds,
-      pos,
-      getHitScale(),
-      shouldShowDeleteHandle()
-    );
-    if (ui && (currentTool !== 'lasso' || ui.mode.startsWith('group-'))) {
-      canvas.style.cursor = ui.cursor;
-    } else if (
-      currentTool !== 'lasso' &&
-      ['select', 'arrow', 'text', 'step', 'emoji'].includes(currentTool) &&
-      hitTest(objects, pos)
-    ) {
-      canvas.style.cursor = 'move';
-    } else {
-      canvas.style.cursor = currentTool === 'select' ? 'default' : 'crosshair';
-    }
-  }
-
-  if (
-    isDragging &&
-    (dragMode === 'group-move' || dragMode === 'group-resize') &&
-    dragOrig &&
-    dragOrig.items &&
-    dragStart
-  ) {
-    const dx = pos.x - dragStart.x;
-    const dy = pos.y - dragStart.y;
-    const gb = dragOrig.groupBounds as Bounds | null;
-    if (dragMode === 'group-move') {
-      for (const orig of dragOrig.items) {
-        const obj = objects.find((o) => o.id === orig.id);
-        if (!obj) continue;
-        if (obj.type === 'arrow') {
-          obj.x1 = orig.x1 + dx;
-          obj.y1 = orig.y1 + dy;
-          obj.x2 = orig.x2 + dx;
-          obj.y2 = orig.y2 + dy;
-          if (orig.cx !== undefined && orig.cy !== undefined) {
-            obj.cx = orig.cx + dx;
-            obj.cy = orig.cy + dy;
-          }
-        } else if (obj.type === 'pen' && orig.points) {
-          obj.points = orig.points.map((p: Point) => ({ ...p, x: p.x + dx, y: p.y + dy }));
-        } else if (obj.type !== 'pen') {
-          obj.x = orig.x + dx;
-          obj.y = orig.y + dy;
-        }
-      }
-    } else if (dragMode === 'group-resize' && gb) {
-      const sx = (gb.w + dx) / Math.max(10, gb.w);
-      const sy = (gb.h + dy) / Math.max(10, gb.h);
-      const scale = Math.max(0.2, Math.min(5, Math.max(sx, sy)));
-      const ox = gb.x;
-      const oy = gb.y;
-      for (const orig of dragOrig.items) {
-        const obj = objects.find((o) => o.id === orig.id);
-        if (!obj) continue;
-        if (obj.type === 'arrow') {
-          obj.x1 = ox + (orig.x1 - ox) * scale;
-          obj.y1 = oy + (orig.y1 - oy) * scale;
-          obj.x2 = ox + (orig.x2 - ox) * scale;
-          obj.y2 = oy + (orig.y2 - oy) * scale;
-          if (orig.cx !== undefined && orig.cy !== undefined) {
-            obj.cx = ox + (orig.cx - ox) * scale;
-            obj.cy = oy + (orig.cy - oy) * scale;
-          }
-          if (orig.width !== undefined) obj.width = Math.max(1, orig.width * scale);
-        } else if (obj.type === 'pen' && orig.points) {
-          obj.points = orig.points.map((p: Point) => ({
-            ...p,
-            x: ox + (p.x - ox) * scale,
-            y: oy + (p.y - oy) * scale
-          }));
-          if (orig.width !== undefined) obj.width = Math.max(1, orig.width * scale);
-        } else if (obj.type === 'text') {
-          obj.x = ox + (orig.x - ox) * scale;
-          obj.y = oy + (orig.y - oy) * scale;
-          obj.fontSize = Math.max(10, Math.round(orig.fontSize * scale));
-        } else if (obj.type === 'step' || obj.type === 'emoji') {
-          obj.x = ox + (orig.x - ox) * scale;
-          obj.y = oy + (orig.y - oy) * scale;
-          obj.size = Math.max(16, orig.size * scale);
-        } else if (obj.type === 'image' || obj.type === 'mosaic' || obj.type === 'blur' || obj.type === 'shape') {
-          obj.x = ox + (orig.x - ox) * scale;
-          obj.y = oy + (orig.y - oy) * scale;
-          obj.w = orig.w * scale;
-          obj.h = orig.h * scale;
-        }
-      }
-    }
-    render();
-    return;
-  }
-
-  if (isDragging && selectedId && dragStart && dragOrig) {
-    const obj = objects.find((o) => o.id === selectedId);
-    if (!obj) return;
-    const dx = pos.x - dragStart.x;
-    const dy = pos.y - dragStart.y;
-    if (obj.type === 'arrow') {
-      if (dragMode === 'move') {
-        obj.x1 = dragOrig.x1 + dx;
-        obj.y1 = dragOrig.y1 + dy;
-        obj.x2 = dragOrig.x2 + dx;
-        obj.y2 = dragOrig.y2 + dy;
-        if (dragOrig.cx !== undefined && dragOrig.cy !== undefined) {
-          obj.cx = dragOrig.cx + dx;
-          obj.cy = dragOrig.cy + dy;
-        }
-      } else if (dragMode === 'start') {
-        obj.x1 = pos.x;
-        obj.y1 = pos.y;
-      } else if (dragMode === 'end') {
-        obj.x2 = pos.x;
-        obj.y2 = pos.y;
-      } else if (dragMode === 'curve') {
-        obj.cx = 2 * pos.x - 0.5 * (obj.x1 + obj.x2);
-        obj.cy = 2 * pos.y - 0.5 * (obj.y1 + obj.y2);
-      }
-    } else if (obj.type === 'shape' && dragMode === 'line-start') {
-      obj.x = pos.x;
-      obj.y = pos.y;
-      obj.w = dragOrig.x + dragOrig.w - pos.x;
-      obj.h = dragOrig.y + dragOrig.h - pos.y;
-    } else if (obj.type === 'shape' && dragMode === 'line-end') {
-      obj.w = pos.x - obj.x;
-      obj.h = pos.y - obj.y;
-    } else if (dragMode === 'resize-shape' && obj.type === 'shape') {
-      const bx = dragOrig.w < 0 ? dragOrig.x + dragOrig.w : dragOrig.x;
-      const by = dragOrig.h < 0 ? dragOrig.y + dragOrig.h : dragOrig.y;
-      obj.x = bx;
-      obj.y = by;
-      obj.w = Math.max(12, pos.x - bx);
-      obj.h = Math.max(12, pos.y - by);
-    } else if (dragMode === 'resize-emoji' && obj.type === 'emoji') {
-      obj.size = Math.max(20, Math.min(180, dragOrig.size + (dx + dy) * 0.8));
-      emojiSizeInput.value = String(Math.round(obj.size));
-      emojiSizeVal.textContent = String(Math.round(obj.size));
-    } else if (dragMode === 'resize-step' && obj.type === 'step') {
-      obj.size = Math.max(16, Math.min(160, dragOrig.size + (dx + dy) * 0.8));
-      stepSizeInput.value = String(Math.round(obj.size));
-      stepSizeVal.textContent = String(Math.round(obj.size));
-    } else if (dragMode === 'resize-image' && obj.type === 'image') {
-      const ratio = dragOrig.w / dragOrig.h;
-      const rot = obj.rotation || 0;
-      let localDx = dx;
-      if (rot) {
-        const cx = dragOrig.x + dragOrig.w / 2;
-        const cy = dragOrig.y + dragOrig.h / 2;
-        const cos = Math.cos(-rot);
-        const sin = Math.sin(-rot);
-        const startLocalX = (dragStart.x - cx) * cos - (dragStart.y - cy) * sin;
-        const curLocalX = (pos.x - cx) * cos - (pos.y - cy) * sin;
-        localDx = curLocalX - startLocalX;
-      }
-      const nw = Math.max(24, dragOrig.w + localDx);
-      obj.w = nw;
-      obj.h = nw / ratio;
-    } else if (dragMode === 'rotate-image' && obj.type === 'image') {
-      const cx = dragOrig.x + dragOrig.w / 2;
-      const cy = dragOrig.y + dragOrig.h / 2;
-      const startAng = Math.atan2(dragStart.y - cy, dragStart.x - cx);
-      const curAng = Math.atan2(pos.y - cy, pos.x - cx);
-      let newRot = (dragOrig.rotation || 0) + (curAng - startAng);
-      const snapStep = Math.PI / 2;
-      const nearest = Math.round(newRot / snapStep) * snapStep;
-      if (Math.abs(newRot - nearest) < (5 * Math.PI) / 180) {
-        newRot = nearest;
-      }
-      obj.rotation = newRot;
-    } else if (dragMode === 'resize-text' && obj.type === 'text') {
-      obj.fontSize = Math.max(12, Math.round(dragOrig.fontSize + dy * 0.4));
-      fontSizeInput.value = String(obj.fontSize);
-      fontSizeVal.textContent = String(obj.fontSize);
-    } else if ((dragMode === 'resize-mosaic' || dragMode === 'resize-blur') && (obj.type === 'mosaic' || obj.type === 'blur')) {
-      const bx = dragOrig.w < 0 ? dragOrig.x + dragOrig.w : dragOrig.x;
-      const by = dragOrig.h < 0 ? dragOrig.y + dragOrig.h : dragOrig.y;
-      obj.x = bx;
-      obj.y = by;
-      obj.w = Math.max(16, pos.x - bx);
-      obj.h = Math.max(16, pos.y - by);
-    } else if (dragMode === 'move') {
-      if (obj.type === 'pen') {
-        obj.points = dragOrig.points.map((p: Point) => ({ ...p, x: p.x + dx, y: p.y + dy }));
-      } else {
-        obj.x = dragOrig.x + dx;
-        obj.y = dragOrig.y + dy;
-      }
-    }
-    render();
-    return;
-  }
-
-  if (isDrawing) {
-    if (currentTool === 'lasso') {
-      lassoPoints[1] = pos;
-    } else if (activeObj) {
-      if (activeObj.type === 'arrow') {
-        activeObj.x2 = pos.x;
-        activeObj.y2 = pos.y;
-      } else if (activeObj.type === 'shape') {
-        let dx = pos.x - activeObj.x;
-        let dy = pos.y - activeObj.y;
-        if (e.shiftKey) {
-          if (activeObj.shape === 'line') {
-            const ang = Math.atan2(dy, dx);
-            const snapped = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
-            const len = Math.hypot(dx, dy);
-            dx = Math.cos(snapped) * len;
-            dy = Math.sin(snapped) * len;
-          } else {
-            const size = Math.max(Math.abs(dx), Math.abs(dy));
-            dx = dx < 0 ? -size : size;
-            dy = dy < 0 ? -size : size;
-          }
-        }
-        activeObj.w = dx;
-        activeObj.h = dy;
-      } else if (activeObj.type === 'pen') {
-        const pts = activeObj.points;
-        const prev = pts[pts.length - 1];
-        const now = performance.now();
-        if (activeObj.isHighlighter) {
-          if (e.shiftKey && pts.length >= 1) {
-            const start = pts[0];
-            const dx = Math.abs(pos.x - start.x);
-            const dy = Math.abs(pos.y - start.y);
-            const linePt = dx >= dy ? { x: pos.x, y: start.y } : { x: start.x, y: pos.y };
-            activeObj.points = [start, linePt];
-          } else {
-            pts.push({ x: pos.x, y: pos.y });
-          }
-        } else {
-          const dt = Math.max(1, now - (prev.t || now));
-          const dist = Math.hypot(pos.x - prev.x, pos.y - prev.y);
-          let p: number;
-          if (e.pointerType === 'pen' && e.pressure > 0) {
-            p = Math.max(0.08, Math.min(1, e.pressure));
-          } else {
-            const velocity = dist / dt;
-            const targetP = Math.max(0.18, Math.min(0.95, 0.92 - velocity * 0.42));
-            p = (prev.p ?? 0.55) * 0.65 + targetP * 0.35;
-          }
-          pts.push({ x: pos.x, y: pos.y, p, t: now });
-        }
-      } else if (activeObj.type === 'mosaic' || activeObj.type === 'blur') {
-        activeObj.w = pos.x - activeObj.x;
-        activeObj.h = pos.y - activeObj.y;
-      }
-    }
-    render();
-  }
-});
-
-window.addEventListener('pointerup', () => {
-  mobileHud?.setDrawingActive(false);
-  if (isBgCropping) {
-    bgCropDragHandle = null;
-    isDrawingBgCropFree = false;
-    return;
-  }
-  if (isCroppingImage && selectedId) {
-    isCroppingImage = false;
-    applyImageCrop();
-    return;
-  }
-  if (isDragging) {
-    const shouldTrash =
-      (dragMode === 'move' || dragMode === 'group-move') && trashZone.isArmed();
-    if (shouldTrash) {
-      const idsToDelete =
-        dragMode === 'group-move' && selectedIds.length
-          ? selectedIds
-          : selectedId
-            ? [selectedId]
-            : [];
-      if (idsToDelete.length) {
-        objects = objects.filter((o) => !idsToDelete.includes(o.id));
-        selectedId = null;
-        selectedIds = [];
-        trashZone.playConfettiBurst();
-        updateSubbar();
-        render();
-      }
-    }
-    trashZone.hide();
-    isDragging = false;
-    dragMode = null;
-    dragOrig = null;
-    scheduleAutoDraft();
-    return;
-  }
-  if (isDrawing) {
-    isDrawing = false;
-    if (currentTool === 'lasso' && lassoPoints.length >= 2) {
-      const p0 = lassoPoints[0];
-      const p1 = lassoPoints[lassoPoints.length - 1];
-      const rx1 = Math.min(p0.x, p1.x);
-      const ry1 = Math.min(p0.y, p1.y);
-      const rx2 = Math.max(p0.x, p1.x);
-      const ry2 = Math.max(p0.y, p1.y);
-      if (rx2 - rx1 > 6 && ry2 - ry1 > 6) {
-        selectedIds = objects
-          .filter((o) => {
-            const b = getObjectBounds(o);
-            return b.x < rx2 && b.x + b.w > rx1 && b.y < ry2 && b.y + b.h > ry1;
-          })
-          .map((o) => o.id);
-        selectedId = selectedIds.length === 1 ? selectedIds[0] : null;
-      }
-      lassoPoints = [];
-      updateSubbar();
-      render();
-      return;
-    }
-    if (activeObj) {
-      const valid =
-        (activeObj.type === 'arrow' && Math.hypot(activeObj.x2 - activeObj.x1, activeObj.y2 - activeObj.y1) > 10) ||
-        (activeObj.type === 'shape' &&
-          (activeObj.shape === 'line'
-            ? Math.hypot(activeObj.w, activeObj.h) > 8
-            : Math.abs(activeObj.w) > 8 && Math.abs(activeObj.h) > 8)) ||
-        (activeObj.type === 'pen' && activeObj.points.length > 1) ||
-        ((activeObj.type === 'mosaic' || activeObj.type === 'blur') &&
-          Math.abs(activeObj.w) > 8 &&
-          Math.abs(activeObj.h) > 8);
-      if (valid) {
-        saveHistory();
-        objects.push(activeObj);
-        if (activeObj.type !== 'pen') {
-          selectedId = activeObj.id;
-          selectedIds = [activeObj.id];
-        }
-      } else if (selectedId || selectedIds.length) {
-        selectedId = null;
-        selectedIds = [];
-      }
-      activeObj = null;
-      updateSubbar();
-      render();
-    }
-  }
-});
-
-let lastTapId: string | null = null;
-let lastTapTime = 0;
-let lastTapPos: Point = { x: 0, y: 0 };
-
-function checkDoubleTap(obj: AnnotationObject, pos: Point, e: PointerEvent): boolean {
-  const now = performance.now();
-  const maxDist = 28 * getHitScale();
-  if (
-    lastTapId === obj.id &&
-    now - lastTapTime < 360 &&
-    Math.hypot(pos.x - lastTapPos.x, pos.y - lastTapPos.y) <= maxDist
-  ) {
-    lastTapId = null;
-    e.preventDefault();
-    selectedId = obj.id;
-    selectedIds = [obj.id];
-    isDragging = false;
-    if (obj.type === 'text') {
-      openTextEditor(obj);
-    } else if (obj.type === 'step') {
-      const nextStr = window.prompt(t('nextNum'), String(obj.num));
-      const parsed = nextStr ? parseInt(nextStr, 10) : NaN;
-      if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 99) {
-        saveHistory();
-        obj.num = parsed;
-      }
-      updateSubbar();
-      render();
-    } else if (obj.type === 'emoji') {
-      updateSubbar();
-      render();
-      if (window.innerWidth < 768) {
-        mobileHud?.openEmojiTray();
-      } else {
-        emojiPopover.classList.remove('hidden');
-      }
-    } else {
-      updateSubbar();
-      render();
-      if (window.innerWidth < 768) {
-        document.body.classList.add('mobile-subbar-open');
-      }
-    }
-    return true;
-  }
-  lastTapId = obj.id;
-  lastTapTime = now;
-  lastTapPos = pos;
-  return false;
-}
 
 function applyImageCrop(): void {
   const sel = objects.find((o): o is ImageObject => o.id === selectedId && o.type === 'image');
@@ -2242,123 +1412,6 @@ btnZoomLabel.addEventListener('click', () => {
   applyZoom();
 });
 
-canvasWrap.addEventListener(
-  'touchstart',
-  (e) => {
-    if (e.touches.length === 2) {
-      isPinching = true;
-      isDrawing = false;
-      isDragging = false;
-      isPanningCanvas = false;
-      activeObj = null;
-      pinchStartDist = getTouchDist(e.touches);
-      pinchStartAngle = getTouchAngle(e.touches);
-      pinchLastMid = getTouchMid(e.touches);
-      const sel = selectedId ? objects.find((o) => o.id === selectedId) : null;
-      if (sel) {
-        pinchMode = 'object';
-        saveHistory();
-        pinchObjOrig =
-          sel.type === 'pen'
-            ? { ...sel, points: sel.points.map((p) => ({ ...p })) }
-            : { ...sel };
-      } else {
-        pinchMode = 'canvas';
-        pinchObjOrig = null;
-        pinchStartScale = zoomScale === null ? getCurrentRenderedScale() : zoomScale;
-      }
-      render();
-    }
-  },
-  { passive: true }
-);
-canvasWrap.addEventListener(
-  'touchmove',
-  (e) => {
-    if (!isPinching || e.touches.length !== 2) return;
-    e.preventDefault();
-    const dist = getTouchDist(e.touches);
-    if (pinchStartDist <= 10) return;
-    const ratio = dist / pinchStartDist;
-
-    if (pinchMode === 'object' && pinchObjOrig && selectedId) {
-      const sel = objects.find((o) => o.id === selectedId);
-      if (!sel) return;
-      const angle = getTouchAngle(e.touches);
-      const dAngle = angle - pinchStartAngle;
-      if (sel.type === 'text' && pinchObjOrig.type === 'text') {
-        sel.fontSize = Math.max(12, Math.min(360, Math.round(pinchObjOrig.fontSize * ratio)));
-      } else if ((sel.type === 'step' || sel.type === 'emoji') && pinchObjOrig.size) {
-        sel.size = Math.max(16, Math.min(240, Math.round(pinchObjOrig.size * ratio)));
-      } else if (sel.type === 'image' && pinchObjOrig.type === 'image') {
-        const cx = pinchObjOrig.x + pinchObjOrig.w / 2;
-        const cy = pinchObjOrig.y + pinchObjOrig.h / 2;
-        sel.w = Math.max(24, pinchObjOrig.w * ratio);
-        sel.h = Math.max(24, pinchObjOrig.h * ratio);
-        sel.x = cx - sel.w / 2;
-        sel.y = cy - sel.h / 2;
-        sel.rotation = (pinchObjOrig.rotation || 0) + dAngle;
-      } else if ((sel.type === 'shape' || sel.type === 'mosaic' || sel.type === 'blur') && pinchObjOrig.w !== undefined) {
-        const cx = pinchObjOrig.x + pinchObjOrig.w / 2;
-        const cy = pinchObjOrig.y + pinchObjOrig.h / 2;
-        sel.w = pinchObjOrig.w * ratio;
-        sel.h = pinchObjOrig.h * ratio;
-        sel.x = cx - sel.w / 2;
-        sel.y = cy - sel.h / 2;
-      } else if (sel.type === 'arrow' && pinchObjOrig.type === 'arrow') {
-        const cx = (pinchObjOrig.x1 + pinchObjOrig.x2) / 2;
-        const cy = (pinchObjOrig.y1 + pinchObjOrig.y2) / 2;
-        sel.x1 = cx + (pinchObjOrig.x1 - cx) * ratio;
-        sel.y1 = cy + (pinchObjOrig.y1 - cy) * ratio;
-        sel.x2 = cx + (pinchObjOrig.x2 - cx) * ratio;
-        sel.y2 = cy + (pinchObjOrig.y2 - cy) * ratio;
-      } else if (sel.type === 'pen' && pinchObjOrig.type === 'pen' && pinchObjOrig.points.length) {
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        pinchObjOrig.points.forEach((p: Point) => {
-          minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
-          maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
-        });
-        const cx = (minX + maxX) / 2;
-        const cy = (minY + maxY) / 2;
-        sel.points = pinchObjOrig.points.map((p: Point) => ({
-          ...p,
-          x: cx + (p.x - cx) * ratio,
-          y: cy + (p.y - cy) * ratio
-        }));
-      }
-      render();
-      return;
-    }
-
-    const oldScale = getCurrentRenderedScale();
-    const newScale = Math.max(0.25, Math.min(4, pinchStartScale * ratio));
-    const wrapRect = canvasWrap.getBoundingClientRect();
-    const mid = getTouchMid(e.touches);
-    zoomScale = newScale;
-    applyZoom();
-    const scroll = computePinchZoomScroll({
-      oldScale,
-      newScale,
-      oldScrollLeft: canvasWrap.scrollLeft,
-      oldScrollTop: canvasWrap.scrollTop,
-      focalOffsetX: mid.x - wrapRect.left,
-      focalOffsetY: mid.y - wrapRect.top,
-      panDx: mid.x - pinchLastMid.x,
-      panDy: mid.y - pinchLastMid.y
-    });
-    canvasWrap.scrollLeft = scroll.scrollLeft;
-    canvasWrap.scrollTop = scroll.scrollTop;
-    pinchLastMid = mid;
-  },
-  { passive: false }
-);
-canvasWrap.addEventListener('touchend', (e) => {
-  if (e.touches.length < 2) {
-    isPinching = false;
-    pinchObjOrig = null;
-  }
-});
-
 btnDelete.addEventListener('click', () => {
   const ids = selectedIds.length ? selectedIds : selectedId ? [selectedId] : [];
   if (!ids.length) return;
@@ -2477,9 +1530,6 @@ const fileLoader = initFileLoader({
 });
 
 let isSpaceDown = false;
-let isPanningCanvas = false;
-let panStartClient = { x: 0, y: 0 };
-let panStartScroll = { left: 0, top: 0 };
 
 function applyTranslations(): void {
   document.documentElement.lang = currentLocale;
@@ -2564,31 +1614,6 @@ localeSelect.addEventListener('change', () => {
 });
 localeSelect.addEventListener('click', (e) => e.stopPropagation());
 
-canvasWrap.addEventListener('pointerdown', (e) => {
-  if (isSpaceDown) {
-    isPanningCanvas = true;
-    panStartClient = { x: e.clientX, y: e.clientY };
-    panStartScroll = { left: canvasWrap.scrollLeft, top: canvasWrap.scrollTop };
-    canvasWrap.classList.add('panning-active');
-    e.preventDefault();
-    e.stopPropagation();
-  }
-}, true);
-
-window.addEventListener('pointermove', (e) => {
-  if (isPanningCanvas) {
-    canvasWrap.scrollLeft = panStartScroll.left - (e.clientX - panStartClient.x);
-    canvasWrap.scrollTop = panStartScroll.top - (e.clientY - panStartClient.y);
-  }
-});
-
-window.addEventListener('pointerup', () => {
-  if (isPanningCanvas) {
-    isPanningCanvas = false;
-    canvasWrap.classList.remove('panning-active');
-  }
-});
-
 canvasWrap.addEventListener(
   'wheel',
   (e) => {
@@ -2671,7 +1696,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => {
   if (e.code === 'Space') {
     isSpaceDown = false;
-    isPanningCanvas = false;
+    canvasController?.stopPanning();
     canvasWrap.classList.remove('panning', 'panning-active');
   }
 });
@@ -2763,70 +1788,106 @@ const objContextMenu = createObjectContextMenu(
   t
 );
 
-let longPressTimer: number | null = null;
-let longPressStart: { x: number; y: number } | null = null;
+canvasController = initCanvasController({
+  canvas,
+  canvasWrap,
+  emojiPopover,
+  objContextMenuHost,
+  fontSizeInput,
+  fontSizeVal,
+  arrowWidthInput,
+  arrowWidthVal,
+  shapeStrokeWidthInput,
+  shapeStrokeWidthVal,
+  shapeRadiusInput,
+  spotlightOpacityInput,
+  stepNextNumInput,
+  stepSizeInput,
+  stepSizeVal,
+  emojiSizeInput,
+  emojiSizeVal,
+  penWidthInput,
+  penWidthVal,
+  maskStrengthInput,
 
-function cancelLongPress(): void {
-  if (longPressTimer !== null) {
-    window.clearTimeout(longPressTimer);
-    longPressTimer = null;
-  }
-  longPressStart = null;
-}
+  getObjects: () => objects,
+  setObjects: (next) => {
+    objects = next;
+  },
+  getSelectedId: () => selectedId,
+  setSelectedId: (id) => {
+    selectedId = id;
+  },
+  getSelectedIds: () => selectedIds,
+  setSelectedIds: (ids) => {
+    selectedIds = ids;
+  },
 
-function startLongPress(clientX: number, clientY: number, obj: AnnotationObject): void {
-  cancelLongPress();
-  longPressStart = { x: clientX, y: clientY };
-  longPressTimer = window.setTimeout(() => {
-    longPressTimer = null;
-    longPressStart = null;
-    isDragging = false;
-    dragMode = null;
-    dragOrig = null;
-    trashZone.hide();
-    selectedId = obj.id;
-    selectedIds = [obj.id];
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(15);
-    }
-    updateSubbar();
-    render();
-    objContextMenu.show(clientX, clientY);
-  }, 420);
-}
+  getCurrentTool: () => currentTool,
+  getCurrentColor: () => currentColor,
+  getCurrentArrowStyle: () => currentArrowStyle,
+  getCurrentArrowShadow: () => currentArrowShadow,
+  getCurrentShapeKind: () => currentShapeKind,
+  getCurrentShapeDashed: () => currentShapeDashed,
+  getCurrentShapeShadow: () => currentShapeShadow,
+  getCurrentShapeSpotlight: () => currentShapeSpotlight,
+  getCurrentTextStyle: () => currentTextStyle,
+  getCurrentFontFamily: () => currentFontFamily,
+  getCurrentTextShadow: () => currentTextShadow,
+  getCurrentStepStyle: () => currentStepStyle,
+  getCurrentEmoji: () => currentEmoji,
+  getCurrentPenMode: () => currentPenMode,
+  getCurrentMaskType: () => currentMaskType,
+  getCurrentMaskShape: () => currentMaskShape,
 
-canvas.addEventListener('contextmenu', (e) => {
-  const pos = getMousePos(e);
-  const hit = hitTest(objects, pos, getHitScale());
-  if (!hit) return;
-  e.preventDefault();
-  cancelLongPress();
-  selectedId = hit.obj.id;
-  selectedIds = [hit.obj.id];
-  updateSubbar();
-  render();
-  objContextMenu.show(e.clientX, e.clientY);
+  getEditingTextId: () => editingTextId,
+  getIsBgCropping: () => isBgCropping,
+  getBgCropMode: () => bgCropMode,
+  getBgCropRatio: () => bgCropRatio,
+  getBgCropBox: () => bgCropBox,
+  setBgCropBox: (box) => {
+    bgCropBox = box;
+  },
+  getBgCropFreePoints: () => bgCropFreePoints,
+  setBgCropFreePoints: (pts) => {
+    bgCropFreePoints = pts;
+  },
+
+  getImageCropMode: () => imageCropMode,
+  setCropRectStart: (pt) => {
+    cropRectStart = pt;
+  },
+  setCropRectCurrent: (pt) => {
+    cropRectCurrent = pt;
+  },
+  getCropPoints: () => cropPoints,
+  setCropPoints: (pts) => {
+    cropPoints = pts;
+  },
+
+  getZoomScale: () => zoomScale,
+  setZoomScale: (scale) => {
+    zoomScale = scale;
+  },
+  getIsSpaceDown: () => isSpaceDown,
+  getCurrentRenderedScale,
+  getHitScale,
+  shouldShowDeleteHandle,
+  getTranslator: () => t,
+
+  openTextEditor,
+  closeTextEditor,
+  saveHistory,
+  updateSubbar,
+  render,
+  scheduleAutoDraft,
+  applyZoom,
+  applyImageCrop,
+
+  trashZone,
+  objContextMenu,
+  getMobileHud: () => mobileHud
 });
-
-document.addEventListener('pointerdown', (e) => {
-  if (!objContextMenuHost.contains(e.target as Node)) {
-    objContextMenu.hide();
-  }
-});
-
-window.addEventListener('pointermove', (e) => {
-  if (longPressStart) {
-    if (Math.hypot(e.clientX - longPressStart.x, e.clientY - longPressStart.y) > 8) {
-      cancelLongPress();
-    }
-  }
-  if (isDragging && (dragMode === 'move' || dragMode === 'group-move')) {
-    trashZone.updatePointer(e.clientX, e.clientY);
-  }
-});
-
-window.addEventListener('pointerup', cancelLongPress);
-window.addEventListener('pointercancel', cancelLongPress);
 
 async function applyLoadedImage(img: HTMLImageElement, toastMsg: string): Promise<void> {
   const { img: finalImg } = await downscaleImageIfNeeded(img, 2400);
