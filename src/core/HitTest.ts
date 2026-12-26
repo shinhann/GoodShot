@@ -264,9 +264,6 @@ export function hitTestSelectedUI(
   if (selectedIds.length > 1) {
     const gb = getGroupBounds(objects, selectedIds);
     if (gb) {
-      if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - gb.y) <= hr) {
-        return { mode: 'group-delete', cursor: 'pointer' };
-      }
       if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - (gb.y + gb.h)) <= hr) {
         return { mode: 'group-resize', cursor: 'nwse-resize' };
       }
@@ -280,11 +277,6 @@ export function hitTestSelectedUI(
   if (!selectedId) return null;
   const obj = objects.find((o) => o.id === selectedId);
   if (!obj) return null;
-
-  const dc = getDeleteBtnCenter(obj);
-  if (Math.hypot(pos.x - dc.x, pos.y - dc.y) <= hr) {
-    return { mode: 'delete', obj, cursor: 'pointer' };
-  }
 
   if (obj.type === 'arrow') {
     if (Math.hypot(pos.x - obj.x1, pos.y - obj.y1) <= hr) {

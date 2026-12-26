@@ -1306,3 +1306,83 @@ select.ui-select {
 .webcam-shutter-btn:active .webcam-shutter-inner {
   transform: scale(0.9);
 }
+
+/* Bottom Drag-to-Trash Drop Zone (IG / LINE style) */
+.trash-zone {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translate(-50%, 24px) scale(0.75);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  color: #f8fafc;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease, border-color 0.15s ease;
+  z-index: 65;
+}
+
+.trash-zone.visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.trash-zone.armed {
+  background: #ef4444;
+  border-color: #ffffff;
+  color: #ffffff;
+  transform: translate(-50%, -6px) scale(1.18);
+  box-shadow: 0 14px 36px rgba(239, 68, 68, 0.55);
+}
+
+.trash-lid {
+  transform-origin: 6px 7px;
+  transition: transform 0.16s ease;
+}
+
+.trash-zone.armed .trash-lid {
+  transform: rotate(-30deg) translateY(-2px);
+}
+
+body.trash-dragging .mob-bottom-center {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.trash-confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99;
+}
+
+.trash-confetti-piece {
+  position: fixed;
+  width: 8px;
+  height: 6px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  animation: trashConfettiBurst 0.48s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes trashConfettiBurst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 26px)) scale(0.25) rotate(var(--rot));
+  }
+}

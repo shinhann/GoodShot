@@ -48,7 +48,7 @@ describe('HitTest & rotated image bounds', () => {
     const handles = getImageHandles(imgObj);
     expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], handles.rotate)?.mode).toBe('rotate-image');
     expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], handles.resize)?.mode).toBe('resize-image');
-    expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], handles.del)?.mode).toBe('delete');
+    expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], handles.del)).toBeNull();
   });
 
   it('detects arrow segment hits and polygon containment', () => {

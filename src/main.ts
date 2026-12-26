@@ -53,6 +53,7 @@ import { captureScreenToImage, isScreenCaptureSupported } from './core/ScreenCap
 import { isWebcamSupported, openWebcamCaptureModal } from './core/WebcamCapture';
 import { createStartScreen } from './ui/StartScreen';
 import { createMobileHud } from './ui/MobileHud';
+import { createTrashZone } from './ui/TrashZone';
 
 let currentLocale: Locale = getSavedLocale();
 let t = createTranslator(currentLocale);
@@ -515,6 +516,7 @@ app.innerHTML = `
 
   <div id="startScreenHost"></div>
   <div id="mobileHudHost"></div>
+  <div id="trashZoneHost"></div>
   <div id="toast" class="toast hidden"></div>
 `;
 
@@ -1212,6 +1214,7 @@ canvas.addEventListener('pointerdown', (e) => {
         isDragging = true;
         dragMode = ui.mode;
         dragStart = pos;
+        if (ui.mode === 'group-move') trashZone.show();
         const gb = getGroupBounds(objects, selectedIds);
         dragOrig = {
           groupBounds: gb,
@@ -1257,6 +1260,7 @@ canvas.addEventListener('pointerdown', (e) => {
       dragStart = pos;
       dragOrig = hit.obj.type === 'pen' ? { ...hit.obj, points: hit.obj.points.map((p) => ({ ...p })) } : { ...hit.obj };
       saveHistory();
+      trashZone.show();
     } else {
       lastTapId = null;
       selectedId = null;
@@ -1306,6 +1310,7 @@ canvas.addEventListener('pointerdown', (e) => {
       dragStart = pos;
       dragOrig = hit.obj.type === 'pen' ? { ...hit.obj, points: hit.obj.points.map((p) => ({ ...p })) } : { ...hit.obj };
       saveHistory();
+      trashZone.show();
       updateSubbar();
       render();
       return;
@@ -1795,6 +1800,25 @@ window.addEventListener('pointerup', () => {
     return;
   }
   if (isDragging) {
+    const shouldTrash =
+      (dragMode === 'move' || dragMode === 'group-move') && trashZone.isArmed();
+    if (shouldTrash) {
+      const idsToDelete =
+        dragMode === 'group-move' && selectedIds.length
+          ? selectedIds
+          : selectedId
+            ? [selectedId]
+            : [];
+      if (idsToDelete.length) {
+        objects = objects.filter((o) => !idsToDelete.includes(o.id));
+        selectedId = null;
+        selectedIds = [];
+        trashZone.playConfettiBurst();
+        updateSubbar();
+        render();
+      }
+    }
+    trashZone.hide();
     isDragging = false;
     dragMode = null;
     dragOrig = null;
@@ -3492,6 +3516,14 @@ function initDemo(): void {
 const btnEmbedSave = document.getElementById('btnEmbedSave') as HTMLButtonElement;
 const startScreenHost = document.getElementById('startScreenHost') as HTMLDivElement;
 const mobileHudHost = document.getElementById('mobileHudHost') as HTMLDivElement;
+const trashZoneHost = document.getElementById('trashZoneHost') as HTMLDivElement;
+const trashZone = createTrashZone(trashZoneHost);
+
+window.addEventListener('pointermove', (e) => {
+  if (isDragging && (dragMode === 'move' || dragMode === 'group-move')) {
+    trashZone.updatePointer(e.clientX, e.clientY);
+  }
+});
 
 async function applyLoadedImage(img: HTMLImageElement, toastMsg: string): Promise<void> {
   const { img: finalImg } = await downscaleImageIfNeeded(img, 2400);

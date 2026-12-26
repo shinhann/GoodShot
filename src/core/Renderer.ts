@@ -15,7 +15,7 @@ import type {
 } from '../types/editor';
 import { getContrastStroke, getContrastText } from './colors';
 import { getBgCropHandles } from './CropManager';
-import { getArrowCurveMidpoint, getDeleteBtnCenter, getGroupBounds, getImageHandles, getObjectBounds } from './HitTest';
+import { getArrowCurveMidpoint, getGroupBounds, getImageHandles, getObjectBounds } from './HitTest';
 
 export function formatCircledNumber(n: number): string {
   if (n >= 1 && n <= 20) return String.fromCharCode(0x245f + n);
@@ -542,32 +542,6 @@ export function drawGroupSelection(c: CanvasRenderingContext2D, b: Bounds, uiSca
   c.restore();
 
   drawHandle(c, b.x + b.w, b.y + b.h, '#3b82f6', uiScale);
-
-  const dx = b.x + b.w;
-  const dy = b.y;
-  const r = 11 * uiScale;
-  const xOff = 4 * uiScale;
-  c.save();
-  c.fillStyle = '#ef4444';
-  c.strokeStyle = '#ffffff';
-  c.lineWidth = 2 * uiScale;
-  c.shadowColor = 'rgba(0,0,0,0.35)';
-  c.shadowBlur = 6 * uiScale;
-  c.beginPath();
-  c.arc(dx, dy, r, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-  c.shadowColor = 'transparent';
-  c.strokeStyle = '#ffffff';
-  c.lineWidth = 2.2 * uiScale;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(dx - xOff, dy - xOff);
-  c.lineTo(dx + xOff, dy + xOff);
-  c.moveTo(dx + xOff, dy - xOff);
-  c.lineTo(dx - xOff, dy + xOff);
-  c.stroke();
-  c.restore();
 }
 
 export function drawRotateHandle(c: CanvasRenderingContext2D, x: number, y: number, uiScale = 1): void {
@@ -673,31 +647,6 @@ export function drawSelection(
   ) {
     drawHandle(c, b.x + b.w, b.y + b.h, '#3b82f6', uiScale);
   }
-
-  const dc = getDeleteBtnCenter(obj);
-  const dr = 11 * uiScale;
-  const xOff = 4 * uiScale;
-  c.save();
-  c.fillStyle = '#ef4444';
-  c.strokeStyle = '#ffffff';
-  c.lineWidth = 2 * uiScale;
-  c.shadowColor = 'rgba(0,0,0,0.35)';
-  c.shadowBlur = 6 * uiScale;
-  c.beginPath();
-  c.arc(dc.x, dc.y, dr, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-  c.shadowColor = 'transparent';
-  c.strokeStyle = '#ffffff';
-  c.lineWidth = 2.2 * uiScale;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(dc.x - xOff, dc.y - xOff);
-  c.lineTo(dc.x + xOff, dc.y + xOff);
-  c.moveTo(dc.x + xOff, dc.y - xOff);
-  c.lineTo(dc.x - xOff, dc.y + xOff);
-  c.stroke();
-  c.restore();
 }
 
 export interface RenderState {

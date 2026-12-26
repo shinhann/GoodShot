@@ -48,7 +48,7 @@ describe('ViewportMath', () => {
 });
 
 describe('HitTest with hitScale', () => {
-  it('expands delete handle and object hit tolerance proportionally with hitScale', () => {
+  it('expands handle and object hit tolerance proportionally with hitScale', () => {
     const step: StepObject = {
       id: 's1',
       type: 'step',
@@ -59,12 +59,12 @@ describe('HitTest with hitScale', () => {
       style: 'circle',
       size: 32
     };
-    // Delete button center is at (100 + 20, 100 - 20) = (120, 80)
-    // Point at (142, 80) is 22px away: misses at hitScale=1 (radius 14), hits at hitScale=2 (radius 28)
-    const missAt1 = hitTestSelectedUI([step], 's1', ['s1'], { x: 142, y: 80 }, 1);
-    const hitAt2 = hitTestSelectedUI([step], 's1', ['s1'], { x: 142, y: 80 }, 2);
+    // Resize handle is at bottom-right (120, 120)
+    // Point at (142, 120) is 22px away: misses at hitScale=1 (radius 14), hits at hitScale=2 (radius 28)
+    const missAt1 = hitTestSelectedUI([step], 's1', ['s1'], { x: 142, y: 120 }, 1);
+    const hitAt2 = hitTestSelectedUI([step], 's1', ['s1'], { x: 142, y: 120 }, 2);
     expect(missAt1).toBeNull();
-    expect(hitAt2?.mode).toBe('delete');
+    expect(hitAt2?.mode).toBe('resize-step');
 
     // Object body bounds: [80..120], point at x=132 is 12px outside (misses at hitScale=1 pad 6, hits at hitScale=2 pad 12)
     expect(hitTest([step], { x: 132, y: 100 }, 1)).toBeNull();
