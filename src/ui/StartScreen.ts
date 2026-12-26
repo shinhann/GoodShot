@@ -1,10 +1,12 @@
 import { renderIcon } from './icons';
 import { isScreenCaptureSupported } from '../core/ScreenCapture';
+import { isWebcamSupported } from '../core/WebcamCapture';
 import type { PaperPattern } from '../types/editor';
 import type { TranslationKey } from '../i18n/locales';
 
 export interface StartScreenCallbacks {
   onUpload: () => void;
+  onWebcam: () => void;
   onScreenCapture: () => void;
   onQuickPaper: (pattern: PaperPattern) => void;
   onOpenPaperModal: () => void;
@@ -25,6 +27,11 @@ export function createStartScreen(
   t: (key: TranslationKey) => string
 ): StartScreenController {
   const canCapture = isScreenCaptureSupported();
+  const isMobile =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(pointer: coarse)').matches &&
+    window.innerWidth < 768;
+  const showDesktopWebcam = !isMobile && isWebcamSupported();
 
   host.innerHTML = `
     <div id="startScreenOverlay" class="start-screen-overlay hidden" role="dialog" aria-modal="true">
@@ -44,13 +51,23 @@ export function createStartScreen(
 
         <div class="start-primary-grid">
           <button type="button" id="ssBtnUpload" class="start-action-card primary-card">
-            ${renderIcon('photo_camera', 32)}
-            <span class="start-card-title" data-ss-i18n="startUpload">${t('startUpload')}</span>
-            <span class="start-card-desc" data-ss-i18n="startUploadDesc">${t('startUploadDesc')}</span>
+            ${renderIcon(isMobile ? 'photo_camera' : 'folder_open', 32)}
+            <span class="start-card-title" data-ss-i18n="${isMobile ? 'startUpload' : 'startUploadDesktop'}">${t(isMobile ? 'startUpload' : 'startUploadDesktop')}</span>
+            <span class="start-card-desc" data-ss-i18n="${isMobile ? 'startUploadDesc' : 'startUploadDesktopDesc'}">${t(isMobile ? 'startUploadDesc' : 'startUploadDesktopDesc')}</span>
           </button>
 
           ${
-            canCapture
+            showDesktopWebcam
+              ? `<button type="button" id="ssBtnWebcam" class="start-action-card">
+                  ${renderIcon('photo_camera', 32)}
+                  <span class="start-card-title" data-ss-i18n="webcamTitle">${t('webcamTitle')}</span>
+                  <span class="start-card-desc" data-ss-i18n="webcamDesc">${t('webcamDesc')}</span>
+                </button>`
+              : ''
+          }
+
+          ${
+            canCapture && !isMobile
               ? `<button type="button" id="ssBtnCapture" class="start-action-card">
                   ${renderIcon('monitor_screenshot', 32)}
                   <span class="start-card-title" data-ss-i18n="startCapture">${t('startCapture')}</span>
@@ -102,6 +119,9 @@ export function createStartScreen(
   });
   host.querySelector('#ssBtnUpload')?.addEventListener('click', () => {
     callbacks.onUpload();
+  });
+  host.querySelector('#ssBtnWebcam')?.addEventListener('click', () => {
+    callbacks.onWebcam();
   });
   host.querySelector('#ssBtnCapture')?.addEventListener('click', () => {
     callbacks.onScreenCapture();

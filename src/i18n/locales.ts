@@ -169,7 +169,15 @@ export const zhHant = {
   addBorderTitle: '四週延伸白邊（方便在圖片外圍寫字標註）',
   toastBorderAdded: '已在四週新增白邊空間',
   paperSizeMobile: '手機直向 (750 × 1200)',
-  moreColors: '更多顏色'
+  moreColors: '更多顏色',
+  webcamTitle: '相機拍照 (Webcam)',
+  webcamDesc: '直接開啟攝影機即時拍照並標註',
+  webcamSwitch: '切換鏡頭',
+  webcamCapture: '拍照',
+  webcamError: '無法開啟相機，請確認瀏覽器相機權限',
+  webcamZoomHint: '雙指捏合或拖動滑桿可縮放',
+  startUploadDesktop: '選擇圖片檔案',
+  startUploadDesktopDesc: '開啟電腦圖片或 .goodshot 專案'
 } as const;
 
 export type TranslationKey = keyof typeof zhHant;
@@ -330,7 +338,15 @@ export const en: Record<TranslationKey, string> = {
   addBorderTitle: 'Add white margin around image for outside annotations',
   toastBorderAdded: 'Added white border around canvas',
   paperSizeMobile: 'Mobile Portrait (750 × 1200)',
-  moreColors: 'More colors'
+  moreColors: 'More colors',
+  webcamTitle: 'Camera (Webcam)',
+  webcamDesc: 'Take a photo directly with your webcam',
+  webcamSwitch: 'Switch Camera',
+  webcamCapture: 'Take Photo',
+  webcamError: 'Unable to access camera. Please check browser permissions.',
+  webcamZoomHint: 'Pinch or drag slider to zoom',
+  startUploadDesktop: 'Choose Image File',
+  startUploadDesktopDesc: 'Open an image or .goodshot project'
 };
 
 export const ja: Record<TranslationKey, string> = {
@@ -489,7 +505,15 @@ export const ja: Record<TranslationKey, string> = {
   addBorderTitle: '周囲に白い余白を追加して外側に注釈を書けます',
   toastBorderAdded: '周囲に白い余白を追加しました',
   paperSizeMobile: 'スマホ縦向き (750 × 1200)',
-  moreColors: 'その他の色'
+  moreColors: 'その他の色',
+  webcamTitle: 'カメラ撮影 (Webcam)',
+  webcamDesc: 'Webカメラを起動してその場で撮影',
+  webcamSwitch: 'カメラ切替',
+  webcamCapture: '撮影',
+  webcamError: 'カメラを起動できません。ブラウザの権限を確認してください',
+  webcamZoomHint: 'ピンチ操作またはスライダーで拡大縮小',
+  startUploadDesktop: '画像ファイルを選択',
+  startUploadDesktopDesc: '画像や .goodshot プロジェクトを開く'
 };
 
 export const ko: Record<TranslationKey, string> = {
@@ -648,7 +672,15 @@ export const ko: Record<TranslationKey, string> = {
   addBorderTitle: '이미지 바깥에 주석을 달 수 있도록 흰 여백 추가',
   toastBorderAdded: '캔버스 사방에 흰 여백이 추가되었습니다',
   paperSizeMobile: '모바일 세로 (750 × 1200)',
-  moreColors: '더 많은 색상'
+  moreColors: '더 많은 색상',
+  webcamTitle: '카메라 촬영 (Webcam)',
+  webcamDesc: '웹캠을 열어 바로 사진 촬영하기',
+  webcamSwitch: '카메라 전환',
+  webcamCapture: '촬영',
+  webcamError: '카메라를 열 수 없습니다. 브라우저 권한을 확인하세요.',
+  webcamZoomHint: '두 손가락으로 확대/축소 또는 슬라이더 사용',
+  startUploadDesktop: '이미지 파일 선택',
+  startUploadDesktopDesc: '이미지 또는 .goodshot 프로젝트 열기'
 };
 
 export const TRANSLATIONS: Record<Locale, Record<TranslationKey, string>> = {

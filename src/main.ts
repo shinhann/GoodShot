@@ -50,6 +50,7 @@ import { ensureLocaleFontsLoaded, getLocaleFonts, loadCanvasFont } from './i18n/
 import { LOCALE_LABELS, type Locale, type TranslationKey } from './i18n/locales';
 import { renderIcon } from './ui/icons';
 import { captureScreenToImage, isScreenCaptureSupported } from './core/ScreenCapture';
+import { isWebcamSupported, openWebcamCaptureModal } from './core/WebcamCapture';
 import { createStartScreen } from './ui/StartScreen';
 import { createMobileHud } from './ui/MobileHud';
 
@@ -65,6 +66,7 @@ app.innerHTML = `
       <button id="btnUpload" class="icon-btn" title="上傳圖片或 .goodshot 專案檔">${renderIcon('upload')}</button>
       <input type="file" id="fileInput" accept="image/*,.goodshot" class="hidden" />
       <button id="btnNewPaper" class="icon-btn" title="新增空白畫紙 / 計算紙（純白／方格／點點）">${renderIcon('note_add')}</button>
+      <button id="btnWebcam" class="icon-btn" data-i18n-title="webcamTitle" title="相機拍照 (Webcam)">${renderIcon('photo_camera')}</button>
       <button id="btnScreenCapture" class="icon-btn" data-i18n-title="screenCaptureTitle" title="擷取螢幕畫面 / 視窗">${renderIcon('monitor_screenshot')}</button>
       <button id="btnBgCrop" class="icon-btn" title="調整底圖（裁切 / 旋轉）">${renderIcon('crop')}</button>
     </div>
@@ -526,6 +528,7 @@ const toast = document.getElementById('toast') as HTMLDivElement;
 const btnUpload = document.getElementById('btnUpload') as HTMLButtonElement;
 const fileInput = document.getElementById('fileInput') as HTMLInputElement;
 const btnNewPaper = document.getElementById('btnNewPaper') as HTMLButtonElement;
+const btnWebcam = document.getElementById('btnWebcam') as HTMLButtonElement;
 const btnScreenCapture = document.getElementById('btnScreenCapture') as HTMLButtonElement;
 const btnBgCrop = document.getElementById('btnBgCrop') as HTMLButtonElement;
 const btnRotateLeft = document.getElementById('btnRotateLeft') as HTMLButtonElement;
@@ -3133,6 +3136,7 @@ function applyTranslations(): void {
   const titleMap: Array<[string, TranslationKey]> = [
     ['btnUpload', 'uploadTitle'],
     ['btnNewPaper', 'newPaperTitle'],
+    ['btnWebcam', 'webcamTitle'],
     ['btnBgCrop', 'bgCropTitle'],
     ['btnUndo', 'undo'],
     ['btnRedo', 'redo'],
@@ -3427,6 +3431,23 @@ async function handleScreenCapture(): Promise<void> {
   }
 }
 
+async function handleWebcamCapture(): Promise<void> {
+  try {
+    const img = await openWebcamCaptureModal(t);
+    if (img) {
+      await applyLoadedImage(img, t('toastImgLoaded'));
+    }
+  } catch {
+    showToast(t('webcamError'));
+  }
+}
+
+if (!isWebcamSupported()) {
+  btnWebcam.classList.add('hidden');
+} else {
+  btnWebcam.addEventListener('click', handleWebcamCapture);
+}
+
 if (!isScreenCaptureSupported()) {
   btnScreenCapture.classList.add('hidden');
 } else {
@@ -3498,6 +3519,7 @@ const startScreen = createStartScreen(
   startScreenHost,
   {
     onUpload: () => fileInput.click(),
+    onWebcam: handleWebcamCapture,
     onScreenCapture: handleScreenCapture,
     onQuickPaper: async (pattern) => {
       const isMobilePortrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
