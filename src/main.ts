@@ -3560,6 +3560,17 @@ const mobileHud = createMobileHud(
       selectColor(color);
     },
     onSelectTool: (tool) => setTool(tool),
+    onSelectEmoji: (em) => {
+      currentEmoji = em;
+      emojiButtons.forEach((x) => x.classList.toggle('active', x.dataset.emoji === em));
+      const sel = objects.find((o) => o.id === selectedId && o.type === 'emoji');
+      if (sel && sel.type === 'emoji') {
+        saveHistory();
+        sel.emoji = currentEmoji;
+        render();
+      }
+      syncMobileStrip();
+    },
     onInsertImage: () => btnInsertImage.click(),
     onCropBg: () => btnBgCrop.click(),
     onShare: handleMobileShare,
@@ -3602,6 +3613,8 @@ function syncMobileStrip(): void {
     arrowStyle: currentArrowStyle,
     textStyle: currentTextStyle,
     stepStyle: currentStepStyle,
+    stepNum: Number(stepNextNumInput.value) || 1,
+    emoji: currentEmoji,
     presetIdx: Number(activePresetBtn?.dataset.presetIdx ?? 1),
     hasSelection: Boolean(selectedId),
     isBgCropping

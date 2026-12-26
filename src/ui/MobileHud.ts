@@ -10,6 +10,7 @@ export interface MobileHudCallbacks {
   onCloseSubbar: () => void;
   onSelectColor: (color: string) => void;
   onSelectTool: (tool: ToolType) => void;
+  onSelectEmoji: (emoji: string) => void;
   onInsertImage: () => void;
   onCropBg: () => void;
   onShare: () => void;
@@ -25,6 +26,8 @@ export interface MobileStripState {
   arrowStyle: string;
   textStyle: string;
   stepStyle: string;
+  stepNum: number;
+  emoji: string;
   presetIdx: number;
   hasSelection: boolean;
   isBgCropping: boolean;
@@ -50,6 +53,32 @@ const MOBILE_COLORS = [
   '#a855f7',
   '#ffffff',
   '#111827'
+];
+
+const QUICK_EMOJIS = [
+  '✅',
+  '✔',
+  '⭕',
+  '❎',
+  '❌',
+  '😀',
+  '😄',
+  '😂',
+  '😍',
+  '🤔',
+  '👍',
+  '⚠️',
+  '⭐',
+  '🔥',
+  '🎉',
+  '❤️',
+  '💯',
+  '👏',
+  '🙏',
+  '💡',
+  '📌',
+  '🚀',
+  '👀'
 ];
 
 interface MobileToolItem {
@@ -119,6 +148,14 @@ export function createMobileHud(
       <!-- Right-Side Vertical Strip: Quick Styles + Size Dots + Advanced Tune -->
       <div id="mobRightStrip" class="mob-right-strip"></div>
 
+      <!-- Second-Layer Horizontal Emoji Tray -->
+      <div id="mobEmojiTray" class="mob-emoji-tray hidden">
+        ${QUICK_EMOJIS.map(
+          (em) =>
+            `<button type="button" class="mob-emoji-btn ${em === '✅' ? 'active' : ''}" data-mob-emoji="${em}">${em}</button>`
+        ).join('')}
+      </div>
+
       <!-- Bottom-Center: Primary Share / Save Capsule -->
       <div class="mob-bottom-center">
         <button type="button" id="mobBtnShare" class="mob-share-capsule">
@@ -156,6 +193,7 @@ export function createMobileHud(
   const colorDrawer = host.querySelector('#mobColorDrawer') as HTMLDivElement;
   const colorPicker = host.querySelector('#mobColorPicker') as HTMLInputElement;
   const rightStrip = host.querySelector('#mobRightStrip') as HTMLDivElement;
+  const emojiTray = host.querySelector('#mobEmojiTray') as HTMLDivElement;
   const btnShare = host.querySelector('#mobBtnShare') as HTMLButtonElement;
   const shareIcon = host.querySelector('#mobShareIcon') as HTMLSpanElement;
   const shareLabel = host.querySelector('#mobShareLabel') as HTMLSpanElement;
@@ -228,6 +266,14 @@ export function createMobileHud(
     });
   });
 
+  host.querySelectorAll<HTMLButtonElement>('[data-mob-emoji]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const em = btn.dataset.mobEmoji || '✅';
+      callbacks.onSelectEmoji(em);
+    });
+  });
+
   btnShare.addEventListener('click', (e) => {
     e.stopPropagation();
     closePopovers();
@@ -237,7 +283,42 @@ export function createMobileHud(
 
   document.addEventListener('click', () => closePopovers());
 
+  function updateFabAppearance(state: MobileStripState): void {
+    if (state.tool === 'emoji') {
+      toolFabIcon.innerHTML = `<span class="mob-fab-emoji">${state.emoji || '✅'}</span>`;
+      return;
+    }
+    if (state.tool === 'step') {
+      const n = state.stepNum || 1;
+      const txt =
+        state.stepStyle === 'circled' && n >= 1 && n <= 20
+          ? String.fromCharCode(0x245f + n)
+          : String(n);
+      toolFabIcon.innerHTML = `<span class="mob-fab-step">${txt}</span>`;
+      return;
+    }
+    let icon: IconName = TOOL_TO_ICON[state.tool] || 'near_me';
+    if (state.tool === 'pen') {
+      icon = state.penMode === 'highlighter' ? 'border_color' : 'draw';
+    } else if (state.tool === 'shape') {
+      if (state.shapeKind === 'roundRect') icon = 'rounded_corner';
+      else if (state.shapeKind === 'ellipse') icon = 'circle';
+      else if (state.shapeKind === 'line') icon = 'horizontal_rule';
+      else icon = 'rectangle';
+    } else if (state.tool === 'mask') {
+      icon = state.maskType === 'blur' ? 'blur_on' : 'grid_on';
+    }
+    toolFabIcon.innerHTML = renderIcon(icon, 24);
+  }
+
   function updateStrip(state: MobileStripState): void {
+    updateFabAppearance(state);
+
+    emojiTray.classList.toggle('hidden', state.tool !== 'emoji' || state.isBgCropping);
+    emojiTray.querySelectorAll<HTMLButtonElement>('[data-mob-emoji]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mobEmoji === state.emoji);
+    });
+
     const parts: string[] = [];
     const btn = (action: string, val: string, icon: IconName, active: boolean, title: string) =>
       `<button type="button" class="mob-strip-btn ${active ? 'active' : ''}" data-strip-action="${action}" data-strip-val="${val}" title="${title}">${renderIcon(icon, 18)}</button>`;
@@ -267,7 +348,7 @@ export function createMobileHud(
       parts.push(btn('arrowStyle', 'rounded', 'arrow_upward', state.arrowStyle === 'rounded', t('arrowRounded')));
     } else if (state.tool === 'text') {
       parts.push(btn('textStyle', 'capsule', 'title', state.textStyle === 'capsule', t('textCapsule')));
-      parts.push(btn('textStyle', 'outline', 'format_bold' in {} ? 'title' : 'border_color', state.textStyle === 'outline', t('textOutline')));
+      parts.push(btn('textStyle', 'outline', 'border_color', state.textStyle === 'outline', t('textOutline')));
     } else if (state.tool === 'step') {
       parts.push(btn('stepStyle', 'circle', 'looks_one', state.stepStyle === 'circle', t('stepCircle')));
       parts.push(btn('stepStyle', 'circled', 'circle', state.stepStyle === 'circled', t('stepCircled')));
@@ -289,7 +370,7 @@ export function createMobileHud(
     }
 
     const hasAdvanced =
-      ['shape', 'text', 'step', 'emoji', 'mask', 'arrow'].includes(state.tool) || state.hasSelection;
+      ['shape', 'text', 'step', 'mask', 'arrow'].includes(state.tool) || state.hasSelection;
     if (hasAdvanced) {
       if (parts.length > 0) parts.push('<div class="mob-strip-divider"></div>');
       parts.push(
@@ -323,7 +404,6 @@ export function createMobileHud(
 
   return {
     setActiveTool: (tool: ToolType) => {
-      toolFabIcon.innerHTML = renderIcon(TOOL_TO_ICON[tool] || 'near_me', 24);
       host.querySelectorAll<HTMLButtonElement>('[data-mob-id]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.mobId === tool);
       });
@@ -346,6 +426,7 @@ export function createMobileHud(
     },
     setDrawingActive: (drawing: boolean) => {
       rightStrip.classList.toggle('drawing-hidden', drawing);
+      emojiTray.classList.toggle('drawing-hidden', drawing);
     },
     updateStrip,
     closePopovers,
