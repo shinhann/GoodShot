@@ -8,7 +8,6 @@ import type {
   ImageObject,
   MaskShape,
   MaskType,
-  PaperPattern,
   PenMode,
   Point,
   ShapeKind,
@@ -28,7 +27,14 @@ import {
   sendBackward,
   sendToBack
 } from './core/LayerManager';
-import { createPaperImage, renderPaperToCanvas } from './core/PaperGenerator';
+import { createPaperImage } from './core/PaperGenerator';
+import {
+  computeFreeCropRect,
+  computeWhiteBorderPad,
+  rotateObjects90,
+  shiftObjects
+} from './core/BackgroundOps';
+import { createChangeNotifier } from './core/EditorStore';
 import {
   deserializeProject,
   loadAutoDraft,
@@ -56,6 +62,7 @@ import { createTrashZone } from './ui/TrashZone';
 import { createObjectContextMenu } from './ui/ObjectContextMenu';
 import { renderEditorTemplate } from './ui/EditorTemplate';
 import { initHelpModal } from './ui/HelpModal';
+import { initPaperModal } from './ui/PaperModal';
 
 let currentLocale: Locale = getSavedLocale();
 let t = createTranslator(currentLocale);
@@ -194,14 +201,6 @@ const btnBgCropApply = document.getElementById('btnBgCropApply') as HTMLButtonEl
 const btnBgCropCancel = document.getElementById('btnBgCropCancel') as HTMLButtonElement;
 const btnBgCropReset = document.getElementById('btnBgCropReset') as HTMLButtonElement;
 
-const paperModal = document.getElementById('paperModal') as HTMLDivElement;
-const paperPatternButtons = document.querySelectorAll<HTMLButtonElement>('#paperPatternGroup button');
-const paperSizeSelect = document.getElementById('paperSizeSelect') as HTMLSelectElement;
-const paperBgSelect = document.getElementById('paperBgSelect') as HTMLSelectElement;
-const paperSpacingSelect = document.getElementById('paperSpacingSelect') as HTMLSelectElement;
-const btnPaperCancel = document.getElementById('btnPaperCancel') as HTMLButtonElement;
-const btnPaperConfirm = document.getElementById('btnPaperConfirm') as HTMLButtonElement;
-
 const draftBanner = document.getElementById('draftBanner') as HTMLDivElement;
 const btnRestoreDraft = document.getElementById('btnRestoreDraft') as HTMLButtonElement;
 const btnDismissDraft = document.getElementById('btnDismissDraft') as HTMLButtonElement;
@@ -223,7 +222,6 @@ let currentEmoji = '✅';
 let currentMaskType: MaskType = 'mosaic';
 let currentMaskShape: MaskShape = 'rect';
 let currentPenMode: PenMode = 'pen';
-let selectedPaperPattern: PaperPattern = 'grid';
 
 let bgImage: HTMLImageElement | null = null;
 let origBgImage: HTMLImageElement | null = null;
@@ -2003,109 +2001,43 @@ btnImgRotateRight.addEventListener('click', () => {
 });
 
 // Paper Modal & Live Preview
-const paperPreviewCanvas = document.getElementById('paperPreviewCanvas') as HTMLCanvasElement;
-const paperPreviewDims = document.getElementById('paperPreviewDims') as HTMLSpanElement;
+const notifyChange = createChangeNotifier({
+  render,
+  updateSubbar,
+  syncMobileStrip,
+  scheduleAutoDraft,
+  applyZoom
+});
 
-function updatePaperPreview(): void {
-  const [wStr, hStr] = paperSizeSelect.value.split('x');
-  const width = Number(wStr) || 920;
-  const height = Number(hStr) || 520;
-  const bgColor = paperBgSelect.value;
-  const spacing = Number(paperSpacingSelect.value) || 28;
-
-  document.querySelectorAll<SVGRectElement>('.paper-thumb-bg').forEach((r) => {
-    r.setAttribute('fill', bgColor);
-  });
-
-  const fullOff = renderPaperToCanvas({
-    pattern: selectedPaperPattern,
-    bgColor,
-    spacing,
-    width,
-    height
-  });
-
-  paperBgSelect.disabled = selectedPaperPattern === 'transparent';
-  paperSpacingSelect.disabled = selectedPaperPattern === 'transparent' || selectedPaperPattern === 'blank';
-  paperPreviewCanvas.classList.toggle('transparent-preview', selectedPaperPattern === 'transparent');
-
-  const maxW = 300;
-  const maxH = 155;
-  const scale = Math.min(maxW / width, maxH / height);
-  paperPreviewCanvas.width = Math.round(width * scale);
-  paperPreviewCanvas.height = Math.round(height * scale);
-  const pctx = paperPreviewCanvas.getContext('2d');
-  if (pctx) {
-    pctx.clearRect(0, 0, paperPreviewCanvas.width, paperPreviewCanvas.height);
-    if (selectedPaperPattern !== 'transparent') {
-      pctx.drawImage(fullOff, 0, 0, paperPreviewCanvas.width, paperPreviewCanvas.height);
+const paperModalController = initPaperModal({
+  onCreatePaper: ({ img, width, height, pattern }) => {
+    bgImage = img;
+    origBgImage = img;
+    paperMode = true;
+    isBgCropping = false;
+    btnBgCrop.classList.remove('active');
+    canvas.width = width;
+    canvas.height = height;
+    applyCanvasPresets(width, height);
+    objects = [];
+    historyManager.clear();
+    selectedId = null;
+    selectedIds = [];
+    updateHistoryButtons();
+    zoomScale = null;
+    notifyChange({ zoom: true, subbar: true, render: true, draft: true });
+    if (pattern === 'transparent') {
+      selectColor('#111827');
+      setTool('pen');
     }
+    showToast('已建立空白計算紙（Ctrl+V 可貼上題目截圖）');
   }
-  paperPreviewDims.textContent = `${width} × ${height} px`;
-}
-
-btnNewPaper.addEventListener('click', () => {
-  if (window.innerWidth < 768 && window.innerHeight > window.innerWidth) {
-    paperSizeSelect.value = '750x1200';
-  }
-  paperModal.classList.remove('hidden');
-  updatePaperPreview();
 });
-btnPaperCancel.addEventListener('click', () => {
-  paperModal.classList.add('hidden');
-});
-paperPatternButtons.forEach((b) =>
-  b.addEventListener('click', () => {
-    selectedPaperPattern = b.dataset.pattern as PaperPattern;
-    paperPatternButtons.forEach((x) => x.classList.toggle('active', x === b));
-    updatePaperPreview();
-  })
-);
-paperSizeSelect.addEventListener('change', updatePaperPreview);
-paperBgSelect.addEventListener('change', updatePaperPreview);
-paperSpacingSelect.addEventListener('change', updatePaperPreview);
-btnPaperConfirm.addEventListener('click', async () => {
-  const [wStr, hStr] = paperSizeSelect.value.split('x');
-  const width = Number(wStr) || 920;
-  const height = Number(hStr) || 520;
-  const bgColor = paperBgSelect.value;
-  const spacing = Number(paperSpacingSelect.value) || 28;
-  const img = await createPaperImage({
-    pattern: selectedPaperPattern,
-    bgColor,
-    spacing,
-    width,
-    height
-  });
-  bgImage = img;
-  origBgImage = img;
-  paperMode = true;
-  isBgCropping = false;
-  btnBgCrop.classList.remove('active');
-  canvas.width = width;
-  canvas.height = height;
-  applyCanvasPresets(width, height);
-  objects = [];
-  historyManager.clear();
-  selectedId = null;
-  selectedIds = [];
-  updateHistoryButtons();
-  zoomScale = null;
-  applyZoom();
-  updateSubbar();
-  render();
-  scheduleAutoDraft();
-  paperModal.classList.add('hidden');
-  if (selectedPaperPattern === 'transparent') {
-    selectColor('#111827');
-    setTool('pen');
-  }
-  showToast('已建立空白計算紙（Ctrl+V 可貼上題目截圖）');
-});
+btnNewPaper.addEventListener('click', paperModalController.open);
 
 function addWhiteBorder(): void {
   if (!bgImage) return;
-  const pad = Math.max(60, Math.min(120, Math.round(Math.min(canvas.width, canvas.height) * 0.1)));
+  const pad = computeWhiteBorderPad(canvas.width, canvas.height);
   const nw = canvas.width + pad * 2;
   const nh = canvas.height + pad * 2;
   const off = document.createElement('canvas');
@@ -2122,24 +2054,11 @@ function addWhiteBorder(): void {
     bgImage = newImg;
     canvas.width = nw;
     canvas.height = nh;
-    objects.forEach((o) => {
-      if (o.type === 'arrow') {
-        o.x1 += pad; o.y1 += pad; o.x2 += pad; o.y2 += pad;
-        if (o.cx !== undefined && o.cy !== undefined) {
-          o.cx += pad; o.cy += pad;
-        }
-      } else if (o.type === 'pen') {
-        o.points.forEach((p) => { p.x += pad; p.y += pad; });
-      } else {
-        o.x += pad; o.y += pad;
-      }
-    });
+    shiftObjects(objects, pad, pad);
     if (isBgCropping) {
       bgCropBox = fitBgCropBoxToRatio(bgCropRatio, nw, nh);
     }
-    applyZoom();
-    updateSubbar();
-    render();
+    notifyChange({ zoom: true, subbar: true, render: true });
     showToast(t('toastBorderAdded'));
   };
   newImg.src = off.toDataURL('image/png');
@@ -2226,21 +2145,13 @@ btnBgCropApply.addEventListener('click', () => {
     cy = Math.round(bgCropBox.y);
     cw = Math.round(bgCropBox.w);
     ch = Math.round(bgCropBox.h);
-  } else if (bgCropMode === 'free' && bgCropFreePoints.length > 2) {
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    bgCropFreePoints.forEach((p) => {
-      minX = Math.min(minX, p.x);
-      minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x);
-      maxY = Math.max(maxY, p.y);
-    });
-    cx = Math.max(0, Math.floor(minX));
-    cy = Math.max(0, Math.floor(minY));
-    cw = Math.min(canvas.width - cx, Math.ceil(maxX - cx));
-    ch = Math.min(canvas.height - cy, Math.ceil(maxY - cy));
+  } else if (bgCropMode === 'free') {
+    const freeRect = computeFreeCropRect(bgCropFreePoints, canvas.width, canvas.height);
+    if (!freeRect) {
+      showToast('請先圈選裁切範圍');
+      return;
+    }
+    ({ cx, cy, cw, ch } = freeRect);
   } else {
     showToast('請先圈選裁切範圍');
     return;
@@ -2273,25 +2184,11 @@ btnBgCropApply.addEventListener('click', () => {
     bgImage = newImg;
     canvas.width = cw;
     canvas.height = ch;
-    objects.forEach((o) => {
-      if (o.type === 'arrow') {
-        o.x1 -= cx;
-        o.y1 -= cy;
-        o.x2 -= cx;
-        o.y2 -= cy;
-      } else if (o.type === 'pen') {
-        o.points = o.points.map((p) => ({ ...p, x: p.x - cx, y: p.y - cy }));
-      } else {
-        o.x -= cx;
-        o.y -= cy;
-      }
-    });
+    shiftObjects(objects, -cx, -cy);
     isBgCropping = false;
     bgCropFreePoints = [];
     btnBgCrop.classList.remove('active');
-    applyZoom();
-    updateSubbar();
-    render();
+    notifyChange({ zoom: true, subbar: true, render: true });
     showToast('底圖裁切完成');
   };
   newImg.src = off.toDataURL('image/png');
@@ -2321,95 +2218,14 @@ function rotateBgImage(dir: -1 | 1): void {
     canvas.width = newW;
     canvas.height = newH;
 
-    objects.forEach((o) => {
-      if (o.type === 'arrow') {
-        if (dir === 1) {
-          const nx1 = oldH - o.y1;
-          const ny1 = o.x1;
-          const nx2 = oldH - o.y2;
-          const ny2 = o.x2;
-          o.x1 = nx1;
-          o.y1 = ny1;
-          o.x2 = nx2;
-          o.y2 = ny2;
-          if (o.cx !== undefined && o.cy !== undefined) {
-            const ncx = oldH - o.cy;
-            const ncy = o.cx;
-            o.cx = ncx;
-            o.cy = ncy;
-          }
-        } else {
-          const nx1 = o.y1;
-          const ny1 = oldW - o.x1;
-          const nx2 = o.y2;
-          const ny2 = oldW - o.x2;
-          o.x1 = nx1;
-          o.y1 = ny1;
-          o.x2 = nx2;
-          o.y2 = ny2;
-          if (o.cx !== undefined && o.cy !== undefined) {
-            const ncx = o.cy;
-            const ncy = oldW - o.cx;
-            o.cx = ncx;
-            o.cy = ncy;
-          }
-        }
-      } else if (o.type === 'pen') {
-        o.points = o.points.map((p) =>
-          dir === 1 ? { ...p, x: oldH - p.y, y: p.x } : { ...p, x: p.y, y: oldW - p.x }
-        );
-      } else if (o.type === 'mosaic' || o.type === 'blur' || o.type === 'image' || o.type === 'shape') {
-        if (o.type === 'shape' && o.shape === 'line') {
-          const x1 = o.x;
-          const y1 = o.y;
-          const x2 = o.x + o.w;
-          const y2 = o.y + o.h;
-          const nx1 = dir === 1 ? oldH - y1 : y1;
-          const ny1 = dir === 1 ? x1 : oldW - x1;
-          const nx2 = dir === 1 ? oldH - y2 : y2;
-          const ny2 = dir === 1 ? x2 : oldW - x2;
-          o.x = nx1;
-          o.y = ny1;
-          o.w = nx2 - nx1;
-          o.h = ny2 - ny1;
-        } else {
-          const x = o.w < 0 ? o.x + o.w : o.x;
-          const y = o.h < 0 ? o.y + o.h : o.y;
-          const w = Math.abs(o.w);
-          const h = Math.abs(o.h);
-          if (dir === 1) {
-            o.x = oldH - (y + h);
-            o.y = x;
-          } else {
-            o.x = y;
-            o.y = oldW - (x + w);
-          }
-          o.w = h;
-          o.h = w;
-        }
-      } else {
-        if (dir === 1) {
-          const nx = oldH - o.y;
-          const ny = o.x;
-          o.x = nx;
-          o.y = ny;
-        } else {
-          const nx = o.y;
-          const ny = oldW - o.x;
-          o.x = nx;
-          o.y = ny;
-        }
-      }
-    });
+    rotateObjects90(objects, oldW, oldH, dir);
 
     if (isBgCropping) {
       bgCropFreePoints = [];
       bgCropBox = fitBgCropBoxToRatio(bgCropRatio, canvas.width, canvas.height);
     }
 
-    applyZoom();
-    updateSubbar();
-    render();
+    notifyChange({ zoom: true, subbar: true, render: true });
     showToast(dir === 1 ? '已向右旋轉 90°' : '已向左旋轉 90°');
   };
   newImg.src = off.toDataURL('image/png');
