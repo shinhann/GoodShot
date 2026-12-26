@@ -15,7 +15,7 @@ import type {
 } from '../types/editor';
 import { getContrastStroke, getContrastText } from './colors';
 import { getBgCropHandles } from './CropManager';
-import { getArrowCurveMidpoint, getGroupBounds, getImageHandles, getObjectBounds } from './HitTest';
+import { getArrowCurveMidpoint, getDeleteBtnCenter, getGroupBounds, getImageHandles, getObjectBounds } from './HitTest';
 
 export function formatCircledNumber(n: number): string {
   if (n >= 1 && n <= 20) return String.fromCharCode(0x245f + n);
@@ -533,7 +533,38 @@ export function drawHandle(
   c.restore();
 }
 
-export function drawGroupSelection(c: CanvasRenderingContext2D, b: Bounds, uiScale = 1): void {
+function drawDeleteBadge(c: CanvasRenderingContext2D, x: number, y: number, uiScale: number): void {
+  const r = 11 * uiScale;
+  const xOff = 4 * uiScale;
+  c.save();
+  c.fillStyle = '#ef4444';
+  c.strokeStyle = '#ffffff';
+  c.lineWidth = 2 * uiScale;
+  c.shadowColor = 'rgba(0,0,0,0.35)';
+  c.shadowBlur = 6 * uiScale;
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.shadowColor = 'transparent';
+  c.strokeStyle = '#ffffff';
+  c.lineWidth = 2.2 * uiScale;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(x - xOff, y - xOff);
+  c.lineTo(x + xOff, y + xOff);
+  c.moveTo(x + xOff, y - xOff);
+  c.lineTo(x - xOff, y + xOff);
+  c.stroke();
+  c.restore();
+}
+
+export function drawGroupSelection(
+  c: CanvasRenderingContext2D,
+  b: Bounds,
+  uiScale = 1,
+  showDeleteHandle = true
+): void {
   c.save();
   c.strokeStyle = '#3b82f6';
   c.lineWidth = 2 * uiScale;
@@ -542,6 +573,9 @@ export function drawGroupSelection(c: CanvasRenderingContext2D, b: Bounds, uiSca
   c.restore();
 
   drawHandle(c, b.x + b.w, b.y + b.h, '#3b82f6', uiScale);
+  if (showDeleteHandle) {
+    drawDeleteBadge(c, b.x + b.w + 14 * uiScale, b.y - 14 * uiScale, uiScale);
+  }
 }
 
 export function drawRotateHandle(c: CanvasRenderingContext2D, x: number, y: number, uiScale = 1): void {
@@ -605,7 +639,8 @@ export function drawSelection(
   c: CanvasRenderingContext2D,
   obj: AnnotationObject,
   isPrimary: boolean,
-  uiScale = 1
+  uiScale = 1,
+  showDeleteHandle = true
 ): void {
   const b = getObjectBounds(obj);
   c.save();
@@ -647,6 +682,11 @@ export function drawSelection(
   ) {
     drawHandle(c, b.x + b.w, b.y + b.h, '#3b82f6', uiScale);
   }
+
+  if (showDeleteHandle) {
+    const dc = getDeleteBtnCenter(obj, uiScale);
+    drawDeleteBadge(c, dc.x, dc.y, uiScale);
+  }
 }
 
 export interface RenderState {
@@ -654,6 +694,7 @@ export interface RenderState {
   bgWidth?: number;
   bgHeight?: number;
   uiScale?: number;
+  showDeleteHandle?: boolean;
   objects: AnnotationObject[];
   activeObj: AnnotationObject | null;
   selectedId: string | null;
@@ -724,10 +765,10 @@ export function renderScene(
 
   if (state.selectedIds.length > 1) {
     const gb = getGroupBounds(state.objects, state.selectedIds);
-    if (gb) drawGroupSelection(targetCtx, gb, uiScale);
+    if (gb) drawGroupSelection(targetCtx, gb, uiScale, state.showDeleteHandle ?? true);
   } else if (state.selectedId) {
     const sel = state.objects.find((o) => o.id === state.selectedId);
-    if (sel) drawSelection(targetCtx, sel, true, uiScale);
+    if (sel) drawSelection(targetCtx, sel, true, uiScale, state.showDeleteHandle ?? true);
   }
 
   if (state.currentTool === 'lasso' && state.lassoPoints.length >= 2) {

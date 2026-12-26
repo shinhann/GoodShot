@@ -3,7 +3,7 @@ import { getContrastStroke, getContrastText, isLightColor } from '../src/core/co
 import { fitBgCropBoxToRatio, parseCropRatio } from '../src/core/CropManager';
 import { computeExportBounds } from '../src/core/Exporter';
 import { HistoryManager } from '../src/core/HistoryManager';
-import { getImageHandles, getObjectBounds, hitTest, hitTestSelectedUI, pointInPolygon } from '../src/core/HitTest';
+import { getDeleteBtnCenter, getImageHandles, getObjectBounds, hitTest, hitTestSelectedUI, pointInPolygon } from '../src/core/HitTest';
 import type { AnnotationObject, ImageObject } from '../src/types/editor';
 
 describe('colors utilities', () => {
@@ -48,7 +48,9 @@ describe('HitTest & rotated image bounds', () => {
     const handles = getImageHandles(imgObj);
     expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], handles.rotate)?.mode).toBe('rotate-image');
     expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], handles.resize)?.mode).toBe('resize-image');
-    expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], handles.del)).toBeNull();
+    const delCenter = getDeleteBtnCenter(imgObj);
+    expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], delCenter)?.mode).toBe('delete');
+    expect(hitTestSelectedUI([imgObj], 'img1', ['img1'], delCenter, 1, false)).toBeNull();
   });
 
   it('detects arrow segment hits and polygon containment', () => {

@@ -116,12 +116,16 @@ export function getImageHandles(obj: ImageObject): { del: Point; resize: Point; 
   };
 }
 
-export function getDeleteBtnCenter(obj: AnnotationObject): Point {
+export function getDeleteBtnCenter(obj: AnnotationObject, uiScale = 1): Point {
+  const offset = 14 * uiScale;
   if (obj.type === 'image') {
-    return getImageHandles(obj).del;
+    const rot = obj.rotation || 0;
+    const cx = obj.x + obj.w / 2;
+    const cy = obj.y + obj.h / 2;
+    return rotatePoint(obj.x + obj.w + offset, obj.y - offset, cx, cy, rot);
   }
   const b = getObjectBounds(obj);
-  return { x: b.x + b.w, y: b.y };
+  return { x: b.x + b.w + offset, y: b.y - offset };
 }
 
 export function getGroupBounds(objects: AnnotationObject[], selectedIds: string[]): Bounds | null {
@@ -258,12 +262,19 @@ export function hitTestSelectedUI(
   selectedId: string | null,
   selectedIds: string[],
   pos: Point,
-  hitScale = 1
+  hitScale = 1,
+  showDeleteHandle = true
 ): SelectedUIHit | null {
   const hr = 14 * hitScale;
   if (selectedIds.length > 1) {
     const gb = getGroupBounds(objects, selectedIds);
     if (gb) {
+      if (
+        showDeleteHandle &&
+        Math.hypot(pos.x - (gb.x + gb.w + 14 * hitScale), pos.y - (gb.y - 14 * hitScale)) <= hr
+      ) {
+        return { mode: 'group-delete', cursor: 'pointer' };
+      }
       if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - (gb.y + gb.h)) <= hr) {
         return { mode: 'group-resize', cursor: 'nwse-resize' };
       }
@@ -277,6 +288,13 @@ export function hitTestSelectedUI(
   if (!selectedId) return null;
   const obj = objects.find((o) => o.id === selectedId);
   if (!obj) return null;
+
+  if (showDeleteHandle) {
+    const dc = getDeleteBtnCenter(obj, hitScale);
+    if (Math.hypot(pos.x - dc.x, pos.y - dc.y) <= hr) {
+      return { mode: 'delete', obj, cursor: 'pointer' };
+    }
+  }
 
   if (obj.type === 'arrow') {
     if (Math.hypot(pos.x - obj.x1, pos.y - obj.y1) <= hr) {

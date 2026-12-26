@@ -909,6 +909,10 @@ function getMousePos(e: PointerEvent | MouseEvent): Point {
   };
 }
 
+function shouldShowDeleteHandle(): boolean {
+  return window.innerWidth >= 768;
+}
+
 function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = true): void {
   canvas.classList.toggle('signature-paper', paperMode && !bgImage);
   renderScene(
@@ -916,6 +920,7 @@ function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = tr
     {
       bgImage,
       uiScale: includeSelection ? getUiScale() : 1,
+      showDeleteHandle: shouldShowDeleteHandle(),
       objects,
       activeObj,
       selectedId,
@@ -1198,7 +1203,14 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 
   if (currentTool !== 'eraser' && currentTool !== 'pen') {
-    const ui = hitTestSelectedUI(objects, selectedId, selectedIds, pos, getHitScale());
+    const ui = hitTestSelectedUI(
+      objects,
+      selectedId,
+      selectedIds,
+      pos,
+      getHitScale(),
+      shouldShowDeleteHandle()
+    );
     if (ui) {
       if (ui.mode === 'group-delete') {
         saveHistory();
@@ -1537,7 +1549,14 @@ canvas.addEventListener('pointermove', (e) => {
   }
 
   if (!isDragging && !isDrawing && currentTool !== 'eraser') {
-    const ui = hitTestSelectedUI(objects, selectedId, selectedIds, pos, getHitScale());
+    const ui = hitTestSelectedUI(
+      objects,
+      selectedId,
+      selectedIds,
+      pos,
+      getHitScale(),
+      shouldShowDeleteHandle()
+    );
     if (ui && (currentTool !== 'lasso' || ui.mode.startsWith('group-'))) {
       canvas.style.cursor = ui.cursor;
     } else if (
