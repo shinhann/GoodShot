@@ -86,17 +86,22 @@ app.innerHTML = `
 
     <div class="group" id="colorGroup">
       <div class="swatch active" data-color="#ef4444" style="background:#ef4444" title="紅色"></div>
-      <div class="swatch" data-color="#f97316" style="background:#f97316" title="橘色"></div>
       <div class="swatch" data-color="#facc15" style="background:#facc15" title="黃色"></div>
-      <div class="swatch" data-color="#22c55e" style="background:#22c55e" title="綠色"></div>
-      <div class="swatch" data-color="#3b82f6" style="background:#3b82f6" title="藍色"></div>
-      <div class="swatch" data-color="#a855f7" style="background:#a855f7" title="紫色"></div>
-      <div class="swatch" data-color="#ffffff" style="background:#ffffff" title="白色"></div>
       <div class="swatch" data-color="#111827" style="background:#111827" title="黑色"></div>
-      <label class="custom-color-wrap" id="customColorWrap" title="自訂顏色">
-        ${renderIcon('add', 15)}
-        <input type="color" id="colorPicker" value="#ef4444" title="自訂顏色" />
-      </label>
+      <div class="dropdown-wrap">
+        <button type="button" id="btnMoreColors" class="color-more-btn" data-i18n-title="moreColors" title="更多顏色">${renderIcon('palette', 16)}</button>
+        <div id="colorPopover" class="color-popover hidden">
+          <div class="swatch" data-color="#f97316" style="background:#f97316" title="橘色"></div>
+          <div class="swatch" data-color="#22c55e" style="background:#22c55e" title="綠色"></div>
+          <div class="swatch" data-color="#3b82f6" style="background:#3b82f6" title="藍色"></div>
+          <div class="swatch" data-color="#a855f7" style="background:#a855f7" title="紫色"></div>
+          <div class="swatch" data-color="#ffffff" style="background:#ffffff" title="白色"></div>
+          <label class="custom-color-wrap" id="customColorWrap" title="自訂顏色">
+            ${renderIcon('add', 15)}
+            <input type="color" id="colorPicker" value="#ef4444" title="自訂顏色" />
+          </label>
+        </div>
+      </div>
     </div>
 
     <div class="group" style="margin-left:auto; border-right:none;">
@@ -192,9 +197,9 @@ app.innerHTML = `
         <span data-i18n="arrowRounded">圓潤</span>
       </button>
       <div class="size-presets" data-preset-target="arrow">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
       </div>
       <div class="slider-wrap">
         <span data-i18n="width">粗細</span>
@@ -219,9 +224,9 @@ app.innerHTML = `
         ${renderIcon('horizontal_rule', 16)}<span data-i18n="shapeLine">直線</span>
       </button>
       <div class="size-presets" data-preset-target="shape">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
       </div>
       <div class="slider-wrap">
         <span data-i18n="width">粗細</span>
@@ -264,9 +269,9 @@ app.innerHTML = `
         </select>
       </div>
       <div class="size-presets" data-preset-target="text">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
       </div>
       <div class="slider-wrap">
         <span data-i18n="size">大小</span>
@@ -290,9 +295,9 @@ app.innerHTML = `
         <input type="number" id="stepNextNum" min="1" max="99" value="1" />
       </div>
       <div class="size-presets" data-preset-target="step">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
       </div>
       <div class="slider-wrap">
         <span data-i18n="size">大小</span>
@@ -327,9 +332,9 @@ app.innerHTML = `
         </div>
       </div>
       <div class="size-presets" data-preset-target="emoji" style="margin-left:6px;">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
       </div>
       <div class="slider-wrap">
         <span data-i18n="size">大小</span>
@@ -342,9 +347,9 @@ app.innerHTML = `
       <button type="button" class="style-preview-btn active" data-pen-mode="pen">${renderIcon('draw', 16)}<span data-i18n="penNormal">一般畫筆</span></button>
       <button type="button" class="style-preview-btn" data-pen-mode="highlighter">${renderIcon('border_color', 16)}<span data-i18n="penHighlighter">螢光筆</span></button>
       <div class="size-presets" data-preset-target="pen">
-        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n="sizeSmall">細</button>
-        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n="sizeMedium">中</button>
-        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n="sizeLarge">粗</button>
+        <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
+        <button type="button" class="size-preset-btn active" data-preset-idx="1" data-i18n-title="sizeMedium" title="中"><span class="size-dot size-dot-md"></span></button>
+        <button type="button" class="size-preset-btn" data-preset-idx="2" data-i18n-title="sizeLarge" title="粗"><span class="size-dot size-dot-lg"></span></button>
       </div>
       <div class="slider-wrap">
         <span data-i18n="width">粗細</span>
@@ -394,6 +399,7 @@ app.innerHTML = `
       <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
       <button type="button" id="btnRotateLeft" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">${renderIcon('rotate_left', 16)}<span data-i18n="rotateLeft">左轉 90°</span></button>
       <button type="button" id="btnRotateRight" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">${renderIcon('rotate_right', 16)}<span data-i18n="rotateRight">右轉 90°</span></button>
+      <button type="button" id="btnAddBorder" class="style-preview-btn" data-i18n-title="addBorderTitle" title="四週延伸白邊（方便在圖片外圍寫字標註）" style="font-size:12px; padding:4px 8px;">${renderIcon('add', 16)}<span data-i18n="addBorder">加白邊</span></button>
     </div>
 
     <div class="hint" id="hintText">可拖曳圖片或 .goodshot 到此，或按 Ctrl+V 貼上截圖</div>
@@ -454,6 +460,7 @@ app.innerHTML = `
         <span data-i18n="paperSizeLabel">畫紙尺寸</span>
         <select id="paperSizeSelect" class="ui-select">
           <option value="920x520">預設畫布 (920 × 520)</option>
+          <option value="750x1200" data-i18n="paperSizeMobile">手機直向 (750 × 1200)</option>
           <option value="600x260">簽名板 (600 × 260)</option>
           <option value="794x1123">A4 直式計算紙 (794 × 1123)</option>
           <option value="1123x794">A4 橫式計算紙 (1123 × 794)</option>
@@ -539,11 +546,14 @@ const btnScreenCapture = document.getElementById('btnScreenCapture') as HTMLButt
 const btnBgCrop = document.getElementById('btnBgCrop') as HTMLButtonElement;
 const btnRotateLeft = document.getElementById('btnRotateLeft') as HTMLButtonElement;
 const btnRotateRight = document.getElementById('btnRotateRight') as HTMLButtonElement;
+const btnAddBorder = document.getElementById('btnAddBorder') as HTMLButtonElement;
 const toolButtons = document.querySelectorAll<HTMLButtonElement>('#toolButtons button[data-tool]');
 const btnInsertImage = document.getElementById('btnInsertImage') as HTMLButtonElement;
 const insertImageInput = document.getElementById('insertImageInput') as HTMLInputElement;
 
 const colorSwatches = document.querySelectorAll<HTMLElement>('.swatch');
+const btnMoreColors = document.getElementById('btnMoreColors') as HTMLButtonElement;
+const colorPopover = document.getElementById('colorPopover') as HTMLDivElement;
 const colorPicker = document.getElementById('colorPicker') as HTMLInputElement;
 const customColorWrap = document.getElementById('customColorWrap') as HTMLLabelElement;
 const btnUndo = document.getElementById('btnUndo') as HTMLButtonElement;
@@ -914,6 +924,7 @@ function getMousePos(e: PointerEvent | MouseEvent): Point {
 }
 
 function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = true): void {
+  canvas.classList.toggle('signature-paper', paperMode && !bgImage);
   renderScene(
     targetCtx,
     {
@@ -1111,6 +1122,7 @@ function updateSubbar(): void {
     cropModeHint.classList.toggle('hidden', !imageCropMode);
   }
   updatePreviews();
+  syncMobileStrip();
 }
 
 function openTextEditor(obj: AnnotationObject & { type: 'text' }): void {
@@ -1119,12 +1131,16 @@ function openTextEditor(obj: AnnotationObject & { type: 'text' }): void {
   const scaleX = rect.width / canvas.width;
   const scaleY = rect.height / canvas.height;
   textOverlay.value = obj.text || '';
-  textOverlay.style.left = `${obj.x * scaleX}px`;
-  textOverlay.style.top = `${obj.y * scaleY}px`;
-  textOverlay.style.fontSize = `${Math.max(14, obj.fontSize * scaleY)}px`;
+  const maxLeft = Math.max(8, rect.width - 170);
+  const maxTop = Math.max(8, rect.height - 54);
+  const clampedLeft = Math.max(8, Math.min(maxLeft, obj.x * scaleX));
+  const clampedTop = Math.max(8, Math.min(maxTop, obj.y * scaleY));
+  textOverlay.style.left = `${clampedLeft}px`;
+  textOverlay.style.top = `${clampedTop}px`;
+  textOverlay.style.fontSize = `${Math.max(16, obj.fontSize * scaleY)}px`;
   textOverlay.style.fontFamily = obj.fontFamily || currentFontFamily;
   textOverlay.classList.remove('hidden');
-  window.setTimeout(() => textOverlay.focus(), 20);
+  textOverlay.focus();
 }
 
 function closeTextEditor(commit: boolean): void {
@@ -1157,7 +1173,12 @@ textOverlay.addEventListener('keydown', (e) => {
 textOverlay.addEventListener('blur', () => closeTextEditor(true));
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (editingTextId) return;
+  document.body.classList.remove('mobile-subbar-open');
+  mobileHud?.closePopovers();
+  if (editingTextId) {
+    closeTextEditor(true);
+    return;
+  }
   const pos = getMousePos(e);
 
   if (isBgCropping) {
@@ -1303,6 +1324,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 
   if (currentTool === 'text') {
+    e.preventDefault();
     saveHistory();
     const obj: AnnotationObject = {
       id: uid(),
@@ -1364,6 +1386,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
   if (currentTool === 'arrow') {
     isDrawing = true;
+    mobileHud?.setDrawingActive(true);
     activeObj = {
       id: uid(),
       type: 'arrow',
@@ -1762,6 +1785,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 window.addEventListener('pointerup', () => {
+  mobileHud?.setDrawingActive(false);
   if (isBgCropping) {
     bgCropDragHandle = null;
     isDrawingBgCropFree = false;
@@ -1819,8 +1843,9 @@ window.addEventListener('pointerup', () => {
 });
 
 canvas.addEventListener('dblclick', (e) => {
-  const hit = hitTest(objects, getMousePos(e));
+  const hit = hitTest(objects, getMousePos(e), getHitScale());
   if (hit && hit.obj.type === 'text') {
+    e.preventDefault();
     selectedId = hit.obj.id;
     openTextEditor(hit.obj);
   }
@@ -1953,22 +1978,49 @@ btnLayerBottom.addEventListener('click', () => applyLayerOrder('bottom'));
 // Toolbar & Subbar Bindings
 toolButtons.forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool as ToolType)));
 
-colorSwatches.forEach((sw) =>
-  sw.addEventListener('click', () => {
-    currentColor = sw.dataset.color || '#ef4444';
-    colorPicker.value = currentColor;
-    colorSwatches.forEach((s) => s.classList.toggle('active', s === sw));
+btnMoreColors.addEventListener('click', (e) => {
+  e.stopPropagation();
+  colorPopover.classList.toggle('hidden');
+});
+colorPopover.addEventListener('click', (e) => e.stopPropagation());
+
+function selectColor(color: string): void {
+  currentColor = color;
+  colorPicker.value = currentColor;
+  let inTopSwatches = false;
+  colorSwatches.forEach((s) => {
+    const match = s.dataset.color === currentColor;
+    s.classList.toggle('active', match);
+    if (match && !colorPopover.contains(s)) inTopSwatches = true;
+  });
+  const inMoreSwatches = Array.from(colorSwatches).some(
+    (s) => s.dataset.color === currentColor && colorPopover.contains(s)
+  );
+  btnMoreColors.classList.toggle('active', !inTopSwatches && inMoreSwatches);
+  if (inTopSwatches || inMoreSwatches) {
     customColorWrap.classList.remove('active');
     customColorWrap.style.background = 'transparent';
     customColorWrap.style.color = '';
-    const sel = objects.find((o) => o.id === selectedId);
-    if (sel && 'color' in sel) {
-      saveHistory();
-      sel.color = currentColor;
-      render();
-    }
-    updatePreviews();
-    mobileHud?.setColor(currentColor);
+  } else {
+    customColorWrap.classList.add('active');
+    customColorWrap.style.background = currentColor;
+    customColorWrap.style.color = getContrastText(currentColor);
+    btnMoreColors.classList.add('active');
+  }
+  const sel = objects.find((o) => o.id === selectedId);
+  if (sel && 'color' in sel) {
+    saveHistory();
+    sel.color = currentColor;
+    render();
+  }
+  updatePreviews();
+  mobileHud?.setColor(currentColor);
+}
+
+colorSwatches.forEach((sw) =>
+  sw.addEventListener('click', () => {
+    selectColor(sw.dataset.color || '#ef4444');
+    colorPopover.classList.add('hidden');
   })
 );
 
@@ -1978,6 +2030,7 @@ colorPicker.addEventListener('input', () => {
   customColorWrap.classList.add('active');
   customColorWrap.style.background = currentColor;
   customColorWrap.style.color = getContrastText(currentColor);
+  btnMoreColors.classList.add('active');
   const sel = objects.find((o) => o.id === selectedId);
   if (sel && 'color' in sel) {
     sel.color = currentColor;
@@ -2339,6 +2392,9 @@ function updatePaperPreview(): void {
 }
 
 btnNewPaper.addEventListener('click', () => {
+  if (window.innerWidth < 768 && window.innerHeight > window.innerWidth) {
+    paperSizeSelect.value = '750x1200';
+  }
   paperModal.classList.remove('hidden');
   updatePaperPreview();
 });
@@ -2387,8 +2443,53 @@ btnPaperConfirm.addEventListener('click', async () => {
   render();
   scheduleAutoDraft();
   paperModal.classList.add('hidden');
+  if (selectedPaperPattern === 'transparent') {
+    selectColor('#111827');
+    setTool('pen');
+  }
   showToast('已建立空白計算紙（Ctrl+V 可貼上題目截圖）');
 });
+
+function addWhiteBorder(): void {
+  if (!bgImage) return;
+  const pad = Math.max(60, Math.min(120, Math.round(Math.min(canvas.width, canvas.height) * 0.1)));
+  const nw = canvas.width + pad * 2;
+  const nh = canvas.height + pad * 2;
+  const off = document.createElement('canvas');
+  off.width = nw;
+  off.height = nh;
+  const octx = off.getContext('2d');
+  if (!octx) return;
+  octx.fillStyle = '#ffffff';
+  octx.fillRect(0, 0, nw, nh);
+  octx.drawImage(bgImage, pad, pad, canvas.width, canvas.height);
+  const newImg = new Image();
+  newImg.onload = () => {
+    saveHistory();
+    bgImage = newImg;
+    canvas.width = nw;
+    canvas.height = nh;
+    objects.forEach((o) => {
+      if (o.type === 'arrow') {
+        o.x1 += pad; o.y1 += pad; o.x2 += pad; o.y2 += pad;
+      } else if (o.type === 'pen') {
+        o.points.forEach((p) => { p.x += pad; p.y += pad; });
+      } else {
+        o.x += pad; o.y += pad;
+      }
+    });
+    if (isBgCropping) {
+      bgCropBox = fitBgCropBoxToRatio(bgCropRatio, nw, nh);
+    }
+    applyZoom();
+    updateSubbar();
+    render();
+    showToast(t('toastBorderAdded'));
+  };
+  newImg.src = off.toDataURL('image/png');
+}
+
+btnAddBorder.addEventListener('click', addWhiteBorder);
 
 // Background Crop & Rotate
 btnBgCrop.addEventListener('click', () => {
@@ -2899,6 +3000,7 @@ document.addEventListener('click', () => {
   shareMenu.classList.add('hidden');
   moreMenu.classList.add('hidden');
   emojiPopover.classList.add('hidden');
+  colorPopover.classList.add('hidden');
 });
 
 async function loadProjectJson(project: GoodShotProjectFile): Promise<void> {
@@ -3431,8 +3533,9 @@ const startScreen = createStartScreen(
     onUpload: () => fileInput.click(),
     onScreenCapture: handleScreenCapture,
     onQuickPaper: async (pattern) => {
-      const width = 1200;
-      const height = 800;
+      const isMobilePortrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
+      const width = isMobilePortrait ? 750 : 1200;
+      const height = isMobilePortrait ? 1200 : 800;
       const img = await createPaperImage({
         pattern,
         bgColor: pattern === 'transparent' ? 'transparent' : '#ffffff',
@@ -3458,6 +3561,10 @@ const startScreen = createStartScreen(
       updateSubbar();
       render();
       scheduleAutoDraft();
+      if (pattern === 'transparent') {
+        selectColor('#111827');
+        setTool('pen');
+      }
       showToast(t('toastPaperCreated'));
     },
     onOpenPaperModal: () => btnNewPaper.click(),
@@ -3479,27 +3586,62 @@ const mobileHud = createMobileHud(
     onToggleTune: () => {
       document.body.classList.toggle('mobile-subbar-open');
     },
+    onCloseSubbar: () => {
+      document.body.classList.remove('mobile-subbar-open');
+    },
     onSelectColor: (color) => {
-      currentColor = color;
-      colorPicker.value = color;
-      colorSwatches.forEach((s) => s.classList.toggle('active', s.dataset.color === color));
-      customColorWrap.classList.toggle('active', !Array.from(colorSwatches).some((s) => s.dataset.color === color));
-      const sel = objects.find((o) => o.id === selectedId);
-      if (sel && 'color' in sel) {
-        saveHistory();
-        sel.color = currentColor;
-        render();
-      }
-      updatePreviews();
-      mobileHud.setColor(color);
+      selectColor(color);
     },
     onSelectTool: (tool) => setTool(tool),
     onInsertImage: () => btnInsertImage.click(),
     onCropBg: () => btnBgCrop.click(),
-    onShare: handleMobileShare
+    onShare: handleMobileShare,
+    onSelectPreset: (target, idx) => {
+      const btn = document.querySelector<HTMLButtonElement>(
+        `.size-presets[data-preset-target="${target}"] .size-preset-btn[data-preset-idx="${idx}"]`
+      );
+      if (btn) btn.click();
+      syncMobileStrip();
+    },
+    onQuickAction: (action, val) => {
+      if (action === 'penMode') {
+        document.querySelector<HTMLButtonElement>(`#penOptions [data-pen-mode="${val}"]`)?.click();
+      } else if (action === 'shapeKind') {
+        document.querySelector<HTMLButtonElement>(`#shapeOptions [data-shape-kind="${val}"]`)?.click();
+      } else if (action === 'maskType') {
+        document.querySelector<HTMLButtonElement>(`#maskOptions [data-mask-type="${val}"]`)?.click();
+      } else if (action === 'arrowStyle') {
+        document.querySelector<HTMLButtonElement>(`#arrowOptions [data-arrow-style="${val}"]`)?.click();
+      } else if (action === 'textStyle') {
+        document.querySelector<HTMLButtonElement>(`#textOptions [data-text-style="${val}"]`)?.click();
+      } else if (action === 'stepStyle') {
+        document.querySelector<HTMLButtonElement>(`#stepOptions [data-step-style="${val}"]`)?.click();
+      }
+      syncMobileStrip();
+    }
   },
   t
 );
+
+function syncMobileStrip(): void {
+  const activePresetBtn = document.querySelector<HTMLButtonElement>(
+    `.size-presets[data-preset-target="${currentTool}"] .size-preset-btn.active`
+  );
+  mobileHud?.updateStrip({
+    tool: currentTool,
+    penMode: currentPenMode,
+    shapeKind: currentShapeKind,
+    maskType: currentMaskType,
+    arrowStyle: currentArrowStyle,
+    textStyle: currentTextStyle,
+    stepStyle: currentStepStyle,
+    presetIdx: Number(activePresetBtn?.dataset.presetIdx ?? 1),
+    hasSelection: Boolean(selectedId),
+    isBgCropping
+  });
+}
+
+syncMobileStrip();
 
 if (isEmbedMode()) {
   btnEmbedSave.classList.remove('hidden');

@@ -7,11 +7,27 @@ export interface MobileHudCallbacks {
   onRedo: () => void;
   onOpenStart: () => void;
   onToggleTune: () => void;
+  onCloseSubbar: () => void;
   onSelectColor: (color: string) => void;
   onSelectTool: (tool: ToolType) => void;
   onInsertImage: () => void;
   onCropBg: () => void;
   onShare: () => void;
+  onSelectPreset: (target: string, idx: number) => void;
+  onQuickAction: (action: string, value: string) => void;
+}
+
+export interface MobileStripState {
+  tool: ToolType;
+  penMode: string;
+  shapeKind: string;
+  maskType: string;
+  arrowStyle: string;
+  textStyle: string;
+  stepStyle: string;
+  presetIdx: number;
+  hasSelection: boolean;
+  isBgCropping: boolean;
 }
 
 export interface MobileHudController {
@@ -19,6 +35,8 @@ export interface MobileHudController {
   setColor: (color: string) => void;
   setHistoryState: (canUndo: boolean, canRedo: boolean) => void;
   setEmbedMode: (isEmbed: boolean) => void;
+  setDrawingActive: (drawing: boolean) => void;
+  updateStrip: (state: MobileStripState) => void;
   closePopovers: () => void;
   updateTranslations: (t: (key: TranslationKey) => string) => void;
 }
@@ -77,12 +95,11 @@ export function createMobileHud(
 ): MobileHudController {
   host.innerHTML = `
     <div class="mobile-hud" id="mobileHud">
-      <!-- Top-Left: Undo / Redo / New / Tune -->
+      <!-- Top-Left: Undo / Redo / New -->
       <div class="mob-top-left">
         <button type="button" id="mobBtnUndo" class="mob-pill-btn" title="${t('undo')}" disabled>${renderIcon('undo', 20)}</button>
         <button type="button" id="mobBtnRedo" class="mob-pill-btn" title="${t('redo')}" disabled>${renderIcon('redo', 20)}</button>
         <button type="button" id="mobBtnStart" class="mob-pill-btn" title="${t('mobNew')}">${renderIcon('note_add', 20)}</button>
-        <button type="button" id="mobBtnTune" class="mob-pill-btn" title="${t('mobTune')}">${renderIcon('tune', 20)}</button>
       </div>
 
       <!-- Top-Right: Color Ball + Vertical Swatches -->
@@ -98,6 +115,9 @@ export function createMobileHud(
           </label>
         </div>
       </div>
+
+      <!-- Right-Side Vertical Strip: Quick Styles + Size Dots + Advanced Tune -->
+      <div id="mobRightStrip" class="mob-right-strip"></div>
 
       <!-- Bottom-Center: Primary Share / Save Capsule -->
       <div class="mob-bottom-center">
@@ -132,10 +152,10 @@ export function createMobileHud(
   const btnUndo = host.querySelector('#mobBtnUndo') as HTMLButtonElement;
   const btnRedo = host.querySelector('#mobBtnRedo') as HTMLButtonElement;
   const btnStart = host.querySelector('#mobBtnStart') as HTMLButtonElement;
-  const btnTune = host.querySelector('#mobBtnTune') as HTMLButtonElement;
   const colorBall = host.querySelector('#mobColorBall') as HTMLButtonElement;
   const colorDrawer = host.querySelector('#mobColorDrawer') as HTMLDivElement;
   const colorPicker = host.querySelector('#mobColorPicker') as HTMLInputElement;
+  const rightStrip = host.querySelector('#mobRightStrip') as HTMLDivElement;
   const btnShare = host.querySelector('#mobBtnShare') as HTMLButtonElement;
   const shareIcon = host.querySelector('#mobShareIcon') as HTMLSpanElement;
   const shareLabel = host.querySelector('#mobShareLabel') as HTMLSpanElement;
@@ -161,17 +181,14 @@ export function createMobileHud(
   btnStart.addEventListener('click', (e) => {
     e.stopPropagation();
     closePopovers();
+    callbacks.onCloseSubbar();
     callbacks.onOpenStart();
-  });
-  btnTune.addEventListener('click', (e) => {
-    e.stopPropagation();
-    closePopovers();
-    callbacks.onToggleTune();
   });
 
   colorBall.addEventListener('click', (e) => {
     e.stopPropagation();
     toolGrid.classList.add('hidden');
+    callbacks.onCloseSubbar();
     colorDrawer.classList.toggle('hidden');
   });
 
@@ -191,6 +208,7 @@ export function createMobileHud(
   toolFab.addEventListener('click', (e) => {
     e.stopPropagation();
     colorDrawer.classList.add('hidden');
+    callbacks.onCloseSubbar();
     toolGrid.classList.toggle('hidden');
   });
 
@@ -213,10 +231,95 @@ export function createMobileHud(
   btnShare.addEventListener('click', (e) => {
     e.stopPropagation();
     closePopovers();
+    callbacks.onCloseSubbar();
     callbacks.onShare();
   });
 
   document.addEventListener('click', () => closePopovers());
+
+  function updateStrip(state: MobileStripState): void {
+    const parts: string[] = [];
+    const btn = (action: string, val: string, icon: IconName, active: boolean, title: string) =>
+      `<button type="button" class="mob-strip-btn ${active ? 'active' : ''}" data-strip-action="${action}" data-strip-val="${val}" title="${title}">${renderIcon(icon, 18)}</button>`;
+
+    if (state.isBgCropping) {
+      parts.push(
+        `<button type="button" class="mob-strip-btn active" data-strip-tune="1" title="${t('mobTune')}">${renderIcon('tune', 18)}</button>`
+      );
+      rightStrip.innerHTML = parts.join('');
+      bindStripEvents(state.tool);
+      return;
+    }
+
+    if (state.tool === 'pen') {
+      parts.push(btn('penMode', 'pen', 'draw', state.penMode === 'pen', t('penNormal')));
+      parts.push(btn('penMode', 'highlighter', 'border_color', state.penMode === 'highlighter', t('penHighlighter')));
+    } else if (state.tool === 'shape') {
+      parts.push(btn('shapeKind', 'rect', 'rectangle', state.shapeKind === 'rect', t('shapeRect')));
+      parts.push(btn('shapeKind', 'roundRect', 'rounded_corner', state.shapeKind === 'roundRect', t('shapeRoundRect')));
+      parts.push(btn('shapeKind', 'ellipse', 'circle', state.shapeKind === 'ellipse', t('shapeEllipse')));
+      parts.push(btn('shapeKind', 'line', 'horizontal_rule', state.shapeKind === 'line', t('shapeLine')));
+    } else if (state.tool === 'mask') {
+      parts.push(btn('maskType', 'mosaic', 'grid_on', state.maskType === 'mosaic', t('maskMosaic')));
+      parts.push(btn('maskType', 'blur', 'blur_on', state.maskType === 'blur', t('maskBlur')));
+    } else if (state.tool === 'arrow') {
+      parts.push(btn('arrowStyle', 'tapered', 'north_east', state.arrowStyle === 'tapered', t('arrowTapered')));
+      parts.push(btn('arrowStyle', 'rounded', 'arrow_upward', state.arrowStyle === 'rounded', t('arrowRounded')));
+    } else if (state.tool === 'text') {
+      parts.push(btn('textStyle', 'capsule', 'title', state.textStyle === 'capsule', t('textCapsule')));
+      parts.push(btn('textStyle', 'outline', 'format_bold' in {} ? 'title' : 'border_color', state.textStyle === 'outline', t('textOutline')));
+    } else if (state.tool === 'step') {
+      parts.push(btn('stepStyle', 'circle', 'looks_one', state.stepStyle === 'circle', t('stepCircle')));
+      parts.push(btn('stepStyle', 'circled', 'circle', state.stepStyle === 'circled', t('stepCircled')));
+    }
+
+    const hasSizeDots = ['pen', 'arrow', 'shape', 'text', 'step', 'emoji'].includes(state.tool);
+    if (hasSizeDots) {
+      if (parts.length > 0) parts.push('<div class="mob-strip-divider"></div>');
+      const dots: Array<[number, string, string]> = [
+        [0, 'size-dot-sm', t('sizeSmall')],
+        [1, 'size-dot-md', t('sizeMedium')],
+        [2, 'size-dot-lg', t('sizeLarge')]
+      ];
+      for (const [idx, cls, label] of dots) {
+        parts.push(
+          `<button type="button" class="mob-strip-btn ${state.presetIdx === idx ? 'active' : ''}" data-strip-preset="${idx}" title="${label}"><span class="size-dot ${cls}"></span></button>`
+        );
+      }
+    }
+
+    const hasAdvanced =
+      ['shape', 'text', 'step', 'emoji', 'mask', 'arrow'].includes(state.tool) || state.hasSelection;
+    if (hasAdvanced) {
+      if (parts.length > 0) parts.push('<div class="mob-strip-divider"></div>');
+      parts.push(
+        `<button type="button" class="mob-strip-btn" data-strip-tune="1" title="${t('mobTune')}">${renderIcon('tune', 18)}</button>`
+      );
+    }
+
+    rightStrip.innerHTML = parts.join('');
+    bindStripEvents(state.tool);
+  }
+
+  function bindStripEvents(tool: ToolType): void {
+    rightStrip.querySelectorAll<HTMLButtonElement>('[data-strip-action]').forEach((b) => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        callbacks.onQuickAction(b.dataset.stripAction || '', b.dataset.stripVal || '');
+      });
+    });
+    rightStrip.querySelectorAll<HTMLButtonElement>('[data-strip-preset]').forEach((b) => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        callbacks.onSelectPreset(tool, Number(b.dataset.stripPreset ?? 1));
+      });
+    });
+    rightStrip.querySelector('[data-strip-tune]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closePopovers();
+      callbacks.onToggleTune();
+    });
+  }
 
   return {
     setActiveTool: (tool: ToolType) => {
@@ -241,6 +344,10 @@ export function createMobileHud(
       shareIcon.innerHTML = renderIcon(embed ? 'check' : 'share', 20);
       shareLabel.dataset.mobI18n = embed ? 'mobEmbedSave' : 'mobShare';
     },
+    setDrawingActive: (drawing: boolean) => {
+      rightStrip.classList.toggle('drawing-hidden', drawing);
+    },
+    updateStrip,
     closePopovers,
     updateTranslations: (tr) => {
       host.querySelectorAll<HTMLElement>('[data-mob-i18n]').forEach((el) => {

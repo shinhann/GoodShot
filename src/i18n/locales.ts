@@ -162,7 +162,12 @@ export const zhHant = {
   mobCrop: '裁切',
   mobEraser: '橡皮擦',
   toastScreenCaptured: '已擷取螢幕畫面！',
-  toastScreenCaptureCanceled: '已取消螢幕擷取'
+  toastScreenCaptureCanceled: '已取消螢幕擷取',
+  addBorder: '加白邊',
+  addBorderTitle: '四週延伸白邊（方便在圖片外圍寫字標註）',
+  toastBorderAdded: '已在四週新增白邊空間',
+  paperSizeMobile: '手機直向 (750 × 1200)',
+  moreColors: '更多顏色'
 } as const;
 
 export type TranslationKey = keyof typeof zhHant;
@@ -316,7 +321,12 @@ export const en: Record<TranslationKey, string> = {
   mobCrop: 'Crop',
   mobEraser: 'Eraser',
   toastScreenCaptured: 'Screen captured!',
-  toastScreenCaptureCanceled: 'Screen capture canceled'
+  toastScreenCaptureCanceled: 'Screen capture canceled',
+  addBorder: '+ Border',
+  addBorderTitle: 'Add white margin around image for outside annotations',
+  toastBorderAdded: 'Added white border around canvas',
+  paperSizeMobile: 'Mobile Portrait (750 × 1200)',
+  moreColors: 'More colors'
 };
 
 export const ja: Record<TranslationKey, string> = {
@@ -468,7 +478,12 @@ export const ja: Record<TranslationKey, string> = {
   mobCrop: '切り抜き',
   mobEraser: '消しゴム',
   toastScreenCaptured: '画面をキャプチャしました！',
-  toastScreenCaptureCanceled: '画面キャプチャをキャンセルしました'
+  toastScreenCaptureCanceled: '画面キャプチャをキャンセルしました',
+  addBorder: '白枠追加',
+  addBorderTitle: '周囲に白い余白を追加して外側に注釈を書けます',
+  toastBorderAdded: '周囲に白い余白を追加しました',
+  paperSizeMobile: 'スマホ縦向き (750 × 1200)',
+  moreColors: 'その他の色'
 };
 
 export const ko: Record<TranslationKey, string> = {
@@ -620,7 +635,12 @@ export const ko: Record<TranslationKey, string> = {
   mobCrop: '자르기',
   mobEraser: '지우개',
   toastScreenCaptured: '화면을 캡처했습니다!',
-  toastScreenCaptureCanceled: '화면 캡처가 취소되었습니다'
+  toastScreenCaptureCanceled: '화면 캡처가 취소되었습니다',
+  addBorder: '흰 여백',
+  addBorderTitle: '이미지 바깥에 주석을 달 수 있도록 흰 여백 추가',
+  toastBorderAdded: '캔버스 사방에 흰 여백이 추가되었습니다',
+  paperSizeMobile: '모바일 세로 (750 × 1200)',
+  moreColors: '더 많은 색상'
 };
 
 export const TRANSLATIONS: Record<Locale, Record<TranslationKey, string>> = {
