@@ -841,8 +841,25 @@ select.ui-select {
     gap: 8px !important;
   }
 
+  .subbar .style-preview-btn,
+  .subbar button.primary {
+    min-height: 40px;
+    padding: 8px 14px !important;
+    font-size: 13px !important;
+    border-radius: 10px;
+  }
+
   .subbar input[type="range"] {
-    width: 72px;
+    width: 96px;
+    height: 24px;
+  }
+
+  .draft-banner {
+    top: calc(64px + env(safe-area-inset-top));
+    bottom: auto;
+    right: 12px;
+    left: 12px;
+    justify-content: space-between;
   }
 
   body.mobile-subbar-open .subbar {

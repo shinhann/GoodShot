@@ -1157,7 +1157,9 @@ textOverlay.addEventListener('keydown', (e) => {
 textOverlay.addEventListener('blur', () => closeTextEditor(true));
 
 canvas.addEventListener('pointerdown', (e) => {
-  document.body.classList.remove('mobile-subbar-open');
+  if (!isBgCropping && !imageCropMode) {
+    document.body.classList.remove('mobile-subbar-open');
+  }
   mobileHud?.closePopovers();
   if (editingTextId) {
     closeTextEditor(true);
@@ -1840,6 +1842,9 @@ window.addEventListener('pointerup', () => {
           selectedId = activeObj.id;
           selectedIds = [activeObj.id];
         }
+      } else if (selectedId || selectedIds.length) {
+        selectedId = null;
+        selectedIds = [];
       }
       activeObj = null;
       updateSubbar();
@@ -2548,9 +2553,22 @@ btnBgCrop.addEventListener('click', () => {
     selectedIds = [];
     bgCropFreePoints = [];
     bgCropBox = fitBgCropBoxToRatio(bgCropRatio, canvas.width, canvas.height);
+    if (window.innerWidth < 768) {
+      document.body.classList.add('mobile-subbar-open');
+    }
+  } else {
+    document.body.classList.remove('mobile-subbar-open');
   }
   updateSubbar();
   render();
+});
+
+document.querySelector('.subbar')?.addEventListener('click', (e) => {
+  if (window.innerWidth >= 768) return;
+  const btn = (e.target as HTMLElement).closest('button');
+  if (!btn) return;
+  if (isBgCropping && btn.id !== 'btnBgCropApply' && btn.id !== 'btnBgCropCancel') return;
+  document.body.classList.remove('mobile-subbar-open');
 });
 btnBgCropRect.addEventListener('click', () => {
   bgCropMode = 'rect';

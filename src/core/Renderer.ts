@@ -583,8 +583,8 @@ export function drawRotateHandle(c: CanvasRenderingContext2D, x: number, y: numb
   c.stroke();
 
   c.shadowColor = 'transparent';
-  c.strokeStyle = '#1e293b';
-  c.fillStyle = '#1e293b';
+  c.strokeStyle = '#3b82f6';
+  c.fillStyle = '#3b82f6';
   c.lineWidth = 1.85 * uiScale;
   c.lineCap = 'round';
   c.lineJoin = 'round';
