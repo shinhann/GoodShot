@@ -153,20 +153,26 @@ export function pointInPolygon(pt: Point, poly: Point[]): boolean {
   return inside;
 }
 
-export function hitTest(objects: AnnotationObject[], pos: Point): { obj: AnnotationObject; mode: 'move' } | null {
+export function hitTest(
+  objects: AnnotationObject[],
+  pos: Point,
+  hitScale = 1
+): { obj: AnnotationObject; mode: 'move' } | null {
+  const segTol = 14 * hitScale;
+  const boxPad = 6 * hitScale;
   for (let i = objects.length - 1; i >= 0; i--) {
     const o = objects[i];
     if (o.type === 'arrow') {
-      if (distToSegment(pos.x, pos.y, o.x1, o.y1, o.x2, o.y2) <= 14) {
+      if (distToSegment(pos.x, pos.y, o.x1, o.y1, o.x2, o.y2) <= segTol) {
         return { obj: o, mode: 'move' };
       }
     } else if (o.type === 'shape' && o.shape === 'line') {
-      if (distToSegment(pos.x, pos.y, o.x, o.y, o.x + o.w, o.y + o.h) <= 14) {
+      if (distToSegment(pos.x, pos.y, o.x, o.y, o.x + o.w, o.y + o.h) <= segTol) {
         return { obj: o, mode: 'move' };
       }
     } else if (o.type === 'shape') {
       const b = getObjectBounds(o);
-      const pad = Math.max(10, o.strokeWidth);
+      const pad = Math.max(10 * hitScale, o.strokeWidth);
       const nearOuter =
         pos.x >= b.x - pad && pos.x <= b.x + b.w + pad && pos.y >= b.y - pad && pos.y <= b.y + b.h + pad;
       const insideInner =
@@ -184,12 +190,22 @@ export function hitTest(objects: AnnotationObject[], pos: Point): { obj: Annotat
       const cx = o.x + o.w / 2;
       const cy = o.y + o.h / 2;
       const local = rotatePoint(pos.x, pos.y, cx, cy, -o.rotation);
-      if (local.x >= o.x - 6 && local.x <= o.x + o.w + 6 && local.y >= o.y - 6 && local.y <= o.y + o.h + 6) {
+      if (
+        local.x >= o.x - boxPad &&
+        local.x <= o.x + o.w + boxPad &&
+        local.y >= o.y - boxPad &&
+        local.y <= o.y + o.h + boxPad
+      ) {
         return { obj: o, mode: 'move' };
       }
     } else {
       const b = getObjectBounds(o);
-      if (pos.x >= b.x - 6 && pos.x <= b.x + b.w + 6 && pos.y >= b.y - 6 && pos.y <= b.y + b.h + 6) {
+      if (
+        pos.x >= b.x - boxPad &&
+        pos.x <= b.x + b.w + boxPad &&
+        pos.y >= b.y - boxPad &&
+        pos.y <= b.y + b.h + boxPad
+      ) {
         return { obj: o, mode: 'move' };
       }
     }
@@ -207,15 +223,17 @@ export function hitTestSelectedUI(
   objects: AnnotationObject[],
   selectedId: string | null,
   selectedIds: string[],
-  pos: Point
+  pos: Point,
+  hitScale = 1
 ): SelectedUIHit | null {
+  const hr = 14 * hitScale;
   if (selectedIds.length > 1) {
     const gb = getGroupBounds(objects, selectedIds);
     if (gb) {
-      if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - gb.y) <= 14) {
+      if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - gb.y) <= hr) {
         return { mode: 'group-delete', cursor: 'pointer' };
       }
-      if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - (gb.y + gb.h)) <= 13) {
+      if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - (gb.y + gb.h)) <= hr) {
         return { mode: 'group-resize', cursor: 'nwse-resize' };
       }
       if (pos.x >= gb.x && pos.x <= gb.x + gb.w && pos.y >= gb.y && pos.y <= gb.y + gb.h) {
@@ -230,34 +248,34 @@ export function hitTestSelectedUI(
   if (!obj) return null;
 
   const dc = getDeleteBtnCenter(obj);
-  if (Math.hypot(pos.x - dc.x, pos.y - dc.y) <= 14) {
+  if (Math.hypot(pos.x - dc.x, pos.y - dc.y) <= hr) {
     return { mode: 'delete', obj, cursor: 'pointer' };
   }
 
   if (obj.type === 'arrow') {
     const b = getObjectBounds(obj);
-    if (Math.hypot(pos.x - (b.x + b.w + 6), pos.y - (b.y + b.h + 6)) <= 13) {
+    if (Math.hypot(pos.x - (b.x + b.w + 6), pos.y - (b.y + b.h + 6)) <= hr) {
       return { mode: 'resize-arrow', obj, cursor: 'nwse-resize' };
     }
-    if (Math.hypot(pos.x - obj.x1, pos.y - obj.y1) <= 13) {
+    if (Math.hypot(pos.x - obj.x1, pos.y - obj.y1) <= hr) {
       return { mode: 'start', obj, cursor: 'crosshair' };
     }
-    if (Math.hypot(pos.x - obj.x2, pos.y - obj.y2) <= 13) {
+    if (Math.hypot(pos.x - obj.x2, pos.y - obj.y2) <= hr) {
       return { mode: 'end', obj, cursor: 'crosshair' };
     }
   } else if (obj.type === 'shape' && obj.shape === 'line') {
-    if (Math.hypot(pos.x - obj.x, pos.y - obj.y) <= 13) {
+    if (Math.hypot(pos.x - obj.x, pos.y - obj.y) <= hr) {
       return { mode: 'line-start', obj, cursor: 'crosshair' };
     }
-    if (Math.hypot(pos.x - (obj.x + obj.w), pos.y - (obj.y + obj.h)) <= 13) {
+    if (Math.hypot(pos.x - (obj.x + obj.w), pos.y - (obj.y + obj.h)) <= hr) {
       return { mode: 'line-end', obj, cursor: 'crosshair' };
     }
   } else if (obj.type === 'image') {
     const h = getImageHandles(obj);
-    if (Math.hypot(pos.x - h.rotate.x, pos.y - h.rotate.y) <= 14) {
+    if (Math.hypot(pos.x - h.rotate.x, pos.y - h.rotate.y) <= hr) {
       return { mode: 'rotate-image', obj, cursor: 'grab' };
     }
-    if (Math.hypot(pos.x - h.resize.x, pos.y - h.resize.y) <= 14) {
+    if (Math.hypot(pos.x - h.resize.x, pos.y - h.resize.y) <= hr) {
       return { mode: 'resize-image', obj, cursor: 'nwse-resize' };
     }
   } else if (
@@ -269,7 +287,7 @@ export function hitTestSelectedUI(
     obj.type === 'shape'
   ) {
     const b = getObjectBounds(obj);
-    if (Math.hypot(pos.x - (b.x + b.w), pos.y - (b.y + b.h)) <= 13) {
+    if (Math.hypot(pos.x - (b.x + b.w), pos.y - (b.y + b.h)) <= hr) {
       return { mode: 'resize-' + obj.type, obj, cursor: 'nwse-resize' };
     }
   }

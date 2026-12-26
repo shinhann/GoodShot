@@ -38,6 +38,13 @@ import {
 } from './core/ProjectStorage';
 import { isEmbedMode, listenEmbedLoad, sendEmbedSave } from './core/EmbedBridge';
 import { renderScene } from './core/Renderer';
+import {
+  computePinchZoomScroll,
+  computeSizePresets,
+  downscaleImageIfNeeded,
+  getScreenUiScale,
+  type SizePresets
+} from './core/ViewportMath';
 import { createTranslator, getSavedLocale, saveLocale } from './i18n';
 import { ensureLocaleFontsLoaded, getLocaleFonts, loadCanvasFont } from './i18n/fonts';
 import { LOCALE_LABELS, type Locale, type TranslationKey } from './i18n/locales';
@@ -679,16 +686,75 @@ let lassoPoints: Point[] = [];
 let editingTextId: string | null = null;
 let toastTimer: number | undefined;
 
+const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+let currentPresets: SizePresets = computeSizePresets(920, 520);
+
+function getUiScale(): number {
+  return getScreenUiScale(getCurrentRenderedScale(), isCoarsePointer);
+}
+
+function getHitScale(): number {
+  return getUiScale();
+}
+
+function applyCanvasPresets(w: number, h: number): void {
+  currentPresets = computeSizePresets(w, h);
+  fontSizeInput.max = String(Math.max(240, currentPresets.text[2] * 3));
+  fontSizeInput.value = String(currentPresets.text[1]);
+  fontSizeVal.textContent = fontSizeInput.value;
+
+  arrowWidthInput.max = String(Math.max(60, currentPresets.arrow[2] * 2));
+  arrowWidthInput.value = String(currentPresets.arrow[1]);
+  arrowWidthVal.textContent = arrowWidthInput.value;
+
+  shapeStrokeWidthInput.max = String(Math.max(32, currentPresets.shape[2] * 2));
+  shapeStrokeWidthInput.value = String(currentPresets.shape[1]);
+  shapeStrokeWidthVal.textContent = shapeStrokeWidthInput.value;
+
+  stepSizeInput.max = String(Math.max(160, currentPresets.step[2] * 2));
+  stepSizeInput.value = String(currentPresets.step[1]);
+  stepSizeVal.textContent = stepSizeInput.value;
+
+  emojiSizeInput.max = String(Math.max(160, currentPresets.emoji[2] * 2));
+  emojiSizeInput.value = String(currentPresets.emoji[1]);
+  emojiSizeVal.textContent = emojiSizeInput.value;
+
+  if (currentPenMode === 'highlighter') {
+    penWidthInput.max = String(Math.max(48, currentPresets.highlighter[2] * 2));
+    penWidthInput.value = String(currentPresets.highlighter[1]);
+  } else {
+    penWidthInput.max = String(Math.max(24, currentPresets.pen[2] * 2));
+    penWidthInput.value = String(currentPresets.pen[1]);
+  }
+  penWidthVal.textContent = penWidthInput.value;
+}
+
 let zoomScale: number | null = null;
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 let isPinching = false;
+let pinchMode: 'canvas' | 'object' = 'canvas';
 let pinchStartDist = 0;
+let pinchStartAngle = 0;
 let pinchStartScale = 1;
+let pinchLastMid = { x: 0, y: 0 };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let pinchObjOrig: any = null;
 
 function getTouchDist(touches: TouchList): number {
   const dx = touches[0].clientX - touches[1].clientX;
   const dy = touches[0].clientY - touches[1].clientY;
   return Math.hypot(dx, dy);
+}
+
+function getTouchMid(touches: TouchList): Point {
+  return {
+    x: (touches[0].clientX + touches[1].clientX) / 2,
+    y: (touches[0].clientY + touches[1].clientY) / 2
+  };
+}
+
+function getTouchAngle(touches: TouchList): number {
+  return Math.atan2(touches[1].clientY - touches[0].clientY, touches[1].clientX - touches[0].clientX);
 }
 
 function applyZoom(): void {
@@ -814,6 +880,7 @@ function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = tr
     targetCtx,
     {
       bgImage,
+      uiScale: includeSelection ? getUiScale() : 1,
       objects,
       activeObj,
       selectedId,
@@ -1083,7 +1150,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 
   if (currentTool !== 'eraser') {
-    const ui = hitTestSelectedUI(objects, selectedId, selectedIds, pos);
+    const ui = hitTestSelectedUI(objects, selectedId, selectedIds, pos, getHitScale());
     if (ui) {
       if (ui.mode === 'group-delete') {
         saveHistory();
@@ -1134,7 +1201,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 
   if (currentTool === 'select') {
-    const hit = hitTest(objects, pos);
+    const hit = hitTest(objects, pos, getHitScale());
     if (hit) {
       selectedId = hit.obj.id;
       selectedIds = [hit.obj.id];
@@ -1146,6 +1213,16 @@ canvas.addEventListener('pointerdown', (e) => {
     } else {
       selectedId = null;
       selectedIds = [];
+      if (
+        zoomScale !== null ||
+        canvasWrap.scrollWidth > canvasWrap.clientWidth ||
+        canvasWrap.scrollHeight > canvasWrap.clientHeight
+      ) {
+        isPanningCanvas = true;
+        panStartClient = { x: e.clientX, y: e.clientY };
+        panStartScroll = { left: canvasWrap.scrollLeft, top: canvasWrap.scrollTop };
+        canvasWrap.classList.add('panning-active');
+      }
     }
     updateSubbar();
     render();
@@ -1159,7 +1236,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 
   if (currentTool === 'eraser') {
-    const hit = hitTest(objects, pos);
+    const hit = hitTest(objects, pos, getHitScale());
     if (hit) {
       saveHistory();
       objects = objects.filter((o) => o.id !== hit.obj.id);
@@ -1404,7 +1481,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
 
   if (!isDragging && !isDrawing && currentTool !== 'eraser') {
-    const ui = hitTestSelectedUI(objects, selectedId, selectedIds, pos);
+    const ui = hitTestSelectedUI(objects, selectedId, selectedIds, pos, getHitScale());
     if (ui && (currentTool !== 'lasso' || ui.mode.startsWith('group-'))) {
       canvas.style.cursor = ui.cursor;
     } else if (
@@ -2257,6 +2334,7 @@ btnPaperConfirm.addEventListener('click', async () => {
   btnBgCrop.classList.remove('active');
   canvas.width = width;
   canvas.height = height;
+  applyCanvasPresets(width, height);
   objects = [];
   historyManager.clear();
   selectedId = null;
@@ -2543,9 +2621,25 @@ canvasWrap.addEventListener(
       isPinching = true;
       isDrawing = false;
       isDragging = false;
+      isPanningCanvas = false;
       activeObj = null;
       pinchStartDist = getTouchDist(e.touches);
-      pinchStartScale = zoomScale === null ? getCurrentRenderedScale() : zoomScale;
+      pinchStartAngle = getTouchAngle(e.touches);
+      pinchLastMid = getTouchMid(e.touches);
+      const sel = selectedId ? objects.find((o) => o.id === selectedId) : null;
+      if (sel) {
+        pinchMode = 'object';
+        saveHistory();
+        pinchObjOrig =
+          sel.type === 'pen'
+            ? { ...sel, points: sel.points.map((p) => ({ ...p })) }
+            : { ...sel };
+      } else {
+        pinchMode = 'canvas';
+        pinchObjOrig = null;
+        pinchStartScale = zoomScale === null ? getCurrentRenderedScale() : zoomScale;
+      }
+      render();
     }
   },
   { passive: true }
@@ -2553,20 +2647,88 @@ canvasWrap.addEventListener(
 canvasWrap.addEventListener(
   'touchmove',
   (e) => {
-    if (isPinching && e.touches.length === 2) {
-      e.preventDefault();
-      const dist = getTouchDist(e.touches);
-      if (pinchStartDist > 10) {
-        const ratio = dist / pinchStartDist;
-        zoomScale = Math.max(0.25, Math.min(4, pinchStartScale * ratio));
-        applyZoom();
+    if (!isPinching || e.touches.length !== 2) return;
+    e.preventDefault();
+    const dist = getTouchDist(e.touches);
+    if (pinchStartDist <= 10) return;
+    const ratio = dist / pinchStartDist;
+
+    if (pinchMode === 'object' && pinchObjOrig && selectedId) {
+      const sel = objects.find((o) => o.id === selectedId);
+      if (!sel) return;
+      const angle = getTouchAngle(e.touches);
+      const dAngle = angle - pinchStartAngle;
+      if (sel.type === 'text' && pinchObjOrig.type === 'text') {
+        sel.fontSize = Math.max(12, Math.min(360, Math.round(pinchObjOrig.fontSize * ratio)));
+      } else if ((sel.type === 'step' || sel.type === 'emoji') && pinchObjOrig.size) {
+        sel.size = Math.max(16, Math.min(240, Math.round(pinchObjOrig.size * ratio)));
+      } else if (sel.type === 'image' && pinchObjOrig.type === 'image') {
+        const cx = pinchObjOrig.x + pinchObjOrig.w / 2;
+        const cy = pinchObjOrig.y + pinchObjOrig.h / 2;
+        sel.w = Math.max(24, pinchObjOrig.w * ratio);
+        sel.h = Math.max(24, pinchObjOrig.h * ratio);
+        sel.x = cx - sel.w / 2;
+        sel.y = cy - sel.h / 2;
+        sel.rotation = (pinchObjOrig.rotation || 0) + dAngle;
+      } else if ((sel.type === 'shape' || sel.type === 'mosaic' || sel.type === 'blur') && pinchObjOrig.w !== undefined) {
+        const cx = pinchObjOrig.x + pinchObjOrig.w / 2;
+        const cy = pinchObjOrig.y + pinchObjOrig.h / 2;
+        sel.w = pinchObjOrig.w * ratio;
+        sel.h = pinchObjOrig.h * ratio;
+        sel.x = cx - sel.w / 2;
+        sel.y = cy - sel.h / 2;
+      } else if (sel.type === 'arrow' && pinchObjOrig.type === 'arrow') {
+        const cx = (pinchObjOrig.x1 + pinchObjOrig.x2) / 2;
+        const cy = (pinchObjOrig.y1 + pinchObjOrig.y2) / 2;
+        sel.x1 = cx + (pinchObjOrig.x1 - cx) * ratio;
+        sel.y1 = cy + (pinchObjOrig.y1 - cy) * ratio;
+        sel.x2 = cx + (pinchObjOrig.x2 - cx) * ratio;
+        sel.y2 = cy + (pinchObjOrig.y2 - cy) * ratio;
+      } else if (sel.type === 'pen' && pinchObjOrig.type === 'pen' && pinchObjOrig.points.length) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        pinchObjOrig.points.forEach((p: Point) => {
+          minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+          maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+        });
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        sel.points = pinchObjOrig.points.map((p: Point) => ({
+          ...p,
+          x: cx + (p.x - cx) * ratio,
+          y: cy + (p.y - cy) * ratio
+        }));
       }
+      render();
+      return;
     }
+
+    const oldScale = getCurrentRenderedScale();
+    const newScale = Math.max(0.25, Math.min(4, pinchStartScale * ratio));
+    const wrapRect = canvasWrap.getBoundingClientRect();
+    const mid = getTouchMid(e.touches);
+    zoomScale = newScale;
+    applyZoom();
+    const scroll = computePinchZoomScroll({
+      oldScale,
+      newScale,
+      oldScrollLeft: canvasWrap.scrollLeft,
+      oldScrollTop: canvasWrap.scrollTop,
+      focalOffsetX: mid.x - wrapRect.left,
+      focalOffsetY: mid.y - wrapRect.top,
+      panDx: mid.x - pinchLastMid.x,
+      panDy: mid.y - pinchLastMid.y
+    });
+    canvasWrap.scrollLeft = scroll.scrollLeft;
+    canvasWrap.scrollTop = scroll.scrollTop;
+    pinchLastMid = mid;
   },
   { passive: false }
 );
 canvasWrap.addEventListener('touchend', (e) => {
-  if (e.touches.length < 2) isPinching = false;
+  if (e.touches.length < 2) {
+    isPinching = false;
+    pinchObjOrig = null;
+  }
 });
 
 btnDelete.addEventListener('click', () => {
@@ -2736,14 +2898,16 @@ function loadBgOrProjectFile(file: File | undefined): void {
   const reader = new FileReader();
   reader.onload = (ev) => {
     const img = new Image();
-    img.onload = () => {
-      bgImage = img;
-      origBgImage = img;
+    img.onload = async () => {
+      const { img: finalImg } = await downscaleImageIfNeeded(img, 2400);
+      bgImage = finalImg;
+      origBgImage = finalImg;
       paperMode = false;
       isBgCropping = false;
       btnBgCrop.classList.remove('active');
-      canvas.width = img.width;
-      canvas.height = img.height;
+      canvas.width = finalImg.width;
+      canvas.height = finalImg.height;
+      applyCanvasPresets(finalImg.width, finalImg.height);
       objects = [];
       historyManager.clear();
       selectedId = null;
@@ -3002,11 +3166,16 @@ window.addEventListener('keydown', (e) => {
   } else if (ctrl && key === 'y') {
     e.preventDefault();
     restoreRedo();
-  } else if (ctrl && key === 'c' && selectedId) {
-    const sel = objects.find((o) => o.id === selectedId);
-    if (sel) {
-      clipboardObj = sel;
-      showToast('已複製選取物件');
+  } else if (ctrl && key === 'c') {
+    if (selectedId) {
+      const sel = objects.find((o) => o.id === selectedId);
+      if (sel) {
+        clipboardObj = sel;
+        showToast('已複製選取物件');
+      }
+    } else {
+      e.preventDefault();
+      btnCopyImage.click();
     }
   } else if (ctrl && key === 'd' && selectedId) {
     e.preventDefault();
@@ -3087,6 +3256,7 @@ function initDemo(): void {
     paperMode = false;
     canvas.width = img.width;
     canvas.height = img.height;
+    applyCanvasPresets(img.width, img.height);
     zoomScale = null;
     applyZoom();
     updateSubbar();

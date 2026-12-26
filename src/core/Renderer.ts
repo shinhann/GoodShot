@@ -327,7 +327,9 @@ export function drawImageObj(c: CanvasRenderingContext2D, obj: ImageObject): voi
   c.restore();
 }
 
-export function drawMask(c: CanvasRenderingContext2D, obj: MaskObject): void {
+const maskCache = new WeakMap<MaskObject, { key: string; canvas: HTMLCanvasElement }>();
+
+export function drawMask(c: CanvasRenderingContext2D, obj: MaskObject, useCache = true): void {
   let { x, y, w, h } = obj;
   const { type, shape, strength } = obj;
   if (w < 0) {
@@ -346,6 +348,24 @@ export function drawMask(c: CanvasRenderingContext2D, obj: MaskObject): void {
   const rh = Math.min(c.canvas.height - ry, Math.floor(h));
   if (rw <= 0 || rh <= 0) return;
 
+  const cacheKey = `${c.canvas.width}x${c.canvas.height}:${rx},${ry},${rw},${rh}:${type}:${shape}:${strength}`;
+  if (useCache) {
+    const cached = maskCache.get(obj);
+    if (cached && cached.key === cacheKey) {
+      c.save();
+      c.beginPath();
+      if (shape === 'ellipse') {
+        c.ellipse(rx + rw / 2, ry + rh / 2, rw / 2, rh / 2, 0, 0, Math.PI * 2);
+      } else {
+        c.rect(rx, ry, rw, rh);
+      }
+      c.clip();
+      c.drawImage(cached.canvas, rx, ry);
+      c.restore();
+      return;
+    }
+  }
+
   c.save();
   c.beginPath();
   if (shape === 'ellipse') {
@@ -355,6 +375,11 @@ export function drawMask(c: CanvasRenderingContext2D, obj: MaskObject): void {
   }
   c.clip();
 
+  const outMask = document.createElement('canvas');
+  outMask.width = rw;
+  outMask.height = rh;
+  const octx = outMask.getContext('2d');
+
   if (type === 'mosaic') {
     const blockSize = Math.max(4, Number(strength) || 14);
     const sw = Math.max(1, Math.ceil(rw / blockSize));
@@ -363,110 +388,120 @@ export function drawMask(c: CanvasRenderingContext2D, obj: MaskObject): void {
     temp.width = sw;
     temp.height = sh;
     const tctx = temp.getContext('2d');
-    if (tctx) {
+    if (tctx && octx) {
       tctx.drawImage(c.canvas, rx, ry, rw, rh, 0, 0, sw, sh);
-      c.imageSmoothingEnabled = false;
-      c.drawImage(temp, 0, 0, sw, sh, rx, ry, rw, rh);
+      octx.imageSmoothingEnabled = false;
+      octx.drawImage(temp, 0, 0, sw, sh, 0, 0, rw, rh);
+      c.drawImage(outMask, rx, ry);
+      if (useCache) maskCache.set(obj, { key: cacheKey, canvas: outMask });
     }
-  } else {
-    const temp = document.createElement('canvas');
-    temp.width = rw;
-    temp.height = rh;
-    const tctx = temp.getContext('2d');
-    if (tctx) {
-      tctx.filter = `blur(${Math.max(2, (Number(strength) || 14) * 0.7)}px)`;
-      tctx.drawImage(c.canvas, rx, ry, rw, rh, 0, 0, rw, rh);
-      c.drawImage(temp, rx, ry);
-    }
+  } else if (octx) {
+    octx.filter = `blur(${Math.max(2, (Number(strength) || 14) * 0.7)}px)`;
+    octx.drawImage(c.canvas, rx, ry, rw, rh, 0, 0, rw, rh);
+    c.drawImage(outMask, rx, ry);
+    if (useCache) maskCache.set(obj, { key: cacheKey, canvas: outMask });
   }
   c.restore();
 }
 
-export function drawHandle(c: CanvasRenderingContext2D, x: number, y: number, color = '#3b82f6'): void {
+export function drawHandle(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  color = '#3b82f6',
+  uiScale = 1
+): void {
   c.save();
   c.fillStyle = '#fff';
   c.strokeStyle = color;
-  c.lineWidth = 2.5;
+  c.lineWidth = 2.5 * uiScale;
   c.beginPath();
-  c.arc(x, y, 7, 0, Math.PI * 2);
+  c.arc(x, y, 7 * uiScale, 0, Math.PI * 2);
   c.fill();
   c.stroke();
   c.restore();
 }
 
-export function drawGroupSelection(c: CanvasRenderingContext2D, b: Bounds): void {
+export function drawGroupSelection(c: CanvasRenderingContext2D, b: Bounds, uiScale = 1): void {
   c.save();
   c.strokeStyle = '#3b82f6';
-  c.lineWidth = 2;
-  c.setLineDash([6, 4]);
+  c.lineWidth = 2 * uiScale;
+  c.setLineDash([6 * uiScale, 4 * uiScale]);
   c.strokeRect(b.x, b.y, b.w, b.h);
   c.restore();
 
-  drawHandle(c, b.x + b.w, b.y + b.h);
+  drawHandle(c, b.x + b.w, b.y + b.h, '#3b82f6', uiScale);
 
   const dx = b.x + b.w;
   const dy = b.y;
+  const r = 11 * uiScale;
+  const xOff = 4 * uiScale;
   c.save();
   c.fillStyle = '#ef4444';
   c.strokeStyle = '#ffffff';
-  c.lineWidth = 2;
+  c.lineWidth = 2 * uiScale;
   c.shadowColor = 'rgba(0,0,0,0.35)';
-  c.shadowBlur = 6;
+  c.shadowBlur = 6 * uiScale;
   c.beginPath();
-  c.arc(dx, dy, 11, 0, Math.PI * 2);
+  c.arc(dx, dy, r, 0, Math.PI * 2);
   c.fill();
   c.stroke();
   c.shadowColor = 'transparent';
   c.strokeStyle = '#ffffff';
-  c.lineWidth = 2.2;
+  c.lineWidth = 2.2 * uiScale;
   c.lineCap = 'round';
   c.beginPath();
-  c.moveTo(dx - 4, dy - 4);
-  c.lineTo(dx + 4, dy + 4);
-  c.moveTo(dx + 4, dy - 4);
-  c.lineTo(dx - 4, dy + 4);
+  c.moveTo(dx - xOff, dy - xOff);
+  c.lineTo(dx + xOff, dy + xOff);
+  c.moveTo(dx + xOff, dy - xOff);
+  c.lineTo(dx - xOff, dy + xOff);
   c.stroke();
   c.restore();
 }
 
-export function drawRotateHandle(c: CanvasRenderingContext2D, x: number, y: number): void {
+export function drawRotateHandle(c: CanvasRenderingContext2D, x: number, y: number, uiScale = 1): void {
   c.save();
   c.fillStyle = '#ffffff';
   c.strokeStyle = '#3b82f6';
-  c.lineWidth = 2;
+  c.lineWidth = 2 * uiScale;
   c.shadowColor = 'rgba(0,0,0,0.28)';
-  c.shadowBlur = 5;
+  c.shadowBlur = 5 * uiScale;
   c.beginPath();
-  c.arc(x, y, 10, 0, Math.PI * 2);
+  c.arc(x, y, 10 * uiScale, 0, Math.PI * 2);
   c.fill();
   c.stroke();
 
   c.shadowColor = 'transparent';
   c.strokeStyle = '#1e293b';
-  c.lineWidth = 1.9;
+  c.lineWidth = 1.9 * uiScale;
   c.lineCap = 'round';
   c.lineJoin = 'round';
+  const ar = 4.5 * uiScale;
   c.beginPath();
-  c.arc(x, y, 4.5, -Math.PI * 0.75, Math.PI * 0.65);
+  c.arc(x, y, ar, -Math.PI * 0.75, Math.PI * 0.65);
   c.stroke();
 
-  // Arrow head at the end of the arc
-  const ax = x + Math.cos(Math.PI * 0.65) * 4.5;
-  const ay = y + Math.sin(Math.PI * 0.65) * 4.5;
+  const ax = x + Math.cos(Math.PI * 0.65) * ar;
+  const ay = y + Math.sin(Math.PI * 0.65) * ar;
   c.beginPath();
-  c.moveTo(ax - 2.6, ay - 0.5);
-  c.lineTo(ax + 0.5, ay + 0.2);
-  c.lineTo(ax - 0.5, ay + 2.8);
+  c.moveTo(ax - 2.6 * uiScale, ay - 0.5 * uiScale);
+  c.lineTo(ax + 0.5 * uiScale, ay + 0.2 * uiScale);
+  c.lineTo(ax - 0.5 * uiScale, ay + 2.8 * uiScale);
   c.stroke();
   c.restore();
 }
 
-export function drawSelection(c: CanvasRenderingContext2D, obj: AnnotationObject, isPrimary: boolean): void {
+export function drawSelection(
+  c: CanvasRenderingContext2D,
+  obj: AnnotationObject,
+  isPrimary: boolean,
+  uiScale = 1
+): void {
   const b = getObjectBounds(obj);
   c.save();
   c.strokeStyle = '#3b82f6';
-  c.lineWidth = 1.5;
-  c.setLineDash([5, 4]);
+  c.lineWidth = 1.5 * uiScale;
+  c.setLineDash([5 * uiScale, 4 * uiScale]);
   if (obj.type === 'image' && obj.rotation) {
     const cx = obj.x + obj.w / 2;
     const cy = obj.y + obj.h / 2;
@@ -481,16 +516,16 @@ export function drawSelection(c: CanvasRenderingContext2D, obj: AnnotationObject
   if (!isPrimary) return;
 
   if (obj.type === 'arrow') {
-    drawHandle(c, obj.x1, obj.y1);
-    drawHandle(c, obj.x2, obj.y2);
-    drawHandle(c, b.x + b.w + 6, b.y + b.h + 6);
+    drawHandle(c, obj.x1, obj.y1, '#3b82f6', uiScale);
+    drawHandle(c, obj.x2, obj.y2, '#3b82f6', uiScale);
+    drawHandle(c, b.x + b.w + 6, b.y + b.h + 6, '#3b82f6', uiScale);
   } else if (obj.type === 'shape' && obj.shape === 'line') {
-    drawHandle(c, obj.x, obj.y);
-    drawHandle(c, obj.x + obj.w, obj.y + obj.h);
+    drawHandle(c, obj.x, obj.y, '#3b82f6', uiScale);
+    drawHandle(c, obj.x + obj.w, obj.y + obj.h, '#3b82f6', uiScale);
   } else if (obj.type === 'image') {
     const h = getImageHandles(obj);
-    drawHandle(c, h.resize.x, h.resize.y);
-    drawRotateHandle(c, h.rotate.x, h.rotate.y);
+    drawHandle(c, h.resize.x, h.resize.y, '#3b82f6', uiScale);
+    drawRotateHandle(c, h.rotate.x, h.rotate.y, uiScale);
   } else if (
     obj.type === 'emoji' ||
     obj.type === 'step' ||
@@ -499,29 +534,31 @@ export function drawSelection(c: CanvasRenderingContext2D, obj: AnnotationObject
     obj.type === 'blur' ||
     obj.type === 'shape'
   ) {
-    drawHandle(c, b.x + b.w, b.y + b.h);
+    drawHandle(c, b.x + b.w, b.y + b.h, '#3b82f6', uiScale);
   }
 
   const dc = getDeleteBtnCenter(obj);
+  const dr = 11 * uiScale;
+  const xOff = 4 * uiScale;
   c.save();
   c.fillStyle = '#ef4444';
   c.strokeStyle = '#ffffff';
-  c.lineWidth = 2;
+  c.lineWidth = 2 * uiScale;
   c.shadowColor = 'rgba(0,0,0,0.35)';
-  c.shadowBlur = 6;
+  c.shadowBlur = 6 * uiScale;
   c.beginPath();
-  c.arc(dc.x, dc.y, 11, 0, Math.PI * 2);
+  c.arc(dc.x, dc.y, dr, 0, Math.PI * 2);
   c.fill();
   c.stroke();
   c.shadowColor = 'transparent';
   c.strokeStyle = '#ffffff';
-  c.lineWidth = 2.2;
+  c.lineWidth = 2.2 * uiScale;
   c.lineCap = 'round';
   c.beginPath();
-  c.moveTo(dc.x - 4, dc.y - 4);
-  c.lineTo(dc.x + 4, dc.y + 4);
-  c.moveTo(dc.x + 4, dc.y - 4);
-  c.lineTo(dc.x - 4, dc.y + 4);
+  c.moveTo(dc.x - xOff, dc.y - xOff);
+  c.lineTo(dc.x + xOff, dc.y + xOff);
+  c.moveTo(dc.x + xOff, dc.y - xOff);
+  c.lineTo(dc.x - xOff, dc.y + xOff);
   c.stroke();
   c.restore();
 }
@@ -530,6 +567,7 @@ export interface RenderState {
   bgImage: HTMLImageElement | null;
   bgWidth?: number;
   bgHeight?: number;
+  uiScale?: number;
   objects: AnnotationObject[];
   activeObj: AnnotationObject | null;
   selectedId: string | null;
@@ -554,6 +592,7 @@ export function renderScene(
 ): void {
   const cw = state.bgWidth ?? targetCtx.canvas.width;
   const ch = state.bgHeight ?? targetCtx.canvas.height;
+  const uiScale = state.uiScale ?? 1;
   if (state.bgWidth === undefined) {
     targetCtx.clearRect(0, 0, cw, ch);
   }
@@ -561,11 +600,12 @@ export function renderScene(
     targetCtx.drawImage(state.bgImage, 0, 0, cw, ch);
   }
 
+  const bypassCache = state.bgWidth !== undefined;
   for (const o of state.objects) {
-    if (o.type === 'mosaic' || o.type === 'blur') drawMask(targetCtx, o);
+    if (o.type === 'mosaic' || o.type === 'blur') drawMask(targetCtx, o, !bypassCache);
   }
   if (state.activeObj && (state.activeObj.type === 'mosaic' || state.activeObj.type === 'blur')) {
-    drawMask(targetCtx, state.activeObj);
+    drawMask(targetCtx, state.activeObj, false);
   }
 
   // Spotlight dimming layer (above background & masks, below annotations)
@@ -598,10 +638,10 @@ export function renderScene(
 
   if (state.selectedIds.length > 1) {
     const gb = getGroupBounds(state.objects, state.selectedIds);
-    if (gb) drawGroupSelection(targetCtx, gb);
+    if (gb) drawGroupSelection(targetCtx, gb, uiScale);
   } else if (state.selectedId) {
     const sel = state.objects.find((o) => o.id === state.selectedId);
-    if (sel) drawSelection(targetCtx, sel, true);
+    if (sel) drawSelection(targetCtx, sel, true, uiScale);
   }
 
   if (state.currentTool === 'lasso' && state.lassoPoints.length > 1) {
@@ -674,7 +714,7 @@ export function renderScene(
       targetCtx.lineWidth = 2;
       targetCtx.strokeRect(b.x, b.y, b.w, b.h);
 
-      getBgCropHandles(b).forEach((h) => drawHandle(targetCtx, h.x, h.y));
+      getBgCropHandles(b).forEach((h) => drawHandle(targetCtx, h.x, h.y, '#3b82f6', uiScale));
       targetCtx.restore();
     } else if (state.bgCropMode === 'free' && state.bgCropFreePoints.length > 1) {
       targetCtx.save();
