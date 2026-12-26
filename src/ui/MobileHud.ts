@@ -39,6 +39,7 @@ export interface MobileHudController {
   setHistoryState: (canUndo: boolean, canRedo: boolean) => void;
   setEmbedMode: (isEmbed: boolean) => void;
   setDrawingActive: (drawing: boolean) => void;
+  openEmojiTray: () => void;
   updateStrip: (state: MobileStripState) => void;
   closePopovers: () => void;
   updateTranslations: (t: (key: TranslationKey) => string) => void;
@@ -357,8 +358,12 @@ export function createMobileHud(
       parts.push(btn('arrowStyle', 'tapered', 'north_east', state.arrowStyle === 'tapered', t('arrowTapered')));
       parts.push(btn('arrowStyle', 'rounded', 'arrow_upward', state.arrowStyle === 'rounded', t('arrowRounded')));
     } else if (state.tool === 'text') {
-      parts.push(btn('textStyle', 'capsule', 'title', state.textStyle === 'capsule', t('textCapsule')));
-      parts.push(btn('textStyle', 'outline', 'border_color', state.textStyle === 'outline', t('textOutline')));
+      parts.push(
+        `<button type="button" class="mob-strip-btn ${state.textStyle === 'capsule' ? 'active' : ''}" data-strip-action="textStyle" data-strip-val="capsule" title="${t('textCapsule')}"><span class="mob-t-badge mob-t-capsule">T</span></button>`
+      );
+      parts.push(
+        `<button type="button" class="mob-strip-btn ${state.textStyle === 'outline' ? 'active' : ''}" data-strip-action="textStyle" data-strip-val="outline" title="${t('textOutline')}"><span class="mob-t-badge mob-t-outline">T</span></button>`
+      );
     } else if (state.tool === 'step') {
       parts.push(btn('stepStyle', 'circle', 'looks_one', state.stepStyle === 'circle', t('stepCircle')));
       parts.push(btn('stepStyle', 'circled', 'circle', state.stepStyle === 'circled', t('stepCircled')));
@@ -437,6 +442,10 @@ export function createMobileHud(
     setDrawingActive: (drawing: boolean) => {
       rightStrip.classList.toggle('drawing-hidden', drawing);
       emojiTray.classList.toggle('drawing-hidden', drawing);
+    },
+    openEmojiTray: () => {
+      closePopovers();
+      emojiTray.classList.remove('hidden');
     },
     updateStrip,
     closePopovers,

@@ -15,7 +15,7 @@ import type {
 } from '../types/editor';
 import { getContrastStroke, getContrastText } from './colors';
 import { getBgCropHandles } from './CropManager';
-import { getDeleteBtnCenter, getGroupBounds, getImageHandles, getObjectBounds } from './HitTest';
+import { getArrowCurveMidpoint, getDeleteBtnCenter, getGroupBounds, getImageHandles, getObjectBounds } from './HitTest';
 
 export function formatCircledNumber(n: number): string {
   if (n >= 1 && n <= 20) return String.fromCharCode(0x245f + n);
@@ -106,16 +106,117 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
   const dy = y2 - y1;
   const len = Math.hypot(dx, dy);
   if (len < 6) return;
-  const angle = Math.atan2(dy, dx);
   const stroke = getContrastStroke(color);
   const widthScale = (obj.width !== undefined ? obj.width : 8) / 8;
+
+  if (obj.cx !== undefined && obj.cy !== undefined) {
+    const cx = obj.cx;
+    const cy = obj.cy;
+    const tx = x2 - cx;
+    const ty = y2 - cy;
+    const endAngle = Math.hypot(tx, ty) > 1 ? Math.atan2(ty, tx) : Math.atan2(dy, dx);
+    const cosA = Math.cos(endAngle);
+    const sinA = Math.sin(endAngle);
+
+    c.save();
+    if (obj.shadow !== false) {
+      c.shadowColor = 'rgba(0, 0, 0, 0.25)';
+      c.shadowBlur = 8;
+      c.shadowOffsetY = 2;
+    }
+
+    if (style === 'tapered') {
+      const tailR = Math.max(2, len * 0.025 * widthScale);
+      const neckW = Math.max(5, len * 0.09 * widthScale);
+      const headL = Math.max(16, len * 0.32 * Math.max(0.75, widthScale));
+      const headW = Math.max(14, len * 0.25 * widthScale);
+      const notch = headL * 0.22;
+      const neckDist = Math.max(4, headL - notch);
+      const neckTargetX = x2 - cosA * neckDist;
+      const neckTargetY = y2 - sinA * neckDist;
+
+      const steps = 16;
+      const leftPts: Array<{ x: number; y: number }> = [];
+      const rightPts: Array<{ x: number; y: number }> = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const mt = 1 - t;
+        const px = mt * mt * x1 + 2 * mt * t * cx + t * t * neckTargetX;
+        const py = mt * mt * y1 + 2 * mt * t * cy + t * t * neckTargetY;
+        const dtx = 2 * mt * (cx - x1) + 2 * t * (neckTargetX - cx);
+        const dty = 2 * mt * (cy - y1) + 2 * t * (neckTargetY - cy);
+        const dLen = Math.hypot(dtx, dty) || 1;
+        const nx = -dty / dLen;
+        const ny = dtx / dLen;
+        const hw = tailR + (neckW / 2 - tailR) * t;
+        leftPts.push({ x: px + nx * hw, y: py + ny * hw });
+        rightPts.push({ x: px - nx * hw, y: py - ny * hw });
+      }
+
+      const baseX = x2 - cosA * headL;
+      const baseY = y2 - sinA * headL;
+      const perpX = -sinA;
+      const perpY = cosA;
+
+      c.beginPath();
+      c.moveTo(leftPts[0].x, leftPts[0].y);
+      for (let i = 1; i < leftPts.length; i++) c.lineTo(leftPts[i].x, leftPts[i].y);
+      c.lineTo(baseX + perpX * (headW / 2), baseY + perpY * (headW / 2));
+      c.lineTo(x2, y2);
+      c.lineTo(baseX - perpX * (headW / 2), baseY - perpY * (headW / 2));
+      for (let i = rightPts.length - 1; i >= 0; i--) c.lineTo(rightPts[i].x, rightPts[i].y);
+      c.closePath();
+
+      c.lineJoin = 'round';
+      c.strokeStyle = stroke;
+      c.lineWidth = Math.max(3, 6 * widthScale);
+      c.stroke();
+      c.shadowColor = 'transparent';
+      c.fillStyle = color;
+      c.fill();
+    } else {
+      const sw = Math.max(2.5, len * 0.055 * widthScale);
+      const hl = Math.max(14, len * 0.28 * Math.max(0.75, widthScale));
+      const wy = hl * 0.65;
+      const baseX = x2 - cosA * hl;
+      const baseY = y2 - sinA * hl;
+      const perpX = -sinA;
+      const perpY = cosA;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+
+      const path = () => {
+        c.beginPath();
+        c.moveTo(x1, y1);
+        c.quadraticCurveTo(cx, cy, x2 - cosA * 2, y2 - sinA * 2);
+        c.moveTo(baseX + perpX * wy, baseY + perpY * wy);
+        c.lineTo(x2, y2);
+        c.lineTo(baseX - perpX * wy, baseY - perpY * wy);
+      };
+      path();
+      c.strokeStyle = stroke;
+      c.lineWidth = sw + Math.max(7, sw * 0.45);
+      c.stroke();
+      c.shadowColor = 'transparent';
+      path();
+      c.strokeStyle = color;
+      c.lineWidth = sw;
+      c.stroke();
+    }
+    c.restore();
+    return;
+  }
+
+  const angle = Math.atan2(dy, dx);
 
   c.save();
   c.translate(x1, y1);
   c.rotate(angle);
-  c.shadowColor = 'rgba(0, 0, 0, 0.25)';
-  c.shadowBlur = 8;
-  c.shadowOffsetY = 2;
+  if (obj.shadow !== false) {
+    c.shadowColor = 'rgba(0, 0, 0, 0.25)';
+    c.shadowBlur = 8;
+    c.shadowOffsetY = 2;
+  }
 
   if (style === 'tapered') {
     const tailR = Math.max(2, len * 0.025 * widthScale);
@@ -486,17 +587,28 @@ export function drawRotateHandle(c: CanvasRenderingContext2D, x: number, y: numb
   c.lineWidth = 1.9 * uiScale;
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  const ar = 4.5 * uiScale;
+  const ar = 5.2 * uiScale;
+  const cy = y + 1.2 * uiScale;
+  const startA = -Math.PI * 0.88;
+  const endA = -Math.PI * 0.12;
   c.beginPath();
-  c.arc(x, y, ar, -Math.PI * 0.75, Math.PI * 0.65);
+  c.arc(x, cy, ar, startA, endA);
   c.stroke();
 
-  const ax = x + Math.cos(Math.PI * 0.65) * ar;
-  const ay = y + Math.sin(Math.PI * 0.65) * ar;
+  const lx = x + Math.cos(startA) * ar;
+  const ly = cy + Math.sin(startA) * ar;
   c.beginPath();
-  c.moveTo(ax - 2.6 * uiScale, ay - 0.5 * uiScale);
-  c.lineTo(ax + 0.5 * uiScale, ay + 0.2 * uiScale);
-  c.lineTo(ax - 0.5 * uiScale, ay + 2.8 * uiScale);
+  c.moveTo(lx - 1.2 * uiScale, ly - 2.6 * uiScale);
+  c.lineTo(lx, ly);
+  c.lineTo(lx + 2.8 * uiScale, ly - 0.6 * uiScale);
+  c.stroke();
+
+  const rx = x + Math.cos(endA) * ar;
+  const ry = cy + Math.sin(endA) * ar;
+  c.beginPath();
+  c.moveTo(rx - 2.8 * uiScale, ry - 0.6 * uiScale);
+  c.lineTo(rx, ry);
+  c.lineTo(rx + 1.2 * uiScale, ry - 2.6 * uiScale);
   c.stroke();
   c.restore();
 }
@@ -526,9 +638,10 @@ export function drawSelection(
   if (!isPrimary) return;
 
   if (obj.type === 'arrow') {
+    const mid = getArrowCurveMidpoint(obj);
     drawHandle(c, obj.x1, obj.y1, '#3b82f6', uiScale);
     drawHandle(c, obj.x2, obj.y2, '#3b82f6', uiScale);
-    drawHandle(c, b.x + b.w + 6, b.y + b.h + 6, '#3b82f6', uiScale);
+    drawHandle(c, mid.x, mid.y, '#22c55e', uiScale);
   } else if (obj.type === 'shape' && obj.shape === 'line') {
     drawHandle(c, obj.x, obj.y, '#3b82f6', uiScale);
     drawHandle(c, obj.x + obj.w, obj.y + obj.h, '#3b82f6', uiScale);
@@ -654,20 +767,20 @@ export function renderScene(
     if (sel) drawSelection(targetCtx, sel, true, uiScale);
   }
 
-  if (state.currentTool === 'lasso' && state.lassoPoints.length > 1) {
+  if (state.currentTool === 'lasso' && state.lassoPoints.length >= 2) {
+    const p0 = state.lassoPoints[0];
+    const p1 = state.lassoPoints[state.lassoPoints.length - 1];
+    const rx = Math.min(p0.x, p1.x);
+    const ry = Math.min(p0.y, p1.y);
+    const rw = Math.abs(p1.x - p0.x);
+    const rh = Math.abs(p1.y - p0.y);
     targetCtx.save();
     targetCtx.strokeStyle = '#60a5fa';
     targetCtx.fillStyle = 'rgba(59,130,246,0.18)';
     targetCtx.lineWidth = 2;
     targetCtx.setLineDash([5, 4]);
-    targetCtx.beginPath();
-    targetCtx.moveTo(state.lassoPoints[0].x, state.lassoPoints[0].y);
-    for (let i = 1; i < state.lassoPoints.length; i++) {
-      targetCtx.lineTo(state.lassoPoints[i].x, state.lassoPoints[i].y);
-    }
-    targetCtx.closePath();
-    targetCtx.fill();
-    targetCtx.stroke();
+    targetCtx.fillRect(rx, ry, rw, rh);
+    targetCtx.strokeRect(rx, ry, rw, rh);
     targetCtx.restore();
   }
 

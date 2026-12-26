@@ -37,12 +37,28 @@ export function getImageBounds(obj: ImageObject): Bounds {
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
 
+export function getArrowControlPoint(obj: { x1: number; y1: number; x2: number; y2: number; cx?: number; cy?: number }): Point {
+  return {
+    x: obj.cx !== undefined ? obj.cx : (obj.x1 + obj.x2) / 2,
+    y: obj.cy !== undefined ? obj.cy : (obj.y1 + obj.y2) / 2
+  };
+}
+
+export function getArrowCurveMidpoint(obj: { x1: number; y1: number; x2: number; y2: number; cx?: number; cy?: number }): Point {
+  const ctrl = getArrowControlPoint(obj);
+  return {
+    x: 0.25 * obj.x1 + 0.5 * ctrl.x + 0.25 * obj.x2,
+    y: 0.25 * obj.y1 + 0.5 * ctrl.y + 0.25 * obj.y2
+  };
+}
+
 export function getObjectBounds(obj: AnnotationObject): Bounds {
   if (obj.type === 'arrow') {
-    const minX = Math.min(obj.x1, obj.x2) - 10;
-    const minY = Math.min(obj.y1, obj.y2) - 10;
-    const maxX = Math.max(obj.x1, obj.x2) + 10;
-    const maxY = Math.max(obj.y1, obj.y2) + 10;
+    const mid = getArrowCurveMidpoint(obj);
+    const minX = Math.min(obj.x1, obj.x2, mid.x) - 10;
+    const minY = Math.min(obj.y1, obj.y2, mid.y) - 10;
+    const maxX = Math.max(obj.x1, obj.x2, mid.x) + 10;
+    const maxY = Math.max(obj.y1, obj.y2, mid.y) + 10;
     return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
   }
   if (obj.type === 'text') {
@@ -163,7 +179,25 @@ export function hitTest(
   for (let i = objects.length - 1; i >= 0; i--) {
     const o = objects[i];
     if (o.type === 'arrow') {
-      if (distToSegment(pos.x, pos.y, o.x1, o.y1, o.x2, o.y2) <= segTol) {
+      if (o.cx !== undefined && o.cy !== undefined) {
+        const steps = 10;
+        let hitCurve = false;
+        let px = o.x1;
+        let py = o.y1;
+        for (let s = 1; s <= steps; s++) {
+          const t = s / steps;
+          const mt = 1 - t;
+          const qx = mt * mt * o.x1 + 2 * mt * t * o.cx + t * t * o.x2;
+          const qy = mt * mt * o.y1 + 2 * mt * t * o.cy + t * t * o.y2;
+          if (distToSegment(pos.x, pos.y, px, py, qx, qy) <= segTol) {
+            hitCurve = true;
+            break;
+          }
+          px = qx;
+          py = qy;
+        }
+        if (hitCurve) return { obj: o, mode: 'move' };
+      } else if (distToSegment(pos.x, pos.y, o.x1, o.y1, o.x2, o.y2) <= segTol) {
         return { obj: o, mode: 'move' };
       }
     } else if (o.type === 'shape' && o.shape === 'line') {
@@ -253,15 +287,15 @@ export function hitTestSelectedUI(
   }
 
   if (obj.type === 'arrow') {
-    const b = getObjectBounds(obj);
-    if (Math.hypot(pos.x - (b.x + b.w + 6), pos.y - (b.y + b.h + 6)) <= hr) {
-      return { mode: 'resize-arrow', obj, cursor: 'nwse-resize' };
-    }
     if (Math.hypot(pos.x - obj.x1, pos.y - obj.y1) <= hr) {
       return { mode: 'start', obj, cursor: 'crosshair' };
     }
     if (Math.hypot(pos.x - obj.x2, pos.y - obj.y2) <= hr) {
       return { mode: 'end', obj, cursor: 'crosshair' };
+    }
+    const mid = getArrowCurveMidpoint(obj);
+    if (Math.hypot(pos.x - mid.x, pos.y - mid.y) <= hr) {
+      return { mode: 'curve', obj, cursor: 'grab' };
     }
   } else if (obj.type === 'shape' && obj.shape === 'line') {
     if (Math.hypot(pos.x - obj.x, pos.y - obj.y) <= hr) {

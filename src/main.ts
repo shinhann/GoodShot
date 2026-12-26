@@ -20,7 +20,7 @@ import { getContrastStroke, getContrastText, uid } from './core/colors';
 import { fitBgCropBoxToRatio, hitTestBgCrop, parseCropRatio } from './core/CropManager';
 import { buildExportCanvas, exportCanvasAsPdf, exportCanvasDataUrl } from './core/Exporter';
 import { HistoryManager } from './core/HistoryManager';
-import { getGroupBounds, getObjectBounds, hitTest, hitTestSelectedUI, pointInPolygon } from './core/HitTest';
+import { getGroupBounds, getObjectBounds, hitTest, hitTestSelectedUI } from './core/HitTest';
 import {
   bringForward,
   bringToFront,
@@ -1193,7 +1193,7 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
 
-  if (currentTool !== 'eraser') {
+  if (currentTool !== 'eraser' && currentTool !== 'pen') {
     const ui = hitTestSelectedUI(objects, selectedId, selectedIds, pos, getHitScale());
     if (ui) {
       if (ui.mode === 'group-delete') {
@@ -1247,6 +1247,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (currentTool === 'select') {
     const hit = hitTest(objects, pos, getHitScale());
     if (hit) {
+      if (checkDoubleTap(hit.obj, pos, e)) return;
       selectedId = hit.obj.id;
       selectedIds = [hit.obj.id];
       isDragging = true;
@@ -1255,6 +1256,7 @@ canvas.addEventListener('pointerdown', (e) => {
       dragOrig = hit.obj.type === 'pen' ? { ...hit.obj, points: hit.obj.points.map((p) => ({ ...p })) } : { ...hit.obj };
       saveHistory();
     } else {
+      lastTapId = null;
       selectedId = null;
       selectedIds = [];
       if (
@@ -1275,7 +1277,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
   if (currentTool === 'lasso') {
     isDrawing = true;
-    lassoPoints = [pos];
+    lassoPoints = [pos, pos];
     return;
   }
 
@@ -1291,9 +1293,10 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
 
-  if (['arrow', 'text', 'step', 'emoji'].includes(currentTool)) {
-    const hit = hitTest(objects, pos);
+  if (['arrow', 'shape', 'text', 'step', 'emoji'].includes(currentTool)) {
+    const hit = hitTest(objects, pos, getHitScale());
     if (hit) {
+      if (checkDoubleTap(hit.obj, pos, e)) return;
       selectedId = hit.obj.id;
       selectedIds = [hit.obj.id];
       isDragging = true;
@@ -1560,6 +1563,10 @@ canvas.addEventListener('pointermove', (e) => {
           obj.y1 = orig.y1 + dy;
           obj.x2 = orig.x2 + dx;
           obj.y2 = orig.y2 + dy;
+          if (orig.cx !== undefined && orig.cy !== undefined) {
+            obj.cx = orig.cx + dx;
+            obj.cy = orig.cy + dy;
+          }
         } else if (obj.type === 'pen' && orig.points) {
           obj.points = orig.points.map((p: Point) => ({ ...p, x: p.x + dx, y: p.y + dy }));
         } else if (obj.type !== 'pen') {
@@ -1581,6 +1588,10 @@ canvas.addEventListener('pointermove', (e) => {
           obj.y1 = oy + (orig.y1 - oy) * scale;
           obj.x2 = ox + (orig.x2 - ox) * scale;
           obj.y2 = oy + (orig.y2 - oy) * scale;
+          if (orig.cx !== undefined && orig.cy !== undefined) {
+            obj.cx = ox + (orig.cx - ox) * scale;
+            obj.cy = oy + (orig.cy - oy) * scale;
+          }
           if (orig.width !== undefined) obj.width = Math.max(1, orig.width * scale);
         } else if (obj.type === 'pen' && orig.points) {
           obj.points = orig.points.map((p: Point) => ({
@@ -1620,18 +1631,19 @@ canvas.addEventListener('pointermove', (e) => {
         obj.y1 = dragOrig.y1 + dy;
         obj.x2 = dragOrig.x2 + dx;
         obj.y2 = dragOrig.y2 + dy;
+        if (dragOrig.cx !== undefined && dragOrig.cy !== undefined) {
+          obj.cx = dragOrig.cx + dx;
+          obj.cy = dragOrig.cy + dy;
+        }
       } else if (dragMode === 'start') {
         obj.x1 = pos.x;
         obj.y1 = pos.y;
       } else if (dragMode === 'end') {
         obj.x2 = pos.x;
         obj.y2 = pos.y;
-      } else if (dragMode === 'resize-arrow') {
-        const origW = dragOrig.width !== undefined ? dragOrig.width : 8;
-        const nw = Math.max(1, Math.round(origW + (dx + dy) * 0.15));
-        obj.width = nw;
-        arrowWidthInput.value = String(Math.min(60, nw));
-        arrowWidthVal.textContent = String(nw);
+      } else if (dragMode === 'curve') {
+        obj.cx = 2 * pos.x - 0.5 * (obj.x1 + obj.x2);
+        obj.cy = 2 * pos.y - 0.5 * (obj.y1 + obj.y2);
       }
     } else if (obj.type === 'shape' && dragMode === 'line-start') {
       obj.x = pos.x;
@@ -1709,7 +1721,7 @@ canvas.addEventListener('pointermove', (e) => {
 
   if (isDrawing) {
     if (currentTool === 'lasso') {
-      lassoPoints.push(pos);
+      lassoPoints[1] = pos;
     } else if (activeObj) {
       if (activeObj.type === 'arrow') {
         activeObj.x2 = pos.x;
@@ -1789,14 +1801,22 @@ window.addEventListener('pointerup', () => {
   }
   if (isDrawing) {
     isDrawing = false;
-    if (currentTool === 'lasso' && lassoPoints.length > 2) {
-      selectedIds = objects
-        .filter((o) => {
-          const b = getObjectBounds(o);
-          return pointInPolygon({ x: b.x + b.w / 2, y: b.y + b.h / 2 }, lassoPoints);
-        })
-        .map((o) => o.id);
-      selectedId = selectedIds.length === 1 ? selectedIds[0] : null;
+    if (currentTool === 'lasso' && lassoPoints.length >= 2) {
+      const p0 = lassoPoints[0];
+      const p1 = lassoPoints[lassoPoints.length - 1];
+      const rx1 = Math.min(p0.x, p1.x);
+      const ry1 = Math.min(p0.y, p1.y);
+      const rx2 = Math.max(p0.x, p1.x);
+      const ry2 = Math.max(p0.y, p1.y);
+      if (rx2 - rx1 > 6 && ry2 - ry1 > 6) {
+        selectedIds = objects
+          .filter((o) => {
+            const b = getObjectBounds(o);
+            return b.x < rx2 && b.x + b.w > rx1 && b.y < ry2 && b.y + b.h > ry1;
+          })
+          .map((o) => o.id);
+        selectedId = selectedIds.length === 1 ? selectedIds[0] : null;
+      }
       lassoPoints = [];
       updateSubbar();
       render();
@@ -1816,8 +1836,10 @@ window.addEventListener('pointerup', () => {
       if (valid) {
         saveHistory();
         objects.push(activeObj);
-        selectedId = activeObj.id;
-        selectedIds = [activeObj.id];
+        if (activeObj.type !== 'pen') {
+          selectedId = activeObj.id;
+          selectedIds = [activeObj.id];
+        }
       }
       activeObj = null;
       updateSubbar();
@@ -1826,14 +1848,56 @@ window.addEventListener('pointerup', () => {
   }
 });
 
-canvas.addEventListener('dblclick', (e) => {
-  const hit = hitTest(objects, getMousePos(e), getHitScale());
-  if (hit && hit.obj.type === 'text') {
+let lastTapId: string | null = null;
+let lastTapTime = 0;
+let lastTapPos: Point = { x: 0, y: 0 };
+
+function checkDoubleTap(obj: AnnotationObject, pos: Point, e: PointerEvent): boolean {
+  const now = performance.now();
+  const maxDist = 28 * getHitScale();
+  if (
+    lastTapId === obj.id &&
+    now - lastTapTime < 360 &&
+    Math.hypot(pos.x - lastTapPos.x, pos.y - lastTapPos.y) <= maxDist
+  ) {
+    lastTapId = null;
     e.preventDefault();
-    selectedId = hit.obj.id;
-    openTextEditor(hit.obj);
+    selectedId = obj.id;
+    selectedIds = [obj.id];
+    isDragging = false;
+    if (obj.type === 'text') {
+      openTextEditor(obj);
+    } else if (obj.type === 'step') {
+      const nextStr = window.prompt(t('nextNum'), String(obj.num));
+      const parsed = nextStr ? parseInt(nextStr, 10) : NaN;
+      if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 99) {
+        saveHistory();
+        obj.num = parsed;
+      }
+      updateSubbar();
+      render();
+    } else if (obj.type === 'emoji') {
+      updateSubbar();
+      render();
+      if (window.innerWidth < 768) {
+        mobileHud?.openEmojiTray();
+      } else {
+        emojiPopover.classList.remove('hidden');
+      }
+    } else {
+      updateSubbar();
+      render();
+      if (window.innerWidth < 768) {
+        document.body.classList.add('mobile-subbar-open');
+      }
+    }
+    return true;
   }
-});
+  lastTapId = obj.id;
+  lastTapTime = now;
+  lastTapPos = pos;
+  return false;
+}
 
 function applyImageCrop(): void {
   const sel = objects.find((o): o is ImageObject => o.id === selectedId && o.type === 'image');
@@ -2452,6 +2516,9 @@ function addWhiteBorder(): void {
     objects.forEach((o) => {
       if (o.type === 'arrow') {
         o.x1 += pad; o.y1 += pad; o.x2 += pad; o.y2 += pad;
+        if (o.cx !== undefined && o.cy !== undefined) {
+          o.cx += pad; o.cy += pad;
+        }
       } else if (o.type === 'pen') {
         o.points.forEach((p) => { p.x += pad; p.y += pad; });
       } else {
@@ -2642,6 +2709,12 @@ function rotateBgImage(dir: -1 | 1): void {
           o.y1 = ny1;
           o.x2 = nx2;
           o.y2 = ny2;
+          if (o.cx !== undefined && o.cy !== undefined) {
+            const ncx = oldH - o.cy;
+            const ncy = o.cx;
+            o.cx = ncx;
+            o.cy = ncy;
+          }
         } else {
           const nx1 = o.y1;
           const ny1 = oldW - o.x1;
@@ -2651,6 +2724,12 @@ function rotateBgImage(dir: -1 | 1): void {
           o.y1 = ny1;
           o.x2 = nx2;
           o.y2 = ny2;
+          if (o.cx !== undefined && o.cy !== undefined) {
+            const ncx = o.cy;
+            const ncy = oldW - o.cx;
+            o.cx = ncx;
+            o.cy = ncy;
+          }
         }
       } else if (o.type === 'pen') {
         o.points = o.points.map((p) =>
