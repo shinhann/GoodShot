@@ -1,75 +1,43 @@
 import { renderIcon } from './icons';
 
 /**
- * 產生編輯器主體 HTML 結構（工具列、子選項列、畫布容器、紙張 Modal、說明 Modal、草稿提示與浮層掛載點）。
+ * 產生編輯器主體 HTML 結構（桌面版 FigJam 四角懸浮島 + 雙層底部工具塢、共用子選項列、畫布容器、Modal 與浮層掛載點）。
  */
 export function renderEditorTemplate(): string {
   return `
-  <div class="toolbar">
+  <!-- 桌面版左上懸浮島：檔案來源與底圖操作 -->
+  <div class="desk-island desk-top-left">
     <div class="group">
       <button id="btnUpload" class="icon-btn" title="上傳圖片或 .goodshot 專案檔">${renderIcon('upload')}</button>
       <input type="file" id="fileInput" accept="image/*,.goodshot" class="hidden" />
       <button id="btnNewPaper" class="icon-btn" title="新增空白畫紙 / 計算紙（純白／方格／點點）">${renderIcon('note_add')}</button>
       <button id="btnWebcam" class="icon-btn" data-i18n-title="webcamTitle" title="相機拍照 (Webcam)">${renderIcon('photo_camera')}</button>
       <button id="btnScreenCapture" class="icon-btn" data-i18n-title="screenCaptureTitle" title="擷取螢幕畫面 / 視窗">${renderIcon('monitor_screenshot')}</button>
+    </div>
+    <div class="group" style="border-right:none; padding-right:0;">
       <button id="btnBgCrop" class="icon-btn" title="調整底圖（裁切 / 旋轉）">${renderIcon('crop')}</button>
     </div>
+  </div>
 
-    <div class="group" id="toolButtons">
-      <button class="icon-btn active" data-tool="select" title="選取 / 移動 (V)">${renderIcon('near_me')}</button>
-      <button class="icon-btn" data-tool="lasso" title="套索多選 (Q)">${renderIcon('lasso_select')}</button>
-      <button class="icon-btn" data-tool="arrow" title="箭頭 (A)">${renderIcon('north_east')}</button>
-      <button class="icon-btn" data-tool="shape" title="幾何圖形：矩形 / 圓角 / 圓 / 直線 (R/O/L)">${renderIcon('rectangle')}</button>
-      <button class="icon-btn" data-tool="text" title="文字 (T)">${renderIcon('title')}</button>
-      <button class="icon-btn" data-tool="step" title="號碼順序 (N)">${renderIcon('looks_one')}</button>
-      <button class="icon-btn" data-tool="emoji" title="表情符號">${renderIcon('mood')}</button>
-      <button id="btnInsertImage" class="icon-btn" title="插入圖片 / 貼圖">${renderIcon('add_photo_alternate')}</button>
-      <input type="file" id="insertImageInput" accept="image/*" class="hidden" />
-      <button class="icon-btn" data-tool="pen" title="畫筆 (P)">${renderIcon('draw')}</button>
-      <button class="icon-btn" data-tool="mask" title="遮蔽：馬賽克 / 模糊 (M)">${renderIcon('water_drop')}</button>
-      <button class="icon-btn" data-tool="eraser" title="橡皮擦 (E)">${renderIcon('ink_eraser')}</button>
-    </div>
-
-    <div class="group" id="colorGroup">
-      <div class="swatch active" data-color="#ef4444" style="background:#ef4444" title="紅色"></div>
-      <div class="swatch" data-color="#facc15" style="background:#facc15" title="黃色"></div>
-      <div class="swatch" data-color="#111827" style="background:#111827" title="黑色"></div>
-      <div class="dropdown-wrap">
-        <button type="button" id="btnMoreColors" class="color-more-btn" data-i18n-title="moreColors" title="更多顏色">${renderIcon('palette', 16)}</button>
-        <div id="colorPopover" class="color-popover hidden">
-          <div class="swatch" data-color="#f97316" style="background:#f97316" title="橘色"></div>
-          <div class="swatch" data-color="#22c55e" style="background:#22c55e" title="綠色"></div>
-          <div class="swatch" data-color="#3b82f6" style="background:#3b82f6" title="藍色"></div>
-          <div class="swatch" data-color="#a855f7" style="background:#a855f7" title="紫色"></div>
-          <div class="swatch" data-color="#ffffff" style="background:#ffffff" title="白色"></div>
-          <label class="custom-color-wrap" id="customColorWrap" title="自訂顏色">
-            ${renderIcon('add', 15)}
-            <input type="color" id="colorPicker" value="#ef4444" title="自訂顏色" />
-          </label>
-        </div>
-      </div>
-    </div>
-
-    <div class="group" style="margin-left:auto; border-right:none;">
-      <div class="group" style="padding-right:6px; gap:2px;">
-        <button id="btnZoomOut" class="icon-btn" title="縮小顯示比例" style="width:28px; height:28px;">${renderIcon('remove', 18)}</button>
-        <button id="btnZoomLabel" class="style-preview-btn" title="點擊切換：符合視窗 / 100%" style="min-width:68px; justify-content:center; padding:4px 6px; font-size:12px;">
-          <span id="zoomLabelText">符合視窗</span>
-        </button>
-        <button id="btnZoomIn" class="icon-btn" title="放大顯示比例" style="width:28px; height:28px;">${renderIcon('add', 18)}</button>
-      </div>
+  <!-- 桌面版右上懸浮島：歷史紀錄、清空與分享匯出 -->
+  <div class="desk-island desk-top-right">
+    <div class="group">
       <button id="btnUndo" class="icon-btn" title="復原 (Ctrl+Z)" disabled>${renderIcon('undo')}</button>
       <button id="btnRedo" class="icon-btn" title="重做 (Ctrl+Y)" disabled>${renderIcon('redo')}</button>
       <button id="btnDelete" class="icon-btn" title="刪除選取物件 (Delete)" disabled>${renderIcon('delete')}</button>
+      <button id="btnClear" class="icon-btn" data-i18n-title="clearAll" title="清空所有標註" style="color:var(--danger);">${renderIcon('delete_sweep')}</button>
+    </div>
+    <div class="group" style="border-right:none; padding-right:0;">
       <button id="btnEmbedSave" class="primary hidden" title="完成並回傳至原系統">
         ${renderIcon('check', 18)}
         <span>完成並回傳</span>
       </button>
       <div class="dropdown-wrap">
-        <button id="btnShare" class="icon-btn primary" data-i18n-title="shareTitle" title="分享與匯出">
+        <button id="btnShare" class="primary share-pill-btn" data-i18n-title="shareTitle" title="分享與匯出">
           ${renderIcon('share', 18)}
+          <span class="share-pill-label" data-i18n="mobShare">分享</span>
         </button>
-        <div id="shareMenu" class="dropdown-menu hidden" style="min-width:190px;">
+        <div id="shareMenu" class="dropdown-menu hidden" style="min-width:196px;">
           <button id="btnCopyImage" style="justify-content:flex-start;">
             ${renderIcon('content_copy', 18)}
             <span data-i18n="copyImage">複製圖片</span>
@@ -101,17 +69,40 @@ export function renderEditorTemplate(): string {
           </button>
         </div>
       </div>
-      <button id="btnClear" class="icon-btn" data-i18n-title="clearAll" title="清空所有標註" style="color:#f87171;">${renderIcon('delete_sweep')}</button>
-      <button id="btnHelp" class="icon-btn" data-i18n-title="helpTitle" title="操作說明與快捷鍵">${renderIcon('help')}</button>
-      <select id="localeSelect" class="ui-select" data-i18n-title="language" title="語言 / Language" style="padding:4px 6px; font-size:12px; height:32px;">
-        <option value="zh-Hant">繁中</option>
-        <option value="en">EN</option>
-        <option value="ja">日本語</option>
-        <option value="ko">한국어</option>
-      </select>
     </div>
   </div>
 
+  <!-- 桌面版右下懸浮島：縮放膠囊與 ? 輔助選單 -->
+  <div class="desk-bottom-right">
+    <div class="desk-island zoom-island">
+      <button id="btnZoomOut" class="icon-btn zoom-icon-btn" title="縮小顯示比例">${renderIcon('remove', 18)}</button>
+      <button id="btnZoomLabel" class="style-preview-btn zoom-label-btn" title="點擊切換：符合視窗 / 100%">
+        <span id="zoomLabelText">符合視窗</span>
+      </button>
+      <button id="btnZoomIn" class="icon-btn zoom-icon-btn" title="放大顯示比例">${renderIcon('add', 18)}</button>
+    </div>
+    <div class="dropdown-wrap">
+      <button type="button" id="btnHelpMenu" class="desk-island help-fab-btn" data-i18n-title="helpTitle" title="操作說明與語言">${renderIcon('help', 20)}</button>
+      <div id="helpMenuPopover" class="dropdown-menu upward-menu hidden" style="min-width:200px;">
+        <button type="button" id="btnHelp" style="justify-content:flex-start;">
+          ${renderIcon('help', 18)}
+          <span data-i18n="helpTitle">操作說明與快捷鍵</span>
+        </button>
+        <div style="height:1px; background:var(--border); margin:2px 0;"></div>
+        <div class="help-locale-row">
+          <span data-i18n="language">語言</span>
+          <select id="localeSelect" class="ui-select" data-i18n-title="language" title="語言 / Language" style="padding:4px 8px; font-size:12px; height:30px;">
+            <option value="zh-Hant">繁中</option>
+            <option value="en">EN</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 雙層底部工具塢：上層動態次選單（手機版共用此容器） -->
   <div class="subbar">
     <!-- 選取物件時的圖層順序控制 -->
     <div id="layerOptions" class="group hidden" style="gap:4px;">
@@ -139,13 +130,10 @@ export function renderEditorTemplate(): string {
       <button type="button" id="btnArrowShadow" class="style-preview-btn active" data-i18n="shadow" title="切換陰影">陰影</button>
     </div>
 
-    <!-- 幾何圖形設定（純框線 + 陰影 + 聚光燈） -->
+    <!-- 幾何圖形設定（預設圓角矩形，圓角調到 0 即為直角） -->
     <div id="shapeOptions" class="group hidden" style="border-right:none; gap:8px;">
-      <button type="button" class="style-preview-btn active" data-shape-kind="rect" data-i18n-title="shapeRect" title="矩形">
-        ${renderIcon('rectangle', 16)}<span data-i18n="shapeRect">矩形</span>
-      </button>
-      <button type="button" class="style-preview-btn" data-shape-kind="roundRect" data-i18n-title="shapeRoundRect" title="圓角矩形">
-        ${renderIcon('rounded_corner', 16)}<span data-i18n="shapeRoundRect">圓角矩形</span>
+      <button type="button" class="style-preview-btn active" data-shape-kind="roundRect" data-i18n-title="shapeRect" title="矩形（可調整圓角）">
+        ${renderIcon('rounded_corner', 16)}<span data-i18n="shapeRect">矩形</span>
       </button>
       <button type="button" class="style-preview-btn" data-shape-kind="ellipse" data-i18n-title="shapeEllipse" title="圓形 / 橢圓">
         ${renderIcon('circle', 16)}<span data-i18n="shapeEllipse">圓/橢圓</span>
@@ -158,9 +146,9 @@ export function renderEditorTemplate(): string {
         <input type="range" id="shapeStrokeWidth" min="1" max="32" value="4" />
         <span id="shapeStrokeWidthVal">4</span>
       </div>
-      <div id="shapeRadiusWrap" class="slider-wrap hidden">
+      <div id="shapeRadiusWrap" class="slider-wrap">
         <span data-i18n="radius">圓角</span>
-        <input type="range" id="shapeRadius" min="4" max="60" value="18" />
+        <input type="range" id="shapeRadius" min="0" max="60" value="18" />
         <span id="shapeRadiusVal">18</span>
       </div>
       <button type="button" id="btnShapeDashed" class="style-preview-btn" data-i18n="dashed">虛線</button>
@@ -262,7 +250,7 @@ export function renderEditorTemplate(): string {
         <input type="range" id="penWidth" min="2" max="24" value="6" />
         <span id="penWidthVal">6</span>
       </div>
-      <span id="highlighterHint" class="hidden" style="font-size:12px; color:#facc15;" data-i18n="highlighterHint">按住 Shift 可畫直線</span>
+      <span id="highlighterHint" class="hidden" style="font-size:12px; color:#eab308;" data-i18n="highlighterHint">按住 Shift 可畫直線</span>
     </div>
 
     <div id="maskOptions" class="group hidden" style="border-right:none; gap:8px;">
@@ -285,13 +273,13 @@ export function renderEditorTemplate(): string {
       <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
       <button type="button" id="btnImgRotateLeft" class="style-preview-btn">${renderIcon('rotate_left', 16)}<span data-i18n="rotateLeft">左轉 90°</span></button>
       <button type="button" id="btnImgRotateRight" class="style-preview-btn">${renderIcon('rotate_right', 16)}<span data-i18n="rotateRight">右轉 90°</span></button>
-      <span id="cropModeHint" class="hidden" style="color:#60a5fa; font-size:12px; font-weight:700;" data-i18n="cropModeHint">請在圖片上拖曳圈選裁切範圍</span>
+      <span id="cropModeHint" class="hidden" style="color:var(--accent); font-size:12px; font-weight:700;" data-i18n="cropModeHint">請在圖片上拖曳圈選裁切範圍</span>
     </div>
 
-    <div id="bgCropOptions" class="group hidden" style="border-right:none; gap:8px; flex-wrap:wrap;">
+    <div id="bgCropOptions" class="group hidden bg-crop-row" style="border-right:none; gap:8px;">
       <button type="button" id="btnBgCropRect" class="style-preview-btn active">${renderIcon('crop', 16)}<span data-i18n="bgCropRect">矩形</span></button>
       <button type="button" id="btnBgCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span data-i18n="bgCropFree">不規則</span></button>
-      <div id="bgCropRatios" class="group" style="border-right:1px solid var(--border); padding-right:8px; gap:4px;">
+      <div id="bgCropRatios" class="group ratio-scroll">
         <button type="button" class="style-preview-btn active" data-ratio="free" style="font-size:12px; padding:3px 8px;" data-i18n="ratioFree">自訂</button>
         <button type="button" class="style-preview-btn" data-ratio="1:1" style="font-size:12px; padding:3px 8px;">1:1</button>
         <button type="button" class="style-preview-btn" data-ratio="4:3" style="font-size:12px; padding:3px 8px;">4:3</button>
@@ -299,16 +287,62 @@ export function renderEditorTemplate(): string {
         <button type="button" class="style-preview-btn" data-ratio="16:9" style="font-size:12px; padding:3px 8px;">16:9</button>
         <button type="button" class="style-preview-btn" data-ratio="9:16" style="font-size:12px; padding:3px 8px;">9:16</button>
       </div>
+      <button type="button" id="btnRotateLeft" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" title="左轉 90°">${renderIcon('rotate_left', 16)}</button>
+      <button type="button" id="btnRotateRight" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" title="右轉 90°">${renderIcon('rotate_right', 16)}</button>
+      <button type="button" id="btnAddBorder" class="style-preview-btn" data-i18n-title="addBorderTitle" title="四週延伸白邊（方便在圖片外圍寫字標註）" style="font-size:12px; padding:4px 8px;">${renderIcon('add', 16)}<span data-i18n="addBorder">加白邊</span></button>
+      <button type="button" id="btnBgCropReset" class="style-preview-btn hidden" style="font-size:12px; padding:4px 8px;">${renderIcon('restart_alt', 15)}<span data-i18n="cropReset">還原原圖</span></button>
       <button type="button" id="btnBgCropApply" class="primary" style="padding:4px 10px; font-size:12px;">${renderIcon('check', 16)}<span data-i18n="applyCrop">套用裁切</span></button>
       <button type="button" id="btnBgCropCancel" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" data-i18n="cancel">取消</button>
-      <button type="button" id="btnBgCropReset" class="style-preview-btn hidden" style="font-size:12px; padding:4px 8px;">${renderIcon('restart_alt', 15)}<span data-i18n="cropReset">還原原圖</span></button>
-      <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-      <button type="button" id="btnRotateLeft" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">${renderIcon('rotate_left', 16)}<span data-i18n="rotateLeft">左轉 90°</span></button>
-      <button type="button" id="btnRotateRight" class="style-preview-btn" style="font-size:12px; padding:4px 8px;">${renderIcon('rotate_right', 16)}<span data-i18n="rotateRight">右轉 90°</span></button>
-      <button type="button" id="btnAddBorder" class="style-preview-btn" data-i18n-title="addBorderTitle" title="四週延伸白邊（方便在圖片外圍寫字標註）" style="font-size:12px; padding:4px 8px;">${renderIcon('add', 16)}<span data-i18n="addBorder">加白邊</span></button>
     </div>
 
-    <div class="hint" id="hintText">可拖曳圖片或 .goodshot 到此，或按 Ctrl+V 貼上截圖</div>
+    <!-- 整合於動態次選單內的色票列（寬螢幕展開、窄螢幕用 ⋯ 收合） -->
+    <div class="group color-dock-group hidden" id="colorGroup">
+      <div class="swatch active" data-color="#ef4444" style="background:#ef4444" title="紅色"></div>
+      <div class="swatch" data-color="#facc15" style="background:#facc15" title="黃色"></div>
+      <div class="swatch" data-color="#111827" style="background:#111827" title="黑色"></div>
+      <div class="color-extra-inline">
+        <div class="swatch" data-color="#f97316" style="background:#f97316" title="橘色"></div>
+        <div class="swatch" data-color="#22c55e" style="background:#22c55e" title="綠色"></div>
+        <div class="swatch" data-color="#3b82f6" style="background:#3b82f6" title="藍色"></div>
+        <div class="swatch" data-color="#a855f7" style="background:#a855f7" title="紫色"></div>
+        <div class="swatch" data-color="#ffffff" style="background:#ffffff" title="白色"></div>
+      </div>
+      <div class="dropdown-wrap">
+        <button type="button" id="btnMoreColors" class="color-more-btn" data-i18n-title="moreColors" title="更多顏色">${renderIcon('more_horiz', 18)}</button>
+        <div id="colorPopover" class="color-popover hidden">
+          <div class="swatch" data-color="#f97316" style="background:#f97316" title="橘色"></div>
+          <div class="swatch" data-color="#22c55e" style="background:#22c55e" title="綠色"></div>
+          <div class="swatch" data-color="#3b82f6" style="background:#3b82f6" title="藍色"></div>
+          <div class="swatch" data-color="#a855f7" style="background:#a855f7" title="紫色"></div>
+          <div class="swatch" data-color="#ffffff" style="background:#ffffff" title="白色"></div>
+          <label class="custom-color-wrap" id="customColorWrap" title="自訂顏色">
+            ${renderIcon('palette', 15)}
+            <input type="color" id="colorPicker" value="#ef4444" title="自訂顏色" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint hidden" id="hintText">可拖曳圖片或 .goodshot 到此，或按 Ctrl+V 貼上截圖</div>
+  </div>
+
+  <!-- 雙層底部工具塢：下層常駐主工具列 -->
+  <div class="toolbar">
+    <div class="group" id="toolButtons" style="border-right:none; padding-right:0;">
+      <button class="icon-btn active" data-tool="select" title="選取 / 移動 (V)">${renderIcon('near_me')}</button>
+      <button class="icon-btn" data-tool="lasso" title="套索多選 (Q)">${renderIcon('lasso_select')}</button>
+      <div class="dock-divider"></div>
+      <button class="icon-btn" data-tool="pen" title="畫筆 (P)">${renderIcon('draw')}</button>
+      <button class="icon-btn" data-tool="arrow" title="箭頭 (A)">${renderIcon('north_east')}</button>
+      <button class="icon-btn" data-tool="shape" title="幾何圖形：矩形 / 圓 / 直線 (R/O/L)">${renderIcon('rounded_corner')}</button>
+      <button class="icon-btn" data-tool="text" title="文字 (T)">${renderIcon('title')}</button>
+      <button class="icon-btn" data-tool="step" title="號碼順序 (N)">${renderIcon('looks_one')}</button>
+      <button class="icon-btn" data-tool="emoji" title="表情符號">${renderIcon('mood')}</button>
+      <button id="btnInsertImage" class="icon-btn" title="插入圖片 / 貼圖">${renderIcon('add_photo_alternate')}</button>
+      <input type="file" id="insertImageInput" accept="image/*" class="hidden" />
+      <button class="icon-btn" data-tool="mask" title="遮蔽：馬賽克 / 模糊 (M)">${renderIcon('water_drop')}</button>
+      <button class="icon-btn" data-tool="eraser" title="橡皮擦 (E)">${renderIcon('ink_eraser')}</button>
+    </div>
   </div>
 
   <div class="canvas-wrap" id="canvasWrap">

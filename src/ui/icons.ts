@@ -14,6 +14,7 @@ import {
   mdiCursorDefaultOutline,
   mdiDeleteOutline,
   mdiDeleteSweepOutline,
+  mdiDotsHorizontal,
   mdiDotsVertical,
   mdiDownload,
   mdiDraw,
@@ -74,6 +75,7 @@ export type IconName =
   | 'delete'
   | 'share'
   | 'help'
+  | 'more_horiz'
   | 'more_vert'
   | 'add'
   | 'remove'
@@ -126,6 +128,7 @@ const ICON_PATHS: Record<IconName, string> = {
   delete: mdiDeleteOutline,
   share: mdiShareVariantOutline,
   help: mdiHelpCircleOutline,
+  more_horiz: mdiDotsHorizontal,
   more_vert: mdiDotsVertical,
   add: mdiPlus,
   remove: mdiMinus,

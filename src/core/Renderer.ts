@@ -60,7 +60,7 @@ export function drawShape(c: CanvasRenderingContext2D, obj: ShapeObject): void {
   if (obj.shape === 'ellipse') {
     c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
   } else if (obj.shape === 'roundRect') {
-    const r = Math.min(obj.borderRadius || 16, w / 2, h / 2);
+    const r = Math.min(obj.borderRadius ?? 18, w / 2, h / 2);
     c.roundRect(x, y, w, h, r);
   } else {
     c.rect(x, y, w, h);
@@ -91,7 +91,7 @@ export function drawSpotlights(
       c.moveTo(x + w, y + h / 2);
       c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
     } else if (s.shape === 'roundRect') {
-      const r = Math.min(s.borderRadius || 16, w / 2, h / 2);
+      const r = Math.min(s.borderRadius ?? 18, w / 2, h / 2);
       c.roundRect(x, y, w, h, r);
     } else {
       c.rect(x, y, w, h);

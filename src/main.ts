@@ -199,8 +199,15 @@ const btnDismissDraft = document.getElementById('btnDismissDraft') as HTMLButton
 let currentTool: ToolType = 'select';
 let currentColor = '#ef4444';
 let currentArrowStyle: ArrowStyle = 'tapered';
+const subbarEl = document.querySelector('.subbar') as HTMLDivElement;
+const colorGroupEl = document.getElementById('colorGroup') as HTMLDivElement;
+const btnHelpMenu = document.getElementById('btnHelpMenu') as HTMLButtonElement | null;
+const helpMenuPopover = document.getElementById('helpMenuPopover') as HTMLDivElement | null;
+
 let currentArrowShadow = true;
-let currentShapeKind: ShapeKind = 'rect';
+let currentShapeKind: ShapeKind = 'roundRect';
+let deskSubbarDismissed = false;
+let lastSelectedIdForSubbar: string | null = null;
 let currentShapeDashed = false;
 let currentShapeShadow = true;
 let currentShapeSpotlight = false;
@@ -485,12 +492,23 @@ function updatePreviews(): void {
   textPreviewOutline.style.fontFamily = currentFontFamily;
 }
 
+function syncDesktopSubbarVisibility(hasContent: boolean): void {
+  subbarEl.classList.toggle('desk-subbar-empty', !hasContent);
+  subbarEl.classList.toggle('desk-subbar-hidden', deskSubbarDismissed && !isBgCropping);
+}
+
 function setTool(tool: ToolType): void {
+  const isSameTool = currentTool === tool && !isBgCropping;
   if (isBgCropping) {
     isBgCropping = false;
     btnBgCrop.classList.remove('active');
   }
   if (editingTextId) closeTextEditor(true);
+  if (isSameTool && window.innerWidth >= 768) {
+    deskSubbarDismissed = !deskSubbarDismissed;
+  } else {
+    deskSubbarDismissed = false;
+  }
   currentTool = tool;
   imageCropMode = null;
   toolButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.tool === tool));
@@ -508,6 +526,11 @@ function updateSubbar(): void {
   const sel = objects.find((o) => o.id === selectedId);
   btnDelete.disabled = !selectedId && selectedIds.length === 0;
 
+  if (selectedId !== lastSelectedIdForSubbar) {
+    if (selectedId) deskSubbarDismissed = false;
+    lastSelectedIdForSubbar = selectedId;
+  }
+
   layerOptions.classList.toggle('hidden', !sel || isBgCropping);
   arrowOptions.classList.add('hidden');
   shapeOptions.classList.add('hidden');
@@ -520,6 +543,18 @@ function updateSubbar(): void {
   bgCropOptions.classList.add('hidden');
 
   if (!sel || sel.type !== 'image') imageCropMode = null;
+
+  const needsColor =
+    !isBgCropping &&
+    (['arrow', 'shape', 'text', 'step', 'pen'].includes(currentTool) ||
+      Boolean(sel && 'color' in sel));
+  colorGroupEl.classList.toggle('hidden', !needsColor);
+
+  const hasSubbarContent =
+    isBgCropping ||
+    Boolean(sel) ||
+    ['arrow', 'shape', 'text', 'step', 'emoji', 'pen', 'mask'].includes(currentTool);
+  syncDesktopSubbarVisibility(hasSubbarContent);
 
   if (isBgCropping) {
     bgCropOptions.classList.remove('hidden');
@@ -543,8 +578,13 @@ function updateSubbar(): void {
   } else if (currentTool === 'shape' || (sel && sel.type === 'shape')) {
     shapeOptions.classList.remove('hidden');
     const sk = sel && sel.type === 'shape' ? sel.shape : currentShapeKind;
-    shapeKindButtons.forEach((b) => b.classList.toggle('active', b.dataset.shapeKind === sk));
-    shapeRadiusWrap.classList.toggle('hidden', sk !== 'roundRect');
+    shapeKindButtons.forEach((b) => {
+      const targetKind = b.dataset.shapeKind;
+      const isActive =
+        targetKind === sk || (targetKind === 'roundRect' && sk === 'rect');
+      b.classList.toggle('active', isActive);
+    });
+    shapeRadiusWrap.classList.toggle('hidden', sk === 'line');
     const dashed = sel && sel.type === 'shape' ? sel.dashed : currentShapeDashed;
     const shadow = sel && sel.type === 'shape' ? sel.shadow : currentShapeShadow;
     const spotlight = sel && sel.type === 'shape' ? sel.spotlight : currentShapeSpotlight;
@@ -555,8 +595,9 @@ function updateSubbar(): void {
     spotlightOpacityWrap.classList.toggle('hidden', sk === 'line' || !spotlight);
     if (sel && sel.type === 'shape') {
       syncRangeInput(shapeStrokeWidthInput, shapeStrokeWidthVal, sel.strokeWidth);
-      shapeRadiusInput.value = String(sel.borderRadius || 18);
-      shapeRadiusVal.textContent = String(sel.borderRadius || 18);
+      const rVal = sel.shape === 'rect' ? 0 : (sel.borderRadius ?? 18);
+      shapeRadiusInput.value = String(rVal);
+      shapeRadiusVal.textContent = String(rVal);
       const op = Math.round((sel.spotlightOpacity || 0.55) * 100);
       spotlightOpacityInput.value = String(op);
       spotlightOpacityVal.textContent = `${op}%`;
@@ -860,6 +901,10 @@ colorSwatches.forEach((sw) =>
   sw.addEventListener('click', () => {
     selectColor(sw.dataset.color || '#ef4444');
     colorPopover.classList.add('hidden');
+    if (window.innerWidth >= 768 && !isBgCropping) {
+      deskSubbarDismissed = true;
+      syncDesktopSubbarVisibility(true);
+    }
   })
 );
 
@@ -938,7 +983,9 @@ shapeRadiusInput.addEventListener('input', () => {
   shapeRadiusVal.textContent = shapeRadiusInput.value;
   const sel = objects.find((o) => o.id === selectedId && o.type === 'shape');
   if (sel && sel.type === 'shape') {
-    sel.borderRadius = Number(shapeRadiusInput.value);
+    const r = Number(shapeRadiusInput.value);
+    if (sel.shape === 'rect' && r > 0) sel.shape = 'roundRect';
+    sel.borderRadius = r;
     render();
   }
 });
@@ -1054,6 +1101,10 @@ emojiButtons.forEach((b) =>
   b.addEventListener('click', () => {
     currentEmoji = b.dataset.emoji || '✅';
     emojiButtons.forEach((x) => x.classList.toggle('active', x === b));
+    if (window.innerWidth >= 768 && !isBgCropping) {
+      deskSubbarDismissed = true;
+      syncDesktopSubbarVisibility(true);
+    }
   })
 );
 
@@ -1266,13 +1317,73 @@ btnBgCrop.addEventListener('click', () => {
   render();
 });
 
-document.querySelector('.subbar')?.addEventListener('click', (e) => {
-  if (window.innerWidth >= 768) return;
+subbarEl.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('button');
   if (!btn) return;
-  if (btn.id === 'btnLayerUp' || btn.id === 'btnLayerDown') return;
-  if (isBgCropping && btn.id !== 'btnBgCropApply' && btn.id !== 'btnBgCropCancel') return;
-  document.body.classList.remove('mobile-subbar-open');
+  if (window.innerWidth < 768) {
+    if (btn.id === 'btnLayerUp' || btn.id === 'btnLayerDown') return;
+    if (isBgCropping && btn.id !== 'btnBgCropApply' && btn.id !== 'btnBgCropCancel') return;
+    document.body.classList.remove('mobile-subbar-open');
+    return;
+  }
+  // Desktop auto-hide after choosing a style preset (skip popovers, layer order, crop mode, and toggles)
+  if (isBgCropping) return;
+  if (
+    btn.id === 'btnMoreColors' ||
+    btn.id === 'btnMoreEmoji' ||
+    btn.id === 'btnLayerUp' ||
+    btn.id === 'btnLayerDown' ||
+    btn.id === 'btnLayerTop' ||
+    btn.id === 'btnLayerBottom' ||
+    btn.id === 'btnLayerDuplicate'
+  ) {
+    return;
+  }
+  if (
+    btn.dataset.arrowStyle ||
+    btn.dataset.shapeKind ||
+    btn.dataset.textStyle ||
+    btn.dataset.stepStyle ||
+    btn.dataset.penMode ||
+    btn.dataset.maskType ||
+    btn.dataset.maskShape ||
+    btn.dataset.presetIdx !== undefined
+  ) {
+    deskSubbarDismissed = true;
+    syncDesktopSubbarVisibility(true);
+  }
+});
+
+canvas.addEventListener(
+  'pointerdown',
+  () => {
+    if (window.innerWidth < 768 || isBgCropping) return;
+    if (['pen', 'arrow', 'shape', 'text', 'step', 'emoji', 'mask'].includes(currentTool)) {
+      deskSubbarDismissed = true;
+      syncDesktopSubbarVisibility(true);
+    }
+  },
+  true
+);
+
+bgCropRatios.addEventListener(
+  'wheel',
+  (e) => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      bgCropRatios.scrollLeft += e.deltaY;
+    }
+  },
+  { passive: false }
+);
+
+btnHelpMenu?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  helpMenuPopover?.classList.toggle('hidden');
+});
+helpMenuPopover?.addEventListener('click', (e) => e.stopPropagation());
+document.getElementById('btnHelp')?.addEventListener('click', () => {
+  helpMenuPopover?.classList.add('hidden');
 });
 btnBgCropRect.addEventListener('click', () => {
   bgCropMode = 'rect';
@@ -1514,6 +1625,7 @@ document.addEventListener('click', () => {
   exportController.closeShareMenu();
   emojiPopover.classList.add('hidden');
   colorPopover.classList.add('hidden');
+  helpMenuPopover?.classList.add('hidden');
 });
 
 const fileLoader = initFileLoader({
@@ -1707,7 +1819,7 @@ window.addEventListener('keydown', (e) => {
     if (key === 'v') { setTool('select'); return; }
     if (key === 'q') { setTool('lasso'); return; }
     if (key === 'a') { setTool('arrow'); return; }
-    if (key === 'r') { currentShapeKind = 'rect'; setTool('shape'); return; }
+    if (key === 'r') { currentShapeKind = 'roundRect'; setTool('shape'); return; }
     if (key === 'o') { currentShapeKind = 'ellipse'; setTool('shape'); return; }
     if (key === 'l') { currentShapeKind = 'line'; setTool('shape'); return; }
     if (key === 't') { setTool('text'); return; }

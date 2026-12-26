@@ -93,7 +93,7 @@ interface MobileToolItem {
 const MOBILE_TOOLS: MobileToolItem[] = [
   { id: 'select', tool: 'select', icon: 'near_me', labelKey: 'mobSelect' },
   { id: 'arrow', tool: 'arrow', icon: 'north_east', labelKey: 'mobArrow' },
-  { id: 'shape', tool: 'shape', icon: 'rectangle', labelKey: 'mobShape' },
+  { id: 'shape', tool: 'shape', icon: 'rounded_corner', labelKey: 'mobShape' },
   { id: 'text', tool: 'text', icon: 'title', labelKey: 'mobText' },
   { id: 'step', tool: 'step', icon: 'looks_one', labelKey: 'mobStep' },
   { id: 'pen', tool: 'pen', icon: 'draw', labelKey: 'mobPen' },
@@ -109,7 +109,7 @@ const TOOL_TO_ICON: Record<ToolType, IconName> = {
   select: 'near_me',
   lasso: 'lasso_select',
   arrow: 'north_east',
-  shape: 'rectangle',
+  shape: 'rounded_corner',
   text: 'title',
   step: 'looks_one',
   emoji: 'mood',
@@ -313,10 +313,9 @@ export function createMobileHud(
     if (state.tool === 'pen') {
       icon = state.penMode === 'highlighter' ? 'border_color' : 'draw';
     } else if (state.tool === 'shape') {
-      if (state.shapeKind === 'roundRect') icon = 'rounded_corner';
-      else if (state.shapeKind === 'ellipse') icon = 'circle';
+      if (state.shapeKind === 'ellipse') icon = 'circle';
       else if (state.shapeKind === 'line') icon = 'horizontal_rule';
-      else icon = 'rectangle';
+      else icon = 'rounded_corner';
     } else if (state.tool === 'mask') {
       icon = state.maskType === 'blur' ? 'blur_on' : 'grid_on';
     }
@@ -347,8 +346,15 @@ export function createMobileHud(
       parts.push(btn('penMode', 'pen', 'draw', state.penMode === 'pen', t('penNormal')));
       parts.push(btn('penMode', 'highlighter', 'border_color', state.penMode === 'highlighter', t('penHighlighter')));
     } else if (state.tool === 'shape') {
-      parts.push(btn('shapeKind', 'rect', 'rectangle', state.shapeKind === 'rect', t('shapeRect')));
-      parts.push(btn('shapeKind', 'roundRect', 'rounded_corner', state.shapeKind === 'roundRect', t('shapeRoundRect')));
+      parts.push(
+        btn(
+          'shapeKind',
+          'roundRect',
+          'rounded_corner',
+          state.shapeKind === 'roundRect' || state.shapeKind === 'rect',
+          t('shapeRect')
+        )
+      );
       parts.push(btn('shapeKind', 'ellipse', 'circle', state.shapeKind === 'ellipse', t('shapeEllipse')));
       parts.push(btn('shapeKind', 'line', 'horizontal_rule', state.shapeKind === 'line', t('shapeLine')));
     } else if (state.tool === 'mask') {
