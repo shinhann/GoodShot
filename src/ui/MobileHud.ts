@@ -206,6 +206,7 @@ export function createMobileHud(
   const closePopovers = () => {
     colorDrawer.classList.add('hidden');
     toolGrid.classList.add('hidden');
+    emojiTray.classList.add('hidden');
   };
 
   btnUndo.addEventListener('click', (e) => {
@@ -226,6 +227,7 @@ export function createMobileHud(
   colorBall.addEventListener('click', (e) => {
     e.stopPropagation();
     toolGrid.classList.add('hidden');
+    emojiTray.classList.add('hidden');
     callbacks.onCloseSubbar();
     colorDrawer.classList.toggle('hidden');
   });
@@ -246,6 +248,7 @@ export function createMobileHud(
   toolFab.addEventListener('click', (e) => {
     e.stopPropagation();
     colorDrawer.classList.add('hidden');
+    emojiTray.classList.add('hidden');
     callbacks.onCloseSubbar();
     toolGrid.classList.toggle('hidden');
   });
@@ -258,9 +261,16 @@ export function createMobileHud(
       toolGrid.classList.add('hidden');
       if (item.tool) {
         callbacks.onSelectTool(item.tool);
+        if (item.tool === 'emoji') {
+          emojiTray.classList.remove('hidden');
+        } else {
+          emojiTray.classList.add('hidden');
+        }
       } else if (item.action === 'insertImage') {
+        emojiTray.classList.add('hidden');
         callbacks.onInsertImage();
       } else if (item.action === 'cropBg') {
+        emojiTray.classList.add('hidden');
         callbacks.onCropBg();
       }
     });
@@ -270,6 +280,7 @@ export function createMobileHud(
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const em = btn.dataset.mobEmoji || '✅';
+      emojiTray.classList.add('hidden');
       callbacks.onSelectEmoji(em);
     });
   });
@@ -314,7 +325,6 @@ export function createMobileHud(
   function updateStrip(state: MobileStripState): void {
     updateFabAppearance(state);
 
-    emojiTray.classList.toggle('hidden', state.tool !== 'emoji' || state.isBgCropping);
     emojiTray.querySelectorAll<HTMLButtonElement>('[data-mob-emoji]').forEach((b) => {
       b.classList.toggle('active', b.dataset.mobEmoji === state.emoji);
     });
