@@ -261,10 +261,23 @@ button:disabled {
   padding: 0;
 }
 
-@media (min-width: 768px) and (max-width: 1023px) {
-  .color-extra-inline {
+@media (min-width: 1024px) {
+  .color-popover-wrap #btnMoreColors {
     display: none;
   }
+  .color-popover-wrap #colorPopover {
+    display: inline-flex !important;
+    position: static;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    gap: 5px;
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
   .toolbar {
     gap: 2px;
     padding: 5px 8px;
@@ -337,6 +350,47 @@ button:disabled {
 
   .freehand-crop-bar {
     top: 20px;
+  }
+
+  /* Focus modes: hide distracting toolbars while cropping (keep bottom-right zoom pill!) */
+  body.bg-cropping .desk-top-left,
+  body.bg-cropping .desk-top-right,
+  body.bg-cropping .toolbar,
+  body.bg-cropping #btnHelpMenu,
+  body.image-cropping .desk-top-left,
+  body.image-cropping .desk-top-right,
+  body.image-cropping .toolbar,
+  body.image-cropping #btnHelpMenu {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.bg-cropping .subbar,
+  body.image-cropping .subbar {
+    bottom: 16px;
+  }
+
+  body.bg-cropping .canvas-wrap,
+  body.image-cropping .canvas-wrap {
+    padding: 24px 20px 80px;
+  }
+
+  body.bg-cropping canvas,
+  body.image-cropping canvas {
+    max-height: calc(100vh - 106px);
+  }
+
+  body.crop-freehand .subbar {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.crop-freehand .canvas-wrap {
+    padding: 68px 20px 24px;
+  }
+
+  body.crop-freehand canvas {
+    max-height: calc(100vh - 96px);
   }
 }
 
@@ -468,6 +522,7 @@ button:disabled {
   gap: 6px;
   font-size: 12px;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 input[type="range"] {
@@ -640,6 +695,30 @@ canvas.signature-paper {
   box-shadow: var(--shadow-island);
   pointer-events: none;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toast.toast-interactive {
+  pointer-events: auto;
+  padding-right: 8px;
+}
+
+.toast-close {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--chip-bg);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.toast-close:hover {
+  background: var(--hover-bg);
+  color: var(--text);
 }
 
 .hidden {

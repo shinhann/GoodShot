@@ -250,7 +250,6 @@ export function renderEditorTemplate(): string {
         <input type="range" id="penWidth" min="2" max="24" value="6" />
         <span id="penWidthVal">6</span>
       </div>
-      <span id="highlighterHint" class="hidden" style="font-size:12px; color:#eab308;" data-i18n="highlighterHint">按住 Shift 可畫直線</span>
     </div>
 
     <div id="maskOptions" class="group hidden" style="border-right:none; gap:8px;">
@@ -273,7 +272,6 @@ export function renderEditorTemplate(): string {
       <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
       <button type="button" id="btnImgRotateLeft" class="style-preview-btn">${renderIcon('rotate_left', 16)}<span data-i18n="rotateLeft">左轉 90°</span></button>
       <button type="button" id="btnImgRotateRight" class="style-preview-btn">${renderIcon('rotate_right', 16)}<span data-i18n="rotateRight">右轉 90°</span></button>
-      <span id="cropModeHint" class="hidden" style="color:var(--accent); font-size:12px; font-weight:700;" data-i18n="cropModeHint">請在圖片上拖曳圈選裁切範圍</span>
     </div>
 
     <div id="bgCropOptions" class="group hidden bg-crop-row" style="border-right:none; gap:8px;">
@@ -295,19 +293,12 @@ export function renderEditorTemplate(): string {
       <button type="button" id="btnBgCropCancel" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" data-i18n="cancel">取消</button>
     </div>
 
-    <!-- 整合於動態次選單內的色票列（寬螢幕展開、窄螢幕用 ⋯ 收合） -->
+    <!-- 整合於動態次選單內的色票列（寬螢幕直接展開單一 #colorPopover、窄螢幕用 ⋯ 彈出） -->
     <div class="group color-dock-group hidden" id="colorGroup">
       <div class="swatch active" data-color="#ef4444" style="background:#ef4444" title="紅色"></div>
       <div class="swatch" data-color="#facc15" style="background:#facc15" title="黃色"></div>
       <div class="swatch" data-color="#111827" style="background:#111827" title="黑色"></div>
-      <div class="color-extra-inline">
-        <div class="swatch" data-color="#f97316" style="background:#f97316" title="橘色"></div>
-        <div class="swatch" data-color="#22c55e" style="background:#22c55e" title="綠色"></div>
-        <div class="swatch" data-color="#3b82f6" style="background:#3b82f6" title="藍色"></div>
-        <div class="swatch" data-color="#a855f7" style="background:#a855f7" title="紫色"></div>
-        <div class="swatch" data-color="#ffffff" style="background:#ffffff" title="白色"></div>
-      </div>
-      <div class="dropdown-wrap">
+      <div class="dropdown-wrap color-popover-wrap">
         <button type="button" id="btnMoreColors" class="color-more-btn" data-i18n-title="moreColors" title="更多顏色">${renderIcon('more_horiz', 18)}</button>
         <div id="colorPopover" class="color-popover hidden">
           <div class="swatch" data-color="#f97316" style="background:#f97316" title="橘色"></div>

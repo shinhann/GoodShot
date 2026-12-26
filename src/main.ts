@@ -163,7 +163,6 @@ const penOptions = document.getElementById('penOptions') as HTMLDivElement;
 const penModeButtons = document.querySelectorAll<HTMLButtonElement>('#penOptions .style-preview-btn');
 const penWidthInput = document.getElementById('penWidth') as HTMLInputElement;
 const penWidthVal = document.getElementById('penWidthVal') as HTMLSpanElement;
-const highlighterHint = document.getElementById('highlighterHint') as HTMLSpanElement;
 
 const maskOptions = document.getElementById('maskOptions') as HTMLDivElement;
 const maskTypeButtons = document.querySelectorAll<HTMLButtonElement>('#maskOptions .style-preview-btn[data-mask-type]');
@@ -177,7 +176,6 @@ const btnCropFree = document.getElementById('btnCropFree') as HTMLButtonElement;
 const btnCropReset = document.getElementById('btnCropReset') as HTMLButtonElement;
 const btnImgRotateLeft = document.getElementById('btnImgRotateLeft') as HTMLButtonElement;
 const btnImgRotateRight = document.getElementById('btnImgRotateRight') as HTMLButtonElement;
-const cropModeHint = document.getElementById('cropModeHint') as HTMLSpanElement;
 
 const bgCropOptions = document.getElementById('bgCropOptions') as HTMLDivElement;
 const btnBgCropRect = document.getElementById('btnBgCropRect') as HTMLButtonElement;
@@ -237,6 +235,7 @@ let cropRectCurrent: Point | null = null;
 let cropPoints: Point[] = [];
 
 let isBgCropping = false;
+let prevZoomBeforeCrop: number | null = null;
 let bgCropMode: BgCropMode = 'rect';
 let bgCropRatio = 'free';
 let bgCropBox: Bounds = { x: 0, y: 0, w: 0, h: 0 };
@@ -331,10 +330,44 @@ function getCurrentRenderedScale(): number {
 }
 
 function showToast(msg: string): void {
+  toast.classList.remove('toast-interactive');
   toast.textContent = msg;
   toast.classList.remove('hidden');
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => toast.classList.add('hidden'), 2000);
+}
+
+function showTipOnce(tipId: string, msg: string): void {
+  const key = `goodshot_tip_${tipId}`;
+  try {
+    if (localStorage.getItem(key) === '1') return;
+    localStorage.setItem(key, '1');
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+  toast.innerHTML = '';
+  const textSpan = document.createElement('span');
+  textSpan.textContent = msg;
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'toast-close';
+  closeBtn.setAttribute('aria-label', t('close'));
+  closeBtn.textContent = '×';
+  closeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.clearTimeout(toastTimer);
+    toast.classList.add('hidden');
+    toast.classList.remove('toast-interactive');
+  });
+  toast.appendChild(textSpan);
+  toast.appendChild(closeBtn);
+  toast.classList.add('toast-interactive');
+  toast.classList.remove('hidden');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toast.classList.add('hidden');
+    toast.classList.remove('toast-interactive');
+  }, 4500);
 }
 
 function scheduleAutoDraft(): void {
@@ -524,14 +557,26 @@ function setTool(tool: ToolType): void {
 
 function updateSubbar(): void {
   const sel = objects.find((o) => o.id === selectedId);
-  btnDelete.disabled = !selectedId && selectedIds.length === 0;
+  const hasAnySelection = Boolean(selectedId || selectedIds.length > 0);
+  btnDelete.disabled = !hasAnySelection;
+  btnDelete.classList.toggle('hidden', !hasAnySelection);
+
+  if (!sel || sel.type !== 'image') imageCropMode = null;
+
+  const isFreehandActive =
+    (isBgCropping && bgCropMode === 'free') || (imageCropMode === 'free' && sel?.type === 'image');
+  const isImageCropping = Boolean(imageCropMode && sel?.type === 'image');
+
+  document.body.classList.toggle('bg-cropping', isBgCropping);
+  document.body.classList.toggle('image-cropping', isImageCropping);
+  document.body.classList.toggle('crop-freehand', isFreehandActive);
 
   if (selectedId !== lastSelectedIdForSubbar) {
     if (selectedId) deskSubbarDismissed = false;
     lastSelectedIdForSubbar = selectedId;
   }
 
-  layerOptions.classList.toggle('hidden', !sel || isBgCropping);
+  layerOptions.classList.toggle('hidden', !sel || isBgCropping || isImageCropping);
   arrowOptions.classList.add('hidden');
   shapeOptions.classList.add('hidden');
   textOptions.classList.add('hidden');
@@ -542,10 +587,9 @@ function updateSubbar(): void {
   imageOptions.classList.add('hidden');
   bgCropOptions.classList.add('hidden');
 
-  if (!sel || sel.type !== 'image') imageCropMode = null;
-
   const needsColor =
     !isBgCropping &&
+    !isImageCropping &&
     (['arrow', 'shape', 'text', 'step', 'pen'].includes(currentTool) ||
       Boolean(sel && 'color' in sel));
   colorGroupEl.classList.toggle('hidden', !needsColor);
@@ -563,6 +607,8 @@ function updateSubbar(): void {
     bgCropRatios.classList.toggle('hidden', bgCropMode !== 'rect');
     bgCropRatioButtons.forEach((b) => b.classList.toggle('active', b.dataset.ratio === bgCropRatio));
     btnBgCropReset.classList.toggle('hidden', !origBgImage || origBgImage === bgImage);
+    freehandCropBar.classList.toggle('hidden', !isFreehandActive);
+    btnFreehandRedraw.classList.toggle('hidden', bgCropFreePoints.length === 0);
     return;
   }
 
@@ -628,7 +674,6 @@ function updateSubbar(): void {
   } else if (currentTool === 'pen') {
     penOptions.classList.remove('hidden');
     penModeButtons.forEach((b) => b.classList.toggle('active', b.dataset.penMode === currentPenMode));
-    highlighterHint.classList.toggle('hidden', currentPenMode !== 'highlighter');
     if (currentPenMode === 'highlighter') {
       penWidthInput.min = '10';
       penWidthInput.max = String(Math.max(64, currentPresets.highlighter[2] * 2));
@@ -654,10 +699,7 @@ function updateSubbar(): void {
     btnCropRect.classList.toggle('active', imageCropMode === 'rect');
     btnCropFree.classList.toggle('active', imageCropMode === 'free');
     btnCropReset.classList.toggle('hidden', !sel.origImg || sel.origImg === sel.img);
-    cropModeHint.classList.toggle('hidden', !imageCropMode);
   }
-  const isFreehandActive =
-    (isBgCropping && bgCropMode === 'free') || (imageCropMode === 'free' && sel?.type === 'image');
   const freehandPtsCount =
     isBgCropping && bgCropMode === 'free'
       ? bgCropFreePoints.length
@@ -1145,6 +1187,9 @@ penModeButtons.forEach((b) =>
   b.addEventListener('click', () => {
     currentPenMode = b.dataset.penMode as PenMode;
     applyPenModeRangeAndPreset();
+    if (currentPenMode === 'highlighter') {
+      showTipOnce('highlighter_shift', t('highlighterHint'));
+    }
     updateSubbar();
   })
 );
@@ -1189,6 +1234,7 @@ maskStrengthInput.addEventListener('input', () => {
 
 btnCropRect.addEventListener('click', () => {
   imageCropMode = 'rect';
+  showTipOnce('image_crop_drag', t('cropModeHint'));
   updateSubbar();
 });
 btnCropFree.addEventListener('click', () => {
@@ -1198,6 +1244,7 @@ btnCropFree.addEventListener('click', () => {
   if (window.innerWidth < 768) {
     document.body.classList.remove('mobile-subbar-open');
   }
+  showTipOnce('image_crop_drag', t('cropModeHint'));
   updateSubbar();
   render();
 });
@@ -1303,6 +1350,9 @@ btnBgCrop.addEventListener('click', () => {
   isBgCropping = !isBgCropping;
   btnBgCrop.classList.toggle('active', isBgCropping);
   if (isBgCropping) {
+    prevZoomBeforeCrop = zoomScale;
+    zoomScale = null;
+    applyZoom();
     selectedId = null;
     selectedIds = [];
     bgCropFreePoints = [];
@@ -1311,6 +1361,8 @@ btnBgCrop.addEventListener('click', () => {
       document.body.classList.add('mobile-subbar-open');
     }
   } else {
+    zoomScale = prevZoomBeforeCrop;
+    applyZoom();
     document.body.classList.remove('mobile-subbar-open');
   }
   updateSubbar();
@@ -1416,6 +1468,8 @@ function cancelFreehandCrop(): void {
     isBgCropping = false;
     bgCropFreePoints = [];
     btnBgCrop.classList.remove('active');
+    zoomScale = prevZoomBeforeCrop;
+    applyZoom();
   }
   if (imageCropMode === 'free') {
     imageCropMode = null;
@@ -1444,6 +1498,8 @@ btnBgCropCancel.addEventListener('click', () => {
   isBgCropping = false;
   bgCropFreePoints = [];
   btnBgCrop.classList.remove('active');
+  zoomScale = prevZoomBeforeCrop;
+  applyZoom();
   document.body.classList.remove('mobile-subbar-open');
   updateSubbar();
   render();
@@ -1802,9 +1858,19 @@ canvasWrap.addEventListener(
 
 window.addEventListener('keydown', (e) => {
   if (editingTextId) return;
-  if (e.key === 'Escape' && ((isBgCropping && bgCropMode === 'free') || imageCropMode === 'free')) {
+  if (e.key === 'Escape' && (isBgCropping || imageCropMode)) {
     e.preventDefault();
-    cancelFreehandCrop();
+    if (isBgCropping && bgCropMode === 'free') {
+      cancelFreehandCrop();
+    } else if (isBgCropping) {
+      btnBgCropCancel.click();
+    } else {
+      canvasController?.resetFreehandState();
+      imageCropMode = null;
+      cropPoints = [];
+      updateSubbar();
+      render();
+    }
     return;
   }
   if (e.code === 'Space' && !isSpaceDown) {
