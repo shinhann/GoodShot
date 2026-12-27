@@ -126,11 +126,11 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
     }
 
     if (style === 'tapered') {
-      const tailR = Math.max(2, len * 0.025 * widthScale);
-      const neckW = Math.max(5, len * 0.09 * widthScale);
-      const headL = Math.max(16, len * 0.32 * Math.max(0.75, widthScale));
-      const headW = Math.max(14, len * 0.25 * widthScale);
-      const notch = headL * 0.22;
+      const tailR = Math.max(1.8, len * 0.016 * widthScale);
+      const neckW = Math.max(6, len * 0.13 * widthScale);
+      const headL = Math.max(18, len * 0.34 * Math.max(0.75, widthScale));
+      const headW = Math.max(18, len * 0.34 * widthScale);
+      const notch = headL * 0.32;
       const neckDist = Math.max(4, headL - notch);
       const neckTargetX = x2 - cosA * neckDist;
       const neckTargetY = y2 - sinA * neckDist;
@@ -219,11 +219,11 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
   }
 
   if (style === 'tapered') {
-    const tailR = Math.max(2, len * 0.025 * widthScale);
-    const neckW = Math.max(5, len * 0.09 * widthScale);
-    const headL = Math.max(16, len * 0.32 * Math.max(0.75, widthScale));
-    const headW = Math.max(14, len * 0.25 * widthScale);
-    const notch = headL * 0.22;
+    const tailR = Math.max(1.8, len * 0.016 * widthScale);
+    const neckW = Math.max(6, len * 0.13 * widthScale);
+    const headL = Math.max(18, len * 0.34 * Math.max(0.75, widthScale));
+    const headW = Math.max(18, len * 0.34 * widthScale);
+    const notch = headL * 0.32;
 
     c.beginPath();
     c.arc(tailR, 0, tailR, Math.PI * 0.5, Math.PI * 1.5);

@@ -502,7 +502,7 @@ function updatePreviews(): void {
   const textCol = getContrastText(currentColor);
 
   arrowPreviewTapered.innerHTML = `
-    <path d="M4 9 Q4 7.5 6 7.5 L28 6 L28 2.5 L41 9 L28 15.5 L28 12 L6 10.5 Q4 10.5 4 9 Z"
+    <path d="M4 9 Q4 8 5.2 8 L29.5 6 L25.5 2 L41 9 L25.5 16 L29.5 12 L5.2 10 Q4 10 4 9 Z"
       fill="${currentColor}" stroke="${stroke}" stroke-width="1.4" stroke-linejoin="round" />
   `;
   arrowPreviewRounded.innerHTML = `

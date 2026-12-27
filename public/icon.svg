@@ -23,12 +23,12 @@
     <!-- Soft morning sun upper-left -->
     <circle cx="132" cy="144" r="56" fill="#fef08a" opacity="0.16"/>
     <circle cx="132" cy="144" r="34" fill="#fef08a" opacity="0.94"/>
-    <!-- Angular triangular Guishan Island silhouette (401 peak + sharp ridge + lower head peak) -->
+    <!-- Angular triangular Guishan Island silhouette -->
     <path d="M 42 368 L 116 332 L 204 226 L 248 256 L 318 334 L 378 296 L 444 336 L 474 368 Z"
           fill="#0f292b"/>
     <path d="M 204 226 L 248 256 L 214 368 L 116 332 Z"
           fill="#134e4a" opacity="0.42"/>
-    <!-- Pacific ocean horizon with gentle sunlit ripples on lower-right (clear of arrow tail) -->
+    <!-- Pacific ocean horizon with gentle sunlit ripples on lower-right -->
     <rect x="0" y="366" width="512" height="150" fill="url(#seaFinal)"/>
     <rect x="296" y="384" width="114" height="6" rx="3" fill="#fef08a" opacity="0.34"/>
     <rect x="320" y="404" width="76" height="5" rx="2.5" fill="#fef08a" opacity="0.24"/>
@@ -40,23 +40,18 @@
       <path d="M 60 398 L 60 436 Q 60 452 76 452 L 114 452"/>
       <path d="M 398 452 L 436 452 Q 452 452 452 436 L 452 398"/>
     </g>
-    <!-- Bigger, bolder yellow GOOD capsule badge at upper-right (+4 deg) -->
+    <!-- Yellow GOOD capsule badge (+4 deg) with universal two-layer white border -->
     <g transform="translate(318 148) rotate(4)" filter="url(#shFinal)">
-      <rect x="-132" y="-54" width="264" height="108" rx="54" fill="#facc15" stroke="#ffffff" stroke-width="14"/>
+      <rect x="-132" y="-54" width="264" height="108" rx="54" fill="#ffffff" stroke="#ffffff" stroke-width="14"/>
+      <rect x="-132" y="-54" width="264" height="108" rx="54" fill="#facc15"/>
       <text x="0" y="22" text-anchor="middle" font-family="Inter, 'Segoe UI', 'Noto Sans TC', system-ui, sans-serif" font-weight="900" font-size="68" letter-spacing="2" fill="#0f172a">GOOD</text>
     </g>
-    <!-- GoodShot signature tapered emphasis arrow (rounded narrow tail -> widening curved shaft -> notched arrowhead) -->
+    <!-- Crisp vivid-red Skitch wedge arrow with universal two-layer white outer halo -->
     <g filter="url(#shFinal)">
-      <path d="M 96 410
-               Q 92 400 100 392
-               Q 152 332 216 266
-               L 178 248
-               L 292 210
-               L 272 328
-               L 240 294
-               Q 178 358 116 420
-               Q 104 428 96 410 Z"
-            fill="#ef4444" stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M 94 414 L 233 244 L 184 244 L 296 206 L 266 320 L 263 271 L 105 423 Q 92 432 94 414 Z"
+            fill="#ffffff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M 94 414 L 233 244 L 184 244 L 296 206 L 266 320 L 263 271 L 105 423 Q 92 432 94 414 Z"
+            fill="#ef4444"/>
     </g>
   </g>
 </svg>
