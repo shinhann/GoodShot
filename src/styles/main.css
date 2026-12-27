@@ -299,7 +299,7 @@ button:disabled {
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px) and (min-height: 501px), (min-width: 768px) and (pointer: fine) {
   .subbar {
     position: fixed;
     bottom: 70px;
@@ -350,6 +350,23 @@ button:disabled {
 
   .freehand-crop-bar {
     top: 20px;
+  }
+
+  .obj-ctx-btn[data-ctx="settings"] {
+    display: none;
+  }
+
+  .layer-order-menu {
+    min-width: 128px;
+    left: 0;
+    right: auto;
+  }
+
+  .layer-menu-item {
+    justify-content: flex-start;
+    padding: 6px 10px;
+    font-size: 13px;
+    white-space: nowrap;
   }
 
   /* Focus modes: hide distracting toolbars while cropping (keep bottom-right zoom pill!) */
@@ -552,7 +569,7 @@ input[type="number"] {
   align-items: center;
   justify-content: center;
   overflow: auto;
-  padding: 68px 20px 88px;
+  padding: 68px 20px 128px;
   position: relative;
   background-color: var(--bg);
   background-image:
@@ -1120,12 +1137,42 @@ select.ui-select {
   display: none;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
   .toolbar,
   .desk-island,
   .desk-bottom-right,
   .color-dock-group {
     display: none !important;
+  }
+
+  .layer-order-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .layer-order-menu {
+    position: static;
+    top: auto;
+    bottom: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    gap: 6px;
+  }
+
+  .layer-menu-item {
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 13px;
+    background: var(--chip-bg);
+    border: 1px solid var(--border);
+    white-space: nowrap;
   }
 
   .subbar {
@@ -1800,7 +1847,7 @@ body.trash-dragging .mob-bottom-center {
   background: rgba(239, 68, 68, 0.28);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
   .freehand-crop-bar {
     top: calc(66px + env(safe-area-inset-top));
   }

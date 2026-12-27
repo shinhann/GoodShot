@@ -23,7 +23,7 @@ import {
   shouldCloseFreehandPath
 } from './FreehandCrop';
 import { getGroupBounds, getObjectBounds, hitTest, hitTestSelectedUI } from './HitTest';
-import { computePinchZoomScroll } from './ViewportMath';
+import { computePinchZoomScroll, isMobileLayout } from './ViewportMath';
 import type { createMobileHud } from '../ui/MobileHud';
 import type { createObjectContextMenu } from '../ui/ObjectContextMenu';
 import type { createTrashZone } from '../ui/TrashZone';
@@ -279,7 +279,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
       } else if (obj.type === 'emoji') {
         deps.updateSubbar();
         deps.render();
-        if (window.innerWidth < 768) {
+        if (isMobileLayout()) {
           deps.getMobileHud()?.openEmojiTray();
         } else {
           emojiPopover.classList.remove('hidden');
@@ -287,7 +287,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
       } else {
         deps.updateSubbar();
         deps.render();
-        if (window.innerWidth < 768) {
+        if (isMobileLayout()) {
           document.body.classList.add('mobile-subbar-open');
         }
       }
@@ -316,7 +316,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     if (isBgCropping) {
       if (deps.getBgCropMode() === 'rect') {
         const bgCropBox = deps.getBgCropBox();
-        const hit = hitTestBgCrop(bgCropBox, pos);
+        const hit = hitTestBgCrop(bgCropBox, pos, deps.getHitScale());
         if (hit) {
           bgCropDragHandle = hit.id;
           bgCropDragStart = pos;
@@ -676,7 +676,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         return;
       }
       if (!bgCropDragHandle || !bgCropDragStart || !bgCropBoxOrig) {
-        const hit = hitTestBgCrop(deps.getBgCropBox(), pos);
+        const hit = hitTestBgCrop(deps.getBgCropBox(), pos, deps.getHitScale());
         canvas.style.cursor = hit ? hit.cursor : 'default';
         return;
       }

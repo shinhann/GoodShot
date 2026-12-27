@@ -8,6 +8,14 @@ export interface SizePresets {
   emoji: [number, number, number];
 }
 
+export function isMobileLayout(): boolean {
+  if (typeof window === 'undefined') return false;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const isCoarse = window.matchMedia('(pointer: coarse)').matches;
+  return w < 768 || (h <= 500 && isCoarse);
+}
+
 /**
  * Computes screen-space UI scale factor so selection handles stay easy to tap
  * regardless of canvas resolution or zoom level.

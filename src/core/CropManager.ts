@@ -45,18 +45,35 @@ export function fitBgCropBoxToRatio(ratioStr: string, cw: number, ch: number): B
   };
 }
 
-export function hitTestBgCrop(bgCropBox: Bounds, pos: Point): { id: string; cursor: string } | null {
-  for (const h of getBgCropHandles(bgCropBox)) {
-    if (Math.hypot(pos.x - h.x, pos.y - h.y) <= 13) {
+export function hitTestBgCrop(
+  bgCropBox: Bounds,
+  pos: Point,
+  hitScale = 1
+): { id: string; cursor: string } | null {
+  const safeScale = Math.max(0.6, hitScale);
+  const cornerR = 22 * safeScale;
+  const edgeT = 18 * safeScale;
+  const handles = getBgCropHandles(bgCropBox);
+
+  // 1. Prioritize corners first (diagonal resize)
+  const cornerIds = ['tl', 'tr', 'br', 'bl'];
+  for (const h of handles) {
+    if (cornerIds.includes(h.id) && Math.hypot(pos.x - h.x, pos.y - h.y) <= cornerR) {
       return h;
     }
   }
-  if (
-    pos.x >= bgCropBox.x &&
-    pos.x <= bgCropBox.x + bgCropBox.w &&
-    pos.y >= bgCropBox.y &&
-    pos.y <= bgCropBox.y + bgCropBox.h
-  ) {
+
+  // 2. Check full edge lines (top / right / bottom / left) so grabbing anywhere along an edge works
+  const { x, y, w, h } = bgCropBox;
+  const inX = pos.x >= x - edgeT && pos.x <= x + w + edgeT;
+  const inY = pos.y >= y - edgeT && pos.y <= y + h + edgeT;
+  if (inX && Math.abs(pos.y - y) <= edgeT) return { id: 't', cursor: 'ns-resize' };
+  if (inX && Math.abs(pos.y - (y + h)) <= edgeT) return { id: 'b', cursor: 'ns-resize' };
+  if (inY && Math.abs(pos.x - x) <= edgeT) return { id: 'l', cursor: 'ew-resize' };
+  if (inY && Math.abs(pos.x - (x + w)) <= edgeT) return { id: 'r', cursor: 'ew-resize' };
+
+  // 3. Inside box moves the crop window
+  if (pos.x >= x && pos.x <= x + w && pos.y >= y && pos.y <= y + h) {
     return { id: 'move', cursor: 'move' };
   }
   return null;

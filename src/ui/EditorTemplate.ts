@@ -104,13 +104,18 @@ export function renderEditorTemplate(): string {
 
   <!-- 雙層底部工具塢：上層動態次選單（手機版共用此容器） -->
   <div class="subbar">
-    <!-- 選取物件時的圖層順序控制 -->
+    <!-- 選取物件時的複製與圖層順序（二階層） -->
     <div id="layerOptions" class="group hidden" style="gap:4px;">
       <button type="button" id="btnLayerDuplicate" class="style-preview-btn" data-i18n-title="duplicate" title="複製 (Ctrl+D)">${renderIcon('content_copy', 15)}<span data-i18n="duplicate">複製</span></button>
-      <button type="button" id="btnLayerTop" class="style-preview-btn" title="置頂">${renderIcon('vertical_align_top', 15)}</button>
-      <button type="button" id="btnLayerUp" class="style-preview-btn" title="上移一層 (Ctrl+])">${renderIcon('arrow_upward', 15)}</button>
-      <button type="button" id="btnLayerDown" class="style-preview-btn" title="下移一層 (Ctrl+[)">${renderIcon('arrow_downward', 15)}</button>
-      <button type="button" id="btnLayerBottom" class="style-preview-btn" title="置底">${renderIcon('vertical_align_bottom', 15)}</button>
+      <div class="dropdown-wrap layer-order-wrap">
+        <button type="button" id="btnLayerOrder" class="style-preview-btn" title="圖層順序">${renderIcon('layers', 15)}<span>順序</span></button>
+        <div id="layerOrderMenu" class="dropdown-menu upward-menu layer-order-menu hidden">
+          <button type="button" id="btnLayerTop" class="layer-menu-item" title="置頂">${renderIcon('vertical_align_top', 16)}<span>最上層</span></button>
+          <button type="button" id="btnLayerUp" class="layer-menu-item" title="上移一層 (Ctrl+])">${renderIcon('arrow_upward', 16)}<span>上一層</span></button>
+          <button type="button" id="btnLayerDown" class="layer-menu-item" title="下移一層 (Ctrl+[)">${renderIcon('arrow_downward', 16)}<span>下一層</span></button>
+          <button type="button" id="btnLayerBottom" class="layer-menu-item" title="置底">${renderIcon('vertical_align_bottom', 16)}<span>最下層</span></button>
+        </div>
+      </div>
     </div>
 
     <div id="arrowOptions" class="group hidden" style="border-right:none; gap:8px;">

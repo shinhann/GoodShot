@@ -14,7 +14,6 @@ import type {
   TextObject
 } from '../types/editor';
 import { getContrastStroke, getContrastText } from './colors';
-import { getBgCropHandles } from './CropManager';
 import { drawFreehandCropOverlay } from './FreehandCrop';
 import { getArrowCurveMidpoint, getDeleteBtnCenter, getGroupBounds, getImageHandles, getObjectBounds } from './HitTest';
 
@@ -844,11 +843,59 @@ export function renderScene(
       targetCtx.lineTo(b.x + b.w, b.y + (b.h * 2) / 3);
       targetCtx.stroke();
 
-      targetCtx.strokeStyle = '#fff';
-      targetCtx.lineWidth = 2;
+      targetCtx.strokeStyle = 'rgba(255,255,255,0.9)';
+      targetCtx.lineWidth = Math.max(1.5, 2 * uiScale);
       targetCtx.strokeRect(b.x, b.y, b.w, b.h);
 
-      getBgCropHandles(b).forEach((h) => drawHandle(targetCtx, h.x, h.y, '#3b82f6', uiScale));
+      // Google Slides / ChromeOS-style bold inset L-brackets + pill edge bars so handles never clip at canvas edges
+      const arm = Math.min(26 * uiScale, Math.max(10, Math.min(b.w, b.h) * 0.28));
+      const thick = Math.max(4, 5.5 * uiScale);
+      const halfT = thick / 2;
+      const barLen = Math.min(30 * uiScale, Math.max(12, Math.min(b.w, b.h) * 0.3));
+      const inset = halfT + Math.max(1, 1 * uiScale);
+
+      const drawCropMarks = () => {
+        targetCtx.beginPath();
+        // Top-left L
+        targetCtx.moveTo(b.x + inset, b.y + inset + arm);
+        targetCtx.lineTo(b.x + inset, b.y + inset);
+        targetCtx.lineTo(b.x + inset + arm, b.y + inset);
+        // Top-right L
+        targetCtx.moveTo(b.x + b.w - inset - arm, b.y + inset);
+        targetCtx.lineTo(b.x + b.w - inset, b.y + inset);
+        targetCtx.lineTo(b.x + b.w - inset, b.y + inset + arm);
+        // Bottom-right L
+        targetCtx.moveTo(b.x + b.w - inset, b.y + b.h - inset - arm);
+        targetCtx.lineTo(b.x + b.w - inset, b.y + b.h - inset);
+        targetCtx.lineTo(b.x + b.w - inset - arm, b.y + b.h - inset);
+        // Bottom-left L
+        targetCtx.moveTo(b.x + inset + arm, b.y + b.h - inset);
+        targetCtx.lineTo(b.x + inset, b.y + b.h - inset);
+        targetCtx.lineTo(b.x + inset, b.y + b.h - inset - arm);
+        // Top / bottom edge bars
+        targetCtx.moveTo(b.x + b.w / 2 - barLen / 2, b.y + inset);
+        targetCtx.lineTo(b.x + b.w / 2 + barLen / 2, b.y + inset);
+        targetCtx.moveTo(b.x + b.w / 2 - barLen / 2, b.y + b.h - inset);
+        targetCtx.lineTo(b.x + b.w / 2 + barLen / 2, b.y + b.h - inset);
+        // Left / right edge bars
+        targetCtx.moveTo(b.x + inset, b.y + b.h / 2 - barLen / 2);
+        targetCtx.lineTo(b.x + inset, b.y + b.h / 2 + barLen / 2);
+        targetCtx.moveTo(b.x + b.w - inset, b.y + b.h / 2 - barLen / 2);
+        targetCtx.lineTo(b.x + b.w - inset, b.y + b.h / 2 + barLen / 2);
+      };
+
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+      // Outer dark halo for high contrast on bright photos
+      drawCropMarks();
+      targetCtx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      targetCtx.lineWidth = thick + Math.max(2, 2.5 * uiScale);
+      targetCtx.stroke();
+      // Crisp white inner brackets
+      drawCropMarks();
+      targetCtx.strokeStyle = '#ffffff';
+      targetCtx.lineWidth = thick;
+      targetCtx.stroke();
       targetCtx.restore();
     } else if (
       state.bgCropMode === 'free' &&

@@ -49,6 +49,7 @@ import {
   computeSizePresets,
   downscaleImageIfNeeded,
   getScreenUiScale,
+  isMobileLayout,
   type SizePresets
 } from './core/ViewportMath';
 import { createTranslator, getSavedLocale, saveLocale } from './i18n';
@@ -106,6 +107,8 @@ const localeSelect = document.getElementById('localeSelect') as HTMLSelectElemen
 const btnClear = document.getElementById('btnClear') as HTMLButtonElement;
 
 const layerOptions = document.getElementById('layerOptions') as HTMLDivElement;
+const btnLayerOrder = document.getElementById('btnLayerOrder') as HTMLButtonElement | null;
+const layerOrderMenu = document.getElementById('layerOrderMenu') as HTMLDivElement | null;
 const btnLayerTop = document.getElementById('btnLayerTop') as HTMLButtonElement;
 const btnLayerUp = document.getElementById('btnLayerUp') as HTMLButtonElement;
 const btnLayerDown = document.getElementById('btnLayerDown') as HTMLButtonElement;
@@ -452,7 +455,7 @@ function restoreRedo(): void {
 }
 
 function shouldShowDeleteHandle(): boolean {
-  return window.innerWidth >= 768;
+  return !isMobileLayout();
 }
 
 function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = true): void {
@@ -537,7 +540,7 @@ function setTool(tool: ToolType): void {
     btnBgCrop.classList.remove('active');
   }
   if (editingTextId) closeTextEditor(true);
-  if (isSameTool && window.innerWidth >= 768) {
+  if (isSameTool && !isMobileLayout()) {
     deskSubbarDismissed = !deskSubbarDismissed;
   } else {
     deskSubbarDismissed = false;
@@ -573,7 +576,11 @@ function updateSubbar(): void {
 
   if (selectedId !== lastSelectedIdForSubbar) {
     if (selectedId) deskSubbarDismissed = false;
+    layerOrderMenu?.classList.add('hidden');
     lastSelectedIdForSubbar = selectedId;
+  }
+  if (!sel || isBgCropping || isImageCropping) {
+    layerOrderMenu?.classList.add('hidden');
   }
 
   layerOptions.classList.toggle('hidden', !sel || isBgCropping || isImageCropping);
@@ -878,10 +885,21 @@ function applyLayerOrder(action: 'top' | 'up' | 'down' | 'bottom'): void {
   else objects = sendToBack(objects, selectedId);
   render();
 }
-btnLayerTop.addEventListener('click', () => applyLayerOrder('top'));
+btnLayerOrder?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  layerOrderMenu?.classList.toggle('hidden');
+});
+layerOrderMenu?.addEventListener('click', (e) => e.stopPropagation());
+btnLayerTop.addEventListener('click', () => {
+  applyLayerOrder('top');
+  layerOrderMenu?.classList.add('hidden');
+});
 btnLayerUp.addEventListener('click', () => applyLayerOrder('up'));
 btnLayerDown.addEventListener('click', () => applyLayerOrder('down'));
-btnLayerBottom.addEventListener('click', () => applyLayerOrder('bottom'));
+btnLayerBottom.addEventListener('click', () => {
+  applyLayerOrder('bottom');
+  layerOrderMenu?.classList.add('hidden');
+});
 
 function duplicateSelectedObject(): void {
   const sel = objects.find((o) => o.id === selectedId);
@@ -943,10 +961,6 @@ colorSwatches.forEach((sw) =>
   sw.addEventListener('click', () => {
     selectColor(sw.dataset.color || '#ef4444');
     colorPopover.classList.add('hidden');
-    if (window.innerWidth >= 768 && !isBgCropping) {
-      deskSubbarDismissed = true;
-      syncDesktopSubbarVisibility(true);
-    }
   })
 );
 
@@ -1143,10 +1157,6 @@ emojiButtons.forEach((b) =>
   b.addEventListener('click', () => {
     currentEmoji = b.dataset.emoji || '✅';
     emojiButtons.forEach((x) => x.classList.toggle('active', x === b));
-    if (window.innerWidth >= 768 && !isBgCropping) {
-      deskSubbarDismissed = true;
-      syncDesktopSubbarVisibility(true);
-    }
   })
 );
 
@@ -1241,7 +1251,7 @@ btnCropFree.addEventListener('click', () => {
   imageCropMode = 'free';
   cropPoints = [];
   canvasController?.resetFreehandState();
-  if (window.innerWidth < 768) {
+  if (isMobileLayout()) {
     document.body.classList.remove('mobile-subbar-open');
   }
   showTipOnce('image_crop_drag', t('cropModeHint'));
@@ -1357,7 +1367,7 @@ btnBgCrop.addEventListener('click', () => {
     selectedIds = [];
     bgCropFreePoints = [];
     bgCropBox = fitBgCropBoxToRatio(bgCropRatio, canvas.width, canvas.height);
-    if (window.innerWidth < 768) {
+    if (isMobileLayout()) {
       document.body.classList.add('mobile-subbar-open');
     }
   } else {
@@ -1370,53 +1380,19 @@ btnBgCrop.addEventListener('click', () => {
 });
 
 subbarEl.addEventListener('click', (e) => {
+  if (!isMobileLayout()) return;
   const btn = (e.target as HTMLElement).closest('button');
   if (!btn) return;
-  if (window.innerWidth < 768) {
-    if (btn.id === 'btnLayerUp' || btn.id === 'btnLayerDown') return;
-    if (isBgCropping && btn.id !== 'btnBgCropApply' && btn.id !== 'btnBgCropCancel') return;
-    document.body.classList.remove('mobile-subbar-open');
-    return;
-  }
-  // Desktop auto-hide after choosing a style preset (skip popovers, layer order, crop mode, and toggles)
-  if (isBgCropping) return;
   if (
-    btn.id === 'btnMoreColors' ||
-    btn.id === 'btnMoreEmoji' ||
+    btn.id === 'btnLayerOrder' ||
     btn.id === 'btnLayerUp' ||
-    btn.id === 'btnLayerDown' ||
-    btn.id === 'btnLayerTop' ||
-    btn.id === 'btnLayerBottom' ||
-    btn.id === 'btnLayerDuplicate'
+    btn.id === 'btnLayerDown'
   ) {
     return;
   }
-  if (
-    btn.dataset.arrowStyle ||
-    btn.dataset.shapeKind ||
-    btn.dataset.textStyle ||
-    btn.dataset.stepStyle ||
-    btn.dataset.penMode ||
-    btn.dataset.maskType ||
-    btn.dataset.maskShape ||
-    btn.dataset.presetIdx !== undefined
-  ) {
-    deskSubbarDismissed = true;
-    syncDesktopSubbarVisibility(true);
-  }
+  if (isBgCropping && btn.id !== 'btnBgCropApply' && btn.id !== 'btnBgCropCancel') return;
+  document.body.classList.remove('mobile-subbar-open');
 });
-
-canvas.addEventListener(
-  'pointerdown',
-  () => {
-    if (window.innerWidth < 768 || isBgCropping) return;
-    if (['pen', 'arrow', 'shape', 'text', 'step', 'emoji', 'mask'].includes(currentTool)) {
-      deskSubbarDismissed = true;
-      syncDesktopSubbarVisibility(true);
-    }
-  },
-  true
-);
 
 bgCropRatios.addEventListener(
   'wheel',
@@ -1448,7 +1424,7 @@ btnBgCropFree.addEventListener('click', () => {
   bgCropMode = 'free';
   bgCropFreePoints = [];
   canvasController?.resetFreehandState();
-  if (window.innerWidth < 768) {
+  if (isMobileLayout()) {
     document.body.classList.remove('mobile-subbar-open');
   }
   updateSubbar();
@@ -1682,6 +1658,7 @@ document.addEventListener('click', () => {
   emojiPopover.classList.add('hidden');
   colorPopover.classList.add('hidden');
   helpMenuPopover?.classList.add('hidden');
+  layerOrderMenu?.classList.add('hidden');
 });
 
 const fileLoader = initFileLoader({
@@ -2023,7 +2000,7 @@ const objContextMenu = createObjectContextMenu(
     onLayer: (dir) => applyLayerOrder(dir),
     onOpenSettings: () => {
       updateSubbar();
-      if (window.innerWidth < 768) {
+      if (isMobileLayout()) {
         document.body.classList.add('mobile-subbar-open');
       }
     },

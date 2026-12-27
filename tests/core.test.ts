@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getContrastStroke, getContrastText, isLightColor } from '../src/core/colors';
-import { fitBgCropBoxToRatio, parseCropRatio } from '../src/core/CropManager';
+import { fitBgCropBoxToRatio, hitTestBgCrop, parseCropRatio } from '../src/core/CropManager';
 import { computeExportBounds } from '../src/core/Exporter';
 import { HistoryManager } from '../src/core/HistoryManager';
 import { getDeleteBtnCenter, getImageHandles, getObjectBounds, hitTest, hitTestSelectedUI, pointInPolygon } from '../src/core/HitTest';
@@ -153,5 +153,25 @@ describe('CropManager & Exporter bounds', () => {
     expect(eb.x).toBeLessThan(0);
     expect(eb.w).toBeGreaterThan(920);
     expect(eb.h).toBeGreaterThan(520);
+  });
+
+  it('scales bg crop hit zones with hitScale and supports full-edge dragging', () => {
+    const cropBox = { x: 100, y: 100, w: 400, h: 300 };
+    // Corner priority: (130, 105) is ~30px from (100, 100) — hits edge at scale 1, hits corner 'tl' at scale 2
+    expect(hitTestBgCrop(cropBox, { x: 130, y: 105 }, 1)?.id).toBe('t');
+    expect(hitTestBgCrop(cropBox, { x: 130, y: 105 }, 2)?.id).toBe('tl');
+
+    // Full edge hit away from center midpoint
+    expect(hitTestBgCrop(cropBox, { x: 420, y: 102 }, 1)?.id).toBe('t');
+    expect(hitTestBgCrop(cropBox, { x: 102, y: 340 }, 1)?.id).toBe('l');
+    expect(hitTestBgCrop(cropBox, { x: 498, y: 200 }, 1)?.id).toBe('r');
+    expect(hitTestBgCrop(cropBox, { x: 250, y: 398 }, 1)?.id).toBe('b');
+
+    // Outside far away misses at scale 1, hits 't' at scale 3 (edgeT = 54)
+    expect(hitTestBgCrop(cropBox, { x: 300, y: 60 }, 1)).toBeNull();
+    expect(hitTestBgCrop(cropBox, { x: 300, y: 60 }, 3)?.id).toBe('t');
+
+    // Inside moves
+    expect(hitTestBgCrop(cropBox, { x: 300, y: 250 }, 1)?.id).toBe('move');
   });
 });

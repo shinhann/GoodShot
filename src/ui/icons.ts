@@ -31,6 +31,7 @@ import {
   mdiHelpCircleOutline,
   mdiImagePlusOutline,
   mdiLasso,
+  mdiLayersOutline,
   mdiLightbulbOnOutline,
   mdiMinus,
   mdiMinusThick,
@@ -61,6 +62,7 @@ export type IconName =
   | 'crop'
   | 'near_me'
   | 'lasso_select'
+  | 'layers'
   | 'north_east'
   | 'rectangle'
   | 'title'
@@ -114,6 +116,7 @@ const ICON_PATHS: Record<IconName, string> = {
   crop: mdiCrop,
   near_me: mdiCursorDefaultOutline,
   lasso_select: mdiLasso,
+  layers: mdiLayersOutline,
   north_east: mdiArrowTopRight,
   rectangle: mdiRectangleOutline,
   title: mdiFormatTitle,
