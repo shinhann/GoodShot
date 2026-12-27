@@ -1,56 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <clipPath id="clipFinal">
+    <clipPath id="clipV5">
       <rect width="512" height="512" rx="116"/>
     </clipPath>
-    <linearGradient id="skyFinal" x1="0" y1="0" x2="0.4" y2="1">
+    <linearGradient id="skyV5" x1="0" y1="0" x2="0.35" y2="1">
       <stop offset="0%" stop-color="#0d9488"/>
-      <stop offset="48%" stop-color="#0f766e"/>
-      <stop offset="72%" stop-color="#134e4a"/>
+      <stop offset="50%" stop-color="#0f766e"/>
       <stop offset="100%" stop-color="#0f172a"/>
     </linearGradient>
-    <linearGradient id="seaFinal" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0d4a46"/>
+    <linearGradient id="seaV5" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b3f3d"/>
       <stop offset="100%" stop-color="#020617"/>
     </linearGradient>
-    <filter id="shFinal" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#020617" flood-opacity="0.44"/>
+    <filter id="shV5" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#020617" flood-opacity="0.46"/>
     </filter>
   </defs>
-  <g clip-path="url(#clipFinal)">
-    <!-- Full-bleed ink-green Yilan sky -->
-    <rect width="512" height="512" fill="url(#skyFinal)"/>
-    <!-- Soft morning sun upper-left -->
-    <circle cx="132" cy="144" r="56" fill="#fef08a" opacity="0.16"/>
-    <circle cx="132" cy="144" r="34" fill="#fef08a" opacity="0.94"/>
-    <!-- Angular triangular Guishan Island silhouette -->
-    <path d="M 42 368 L 116 332 L 204 226 L 248 256 L 318 334 L 378 296 L 444 336 L 474 368 Z"
-          fill="#0f292b"/>
-    <path d="M 204 226 L 248 256 L 214 368 L 116 332 Z"
-          fill="#134e4a" opacity="0.42"/>
-    <!-- Pacific ocean horizon with gentle sunlit ripples on lower-right -->
-    <rect x="0" y="366" width="512" height="150" fill="url(#seaFinal)"/>
-    <rect x="296" y="384" width="114" height="6" rx="3" fill="#fef08a" opacity="0.34"/>
-    <rect x="320" y="404" width="76" height="5" rx="2.5" fill="#fef08a" opacity="0.24"/>
-    <rect x="342" y="422" width="40" height="4" rx="2" fill="#fef08a" opacity="0.16"/>
-    <!-- Subtle screenshot crop corner brackets -->
-    <g fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0.52">
-      <path d="M 60 114 L 60 76 Q 60 60 76 60 L 114 60"/>
-      <path d="M 398 60 L 436 60 Q 452 60 452 76 L 452 114"/>
-      <path d="M 60 398 L 60 436 Q 60 452 76 452 L 114 452"/>
-      <path d="M 398 452 L 436 452 Q 452 452 452 436 L 452 398"/>
+  <g clip-path="url(#clipV5)">
+    <!-- Clean deep ink-green gradient backdrop -->
+    <rect width="512" height="512" fill="url(#skyV5)"/>
+    <!-- Subtle atmospheric Guishan Island & Pacific ripples -->
+    <g opacity="0.30">
+      <path d="M 18 370 L 106 326 L 208 206 L 258 242 L 332 328 L 396 286 L 468 332 L 502 370 Z"
+            fill="#021f22"/>
+      <path d="M 208 206 L 258 242 L 222 370 L 106 326 Z"
+            fill="#14b8a6" opacity="0.28"/>
+      <rect x="0" y="368" width="512" height="148" fill="url(#seaV5)"/>
+      <rect x="296" y="392" width="128" height="7" rx="3.5" fill="#99f6e4" opacity="0.45"/>
+      <rect x="322" y="416" width="84" height="5" rx="2.5" fill="#99f6e4" opacity="0.30"/>
+      <rect x="348" y="438" width="44" height="4" rx="2" fill="#99f6e4" opacity="0.18"/>
     </g>
-    <!-- Yellow GOOD capsule badge (+4 deg) with universal two-layer white border -->
-    <g transform="translate(318 148) rotate(4)" filter="url(#shFinal)">
-      <rect x="-132" y="-54" width="264" height="108" rx="54" fill="#ffffff" stroke="#ffffff" stroke-width="14"/>
-      <rect x="-132" y="-54" width="264" height="108" rx="54" fill="#facc15"/>
-      <text x="0" y="22" text-anchor="middle" font-family="Inter, 'Segoe UI', 'Noto Sans TC', system-ui, sans-serif" font-weight="900" font-size="68" letter-spacing="2" fill="#0f172a">GOOD</text>
+    <!-- Hero 1: Larger, horizontally balanced yellow GOOD capsule badge (+4 deg) -->
+    <g transform="translate(268 144) rotate(4)" filter="url(#shV5)">
+      <rect x="-172" y="-69" width="344" height="138" rx="69" fill="#ffffff" stroke="#ffffff" stroke-width="14"/>
+      <rect x="-172" y="-69" width="344" height="138" rx="69" fill="#facc15"/>
+      <text x="0" y="30" text-anchor="middle" font-family="Inter, 'Segoe UI', 'Noto Sans TC', system-ui, sans-serif" font-weight="900" font-size="90" letter-spacing="2" fill="#0f172a">GOOD</text>
     </g>
-    <!-- Crisp vivid-red Skitch wedge arrow with universal two-layer white outer halo -->
-    <g filter="url(#shFinal)">
-      <path d="M 94 414 L 233 244 L 184 244 L 296 206 L 266 320 L 263 271 L 105 423 Q 92 432 94 414 Z"
-            fill="#ffffff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M 94 414 L 233 244 L 184 244 L 296 206 L 266 320 L 263 271 L 105 423 Q 92 432 94 414 Z"
+    <!-- Hero 2: Vivid-red Skitch wedge arrow with universal two-layer white outer halo -->
+    <g filter="url(#shV5)">
+      <path d="M 78 442 L 228 242 L 172 246 L 302 204 L 268 334 L 262 276 L 92 454 Q 74 464 78 442 Z"
+            fill="#ffffff" stroke="#ffffff" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M 78 442 L 228 242 L 172 246 L 302 204 L 268 334 L 262 276 L 92 454 Q 74 464 78 442 Z"
             fill="#ef4444"/>
     </g>
   </g>
