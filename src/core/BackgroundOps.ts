@@ -116,6 +116,9 @@ export function rotateObjects90(
       const rp = rotPt(o.x, o.y);
       o.x = rp.x;
       o.y = rp.y;
+      if (o.type === 'text' || o.type === 'emoji') {
+        o.rotation = (o.rotation || 0) + (dir * Math.PI) / 2;
+      }
     }
   }
 }

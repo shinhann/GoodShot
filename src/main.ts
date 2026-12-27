@@ -1164,29 +1164,67 @@ emojiButtons.forEach((b) =>
   })
 );
 
-const EXTRA_EMOJIS = [
-  '✅', '✔', '⭕', '❎', '❌', '❓', '❗',
-  '😀', '😄', '😂', '😍', '🤔', '😅', '😎',
-  '👍', '👎', '👏', '🙏', '💪', '👀', '💡',
-  '⚠️', '🚫', '⭐', '🔥', '❤️', '📌', '🎉'
-];
-EXTRA_EMOJIS.forEach((em) => {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'emoji-item';
-  btn.textContent = em;
-  if (em === '✔') btn.style.color = '#22c55e';
-  btn.addEventListener('click', () => {
-    currentEmoji = em;
-    emojiPopover.classList.add('hidden');
+const emojiPopoverBackdrop = document.getElementById('emojiPopoverBackdrop') as HTMLDivElement | null;
+const btnEmojiPopoverClose = document.getElementById('btnEmojiPopoverClose') as HTMLButtonElement | null;
+let emojiPickerLoaded = false;
+
+function closeEmojiPopover(): void {
+  emojiPopover.classList.add('hidden');
+  emojiPopoverBackdrop?.classList.add('hidden');
+}
+
+function applyPickedEmoji(em: string): void {
+  currentEmoji = em;
+  emojiButtons.forEach((x) => x.classList.toggle('active', x.dataset.emoji === em));
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'emoji');
+  if (sel && sel.type === 'emoji') {
+    saveHistory();
+    sel.emoji = em;
+    render();
+  }
+  closeEmojiPopover();
+  if (currentTool !== 'emoji') {
     setTool('emoji');
-  });
-  moreEmojiGrid.appendChild(btn);
-});
+  } else {
+    syncMobileStrip();
+  }
+}
+
+async function openEmojiPicker(): Promise<void> {
+  emojiPopover.classList.remove('hidden');
+  if (isMobileLayout()) {
+    emojiPopoverBackdrop?.classList.remove('hidden');
+  }
+  if (!emojiPickerLoaded) {
+    emojiPickerLoaded = true;
+    await import('emoji-picker-element');
+    const picker = document.createElement('emoji-picker');
+    picker.classList.add('goodshot-emoji-picker');
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+      picker.classList.add('light');
+    } else {
+      picker.classList.add('dark');
+    }
+    picker.addEventListener('emoji-click', (ev: Event) => {
+      const detail = (ev as CustomEvent<{ unicode?: string }>).detail;
+      if (detail?.unicode) applyPickedEmoji(detail.unicode);
+    });
+    moreEmojiGrid.innerHTML = '';
+    moreEmojiGrid.appendChild(picker);
+  }
+}
+
+emojiPopover.addEventListener('click', (e) => e.stopPropagation());
+emojiPopoverBackdrop?.addEventListener('click', closeEmojiPopover);
+btnEmojiPopoverClose?.addEventListener('click', closeEmojiPopover);
 
 btnMoreEmoji.addEventListener('click', (e) => {
   e.stopPropagation();
-  emojiPopover.classList.toggle('hidden');
+  if (emojiPopover.classList.contains('hidden')) {
+    void openEmojiPicker();
+  } else {
+    closeEmojiPopover();
+  }
 });
 emojiSizeInput.addEventListener('input', () => {
   emojiSizeVal.textContent = emojiSizeInput.value;
@@ -1659,7 +1697,7 @@ btnClear.addEventListener('click', () => {
 
 document.addEventListener('click', () => {
   exportController.closeShareMenu();
-  emojiPopover.classList.add('hidden');
+  closeEmojiPopover();
   colorPopover.classList.add('hidden');
   helpMenuPopover?.classList.add('hidden');
   layerOrderMenu?.classList.add('hidden');
@@ -2343,15 +2381,10 @@ const mobileHud = createMobileHud(
     },
     onSelectTool: (tool) => setTool(tool),
     onSelectEmoji: (em) => {
-      currentEmoji = em;
-      emojiButtons.forEach((x) => x.classList.toggle('active', x.dataset.emoji === em));
-      const sel = objects.find((o) => o.id === selectedId && o.type === 'emoji');
-      if (sel && sel.type === 'emoji') {
-        saveHistory();
-        sel.emoji = currentEmoji;
-        render();
-      }
-      syncMobileStrip();
+      applyPickedEmoji(em);
+    },
+    onOpenEmojiPicker: () => {
+      void openEmojiPicker();
     },
     onInsertImage: () => fileLoader.openInsertImage(),
     onCropBg: () => btnBgCrop.click(),

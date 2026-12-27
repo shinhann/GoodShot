@@ -15,7 +15,7 @@ import type {
 } from '../types/editor';
 import { getContrastStroke, getContrastText } from './colors';
 import { drawFreehandCropOverlay } from './FreehandCrop';
-import { getArrowCurveMidpoint, getDeleteBtnCenter, getGroupBounds, getImageHandles, getObjectBounds } from './HitTest';
+import { getArrowCurveMidpoint, getDeleteBtnCenter, getGroupBounds, getObjectBounds, getRotatableHandles } from './HitTest';
 
 export function formatCircledNumber(n: number): string {
   if (n >= 1 && n <= 20) return String.fromCharCode(0x245f + n);
@@ -343,6 +343,12 @@ export function drawTextObj(c: CanvasRenderingContext2D, obj: TextObject): void 
 
   const useShadow = obj.shadow !== false;
 
+  if (obj.rotation) {
+    c.translate(obj.x + w / 2, obj.y + h / 2);
+    c.rotate(obj.rotation);
+    c.translate(-(obj.x + w / 2), -(obj.y + h / 2));
+  }
+
   if (obj.style === 'capsule') {
     if (useShadow) {
       c.shadowColor = 'rgba(0,0,0,0.28)';
@@ -413,13 +419,17 @@ export function drawStep(c: CanvasRenderingContext2D, obj: StepObject): void {
 
 export function drawEmoji(c: CanvasRenderingContext2D, obj: EmojiObject): void {
   c.save();
+  c.translate(obj.x, obj.y);
+  if (obj.rotation) {
+    c.rotate(obj.rotation);
+  }
   c.font = `${obj.size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   if (obj.emoji === '✔') {
     c.fillStyle = '#22c55e';
   }
-  c.fillText(obj.emoji, obj.x, obj.y);
+  c.fillText(obj.emoji, 0, 0);
   c.restore();
 }
 
@@ -648,12 +658,11 @@ export function drawSelection(
   c.strokeStyle = '#3b82f6';
   c.lineWidth = 1.5 * uiScale;
   c.setLineDash([5 * uiScale, 4 * uiScale]);
-  if (obj.type === 'image' && obj.rotation) {
-    const cx = obj.x + obj.w / 2;
-    const cy = obj.y + obj.h / 2;
-    c.translate(cx, cy);
-    c.rotate(obj.rotation);
-    c.strokeRect(-obj.w / 2, -obj.h / 2, obj.w, obj.h);
+  const rh = getRotatableHandles(obj);
+  if (rh && rh.rot) {
+    c.translate(rh.cx, rh.cy);
+    c.rotate(rh.rot);
+    c.strokeRect(-rh.w / 2, -rh.h / 2, rh.w, rh.h);
   } else {
     c.strokeRect(b.x, b.y, b.w, b.h);
   }
@@ -669,14 +678,11 @@ export function drawSelection(
   } else if (obj.type === 'shape' && obj.shape === 'line') {
     drawHandle(c, obj.x, obj.y, '#3b82f6', uiScale);
     drawHandle(c, obj.x + obj.w, obj.y + obj.h, '#3b82f6', uiScale);
-  } else if (obj.type === 'image') {
-    const h = getImageHandles(obj);
-    drawHandle(c, h.resize.x, h.resize.y, '#3b82f6', uiScale);
-    drawRotateHandle(c, h.rotate.x, h.rotate.y, uiScale);
+  } else if (rh) {
+    drawHandle(c, rh.resize.x, rh.resize.y, '#3b82f6', uiScale);
+    drawRotateHandle(c, rh.rotate.x, rh.rotate.y, uiScale);
   } else if (
-    obj.type === 'emoji' ||
     obj.type === 'step' ||
-    obj.type === 'text' ||
     obj.type === 'mosaic' ||
     obj.type === 'blur' ||
     obj.type === 'shape'

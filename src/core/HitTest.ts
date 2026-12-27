@@ -105,24 +105,79 @@ export function getObjectBounds(obj: AnnotationObject): Bounds {
   return { x: 0, y: 0, w: 0, h: 0 };
 }
 
-export function getImageHandles(obj: ImageObject): { del: Point; resize: Point; rotate: Point } {
-  const rot = obj.rotation || 0;
-  const cx = obj.x + obj.w / 2;
-  const cy = obj.y + obj.h / 2;
-  return {
-    del: rotatePoint(obj.x + obj.w, obj.y, cx, cy, rot),
-    resize: rotatePoint(obj.x + obj.w, obj.y + obj.h, cx, cy, rot),
-    rotate: rotatePoint(obj.x, obj.y + obj.h, cx, cy, rot)
-  };
-}
-
-export function getDeleteBtnCenter(obj: AnnotationObject, uiScale = 1): Point {
-  const offset = 14 * uiScale;
+export function getRotatableHandles(obj: AnnotationObject): {
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  rot: number;
+  del: Point;
+  resize: Point;
+  rotate: Point;
+} | null {
   if (obj.type === 'image') {
     const rot = obj.rotation || 0;
     const cx = obj.x + obj.w / 2;
     const cy = obj.y + obj.h / 2;
-    return rotatePoint(obj.x + obj.w + offset, obj.y - offset, cx, cy, rot);
+    return {
+      cx,
+      cy,
+      w: obj.w,
+      h: obj.h,
+      rot,
+      del: rotatePoint(obj.x + obj.w, obj.y, cx, cy, rot),
+      resize: rotatePoint(obj.x + obj.w, obj.y + obj.h, cx, cy, rot),
+      rotate: rotatePoint(obj.x, obj.y + obj.h, cx, cy, rot)
+    };
+  }
+  if (obj.type === 'text') {
+    const w = obj._w || 80;
+    const h = obj._h || 36;
+    const rot = obj.rotation || 0;
+    const cx = obj.x + w / 2;
+    const cy = obj.y + h / 2;
+    return {
+      cx,
+      cy,
+      w,
+      h,
+      rot,
+      del: rotatePoint(obj.x + w, obj.y, cx, cy, rot),
+      resize: rotatePoint(obj.x + w, obj.y + h, cx, cy, rot),
+      rotate: rotatePoint(obj.x, obj.y + h, cx, cy, rot)
+    };
+  }
+  if (obj.type === 'emoji') {
+    const r = obj.size / 2 + 4;
+    const w = r * 2;
+    const h = r * 2;
+    const rot = obj.rotation || 0;
+    const cx = obj.x;
+    const cy = obj.y;
+    return {
+      cx,
+      cy,
+      w,
+      h,
+      rot,
+      del: rotatePoint(cx + r, cy - r, cx, cy, rot),
+      resize: rotatePoint(cx + r, cy + r, cx, cy, rot),
+      rotate: rotatePoint(cx - r, cy + r, cx, cy, rot)
+    };
+  }
+  return null;
+}
+
+export function getImageHandles(obj: ImageObject): { del: Point; resize: Point; rotate: Point } {
+  const h = getRotatableHandles(obj)!;
+  return { del: h.del, resize: h.resize, rotate: h.rotate };
+}
+
+export function getDeleteBtnCenter(obj: AnnotationObject, uiScale = 1): Point {
+  const offset = 14 * uiScale;
+  const rh = getRotatableHandles(obj);
+  if (rh) {
+    return rotatePoint(rh.cx + rh.w / 2 + offset, rh.cy - rh.h / 2 - offset, rh.cx, rh.cy, rh.rot);
   }
   const b = getObjectBounds(obj);
   return { x: b.x + b.w + offset, y: b.y - offset };
@@ -231,17 +286,28 @@ export function hitTest(
       if (nearOuter && !insideInner) {
         return { obj: o, mode: 'move' };
       }
-    } else if (o.type === 'image' && o.rotation) {
-      const cx = o.x + o.w / 2;
-      const cy = o.y + o.h / 2;
-      const local = rotatePoint(pos.x, pos.y, cx, cy, -o.rotation);
-      if (
-        local.x >= o.x - boxPad &&
-        local.x <= o.x + o.w + boxPad &&
-        local.y >= o.y - boxPad &&
-        local.y <= o.y + o.h + boxPad
-      ) {
-        return { obj: o, mode: 'move' };
+    } else if (o.type === 'image' || o.type === 'text' || o.type === 'emoji') {
+      const rh = getRotatableHandles(o);
+      if (rh && rh.rot) {
+        const local = rotatePoint(pos.x, pos.y, rh.cx, rh.cy, -rh.rot);
+        if (
+          local.x >= rh.cx - rh.w / 2 - boxPad &&
+          local.x <= rh.cx + rh.w / 2 + boxPad &&
+          local.y >= rh.cy - rh.h / 2 - boxPad &&
+          local.y <= rh.cy + rh.h / 2 + boxPad
+        ) {
+          return { obj: o, mode: 'move' };
+        }
+      } else {
+        const b = getObjectBounds(o);
+        if (
+          pos.x >= b.x - boxPad &&
+          pos.x <= b.x + b.w + boxPad &&
+          pos.y >= b.y - boxPad &&
+          pos.y <= b.y + b.h + boxPad
+        ) {
+          return { obj: o, mode: 'move' };
+        }
       }
     } else {
       const b = getObjectBounds(o);
@@ -321,18 +387,16 @@ export function hitTestSelectedUI(
     if (Math.hypot(pos.x - (obj.x + obj.w), pos.y - (obj.y + obj.h)) <= hr) {
       return { mode: 'line-end', obj, cursor: 'crosshair' };
     }
-  } else if (obj.type === 'image') {
-    const h = getImageHandles(obj);
+  } else if (obj.type === 'image' || obj.type === 'text' || obj.type === 'emoji') {
+    const h = getRotatableHandles(obj)!;
     if (Math.hypot(pos.x - h.rotate.x, pos.y - h.rotate.y) <= hr) {
-      return { mode: 'rotate-image', obj, cursor: 'grab' };
+      return { mode: obj.type === 'image' ? 'rotate-image' : 'rotate-obj', obj, cursor: 'grab' };
     }
     if (Math.hypot(pos.x - h.resize.x, pos.y - h.resize.y) <= hr) {
-      return { mode: 'resize-image', obj, cursor: 'nwse-resize' };
+      return { mode: 'resize-' + obj.type, obj, cursor: 'nwse-resize' };
     }
   } else if (
-    obj.type === 'emoji' ||
     obj.type === 'step' ||
-    obj.type === 'text' ||
     obj.type === 'mosaic' ||
     obj.type === 'blur' ||
     obj.type === 'shape'

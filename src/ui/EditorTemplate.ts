@@ -271,24 +271,13 @@ export function renderEditorTemplate(): string {
 
     <div id="emojiOptions" class="group hidden" style="border-right:none; gap:6px; position:relative;">
       <button type="button" class="emoji-item active" data-emoji="✅">✅</button>
-      <button type="button" class="emoji-item" data-emoji="✔" style="color:#22c55e; font-weight:700;">✔</button>
-      <button type="button" class="emoji-item" data-emoji="⭕">⭕</button>
-      <button type="button" class="emoji-item" data-emoji="❎">❎</button>
       <button type="button" class="emoji-item" data-emoji="❌">❌</button>
-      <button type="button" class="emoji-item" data-emoji="😀">😀</button>
-      <button type="button" class="emoji-item" data-emoji="😄">😄</button>
-      <button type="button" class="emoji-item" data-emoji="😂">😂</button>
-      <button type="button" class="emoji-item" data-emoji="😍">😍</button>
-      <button type="button" class="emoji-item" data-emoji="🤔">🤔</button>
+      <button type="button" class="emoji-item" data-emoji="💯">💯</button>
+      <button type="button" class="emoji-item" data-emoji="❤️">❤️</button>
+      <button type="button" class="emoji-item" data-emoji="🤣">🤣</button>
       <button type="button" class="emoji-item" data-emoji="👍">👍</button>
-      <button type="button" class="emoji-item" data-emoji="⚠️">⚠️</button>
-      <button type="button" class="emoji-item" data-emoji="⭐">⭐</button>
-      <button type="button" class="emoji-item" data-emoji="🔥">🔥</button>
       <div class="dropdown-wrap">
         <button type="button" id="btnMoreEmoji" class="style-preview-btn" data-i18n-title="moreEmojiTitle" title="更多表情符號">${renderIcon('add', 16)}</button>
-        <div id="emojiPopover" class="emoji-popover hidden">
-          <div class="emoji-grid" id="moreEmojiGrid"></div>
-        </div>
       </div>
       <div class="slider-wrap">
         <span data-i18n="size">大小</span>
@@ -518,6 +507,14 @@ export function renderEditorTemplate(): string {
   <div id="mobileHudHost"></div>
   <div id="trashZoneHost"></div>
   <div id="objContextMenuHost"></div>
+  <div id="emojiPopoverBackdrop" class="sheet-backdrop hidden"></div>
+  <div id="emojiPopover" class="emoji-popover hidden">
+    <div class="sheet-header mobile-only-flex">
+      <span class="sheet-title" data-i18n="moreEmojiTitle">更多表情符號</span>
+      <button type="button" id="btnEmojiPopoverClose" class="icon-btn sheet-close-btn" title="關閉">${renderIcon('close', 18)}</button>
+    </div>
+    <div id="moreEmojiGrid" class="emoji-picker-host"></div>
+  </div>
   <div id="toast" class="toast hidden"></div>
 `;
 }

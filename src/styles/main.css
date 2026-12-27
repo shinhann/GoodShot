@@ -701,17 +701,28 @@ canvas.signature-paper {
 }
 
 .emoji-popover {
-  position: absolute;
-  bottom: calc(100% + 12px);
+  position: fixed;
+  bottom: 132px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px;
-  width: 268px;
+  border-radius: 14px;
+  padding: 6px;
+  width: min(360px, calc(100vw - 24px));
   box-shadow: var(--shadow-popover);
-  z-index: 60;
+  z-index: 76;
+}
+
+.emoji-picker-host emoji-picker.goodshot-emoji-picker {
+  width: 100%;
+  height: 360px;
+  --background: transparent;
+  --border-color: var(--border);
+  --input-border-color: var(--border);
+  --input-font-color: var(--text);
+  --category-font-color: var(--muted);
+  --indicator-color: var(--accent);
 }
 
 .emoji-grid {
@@ -1920,6 +1931,32 @@ select.ui-select {
     flex-shrink: 0;
     background: transparent;
     border: 1px solid transparent;
+  }
+
+  .mob-emoji-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    background: var(--chip-bg);
+    border: 1px solid var(--border);
+  }
+
+  .emoji-popover {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    width: 100%;
+    max-height: 76dvh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    padding: 12px 12px max(14px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+
+  .emoji-picker-host emoji-picker.goodshot-emoji-picker {
+    height: min(360px, 56dvh);
   }
 
   .mob-emoji-btn.active {

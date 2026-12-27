@@ -15,6 +15,7 @@ export interface MobileHudCallbacks {
   onSelectColor: (color: string) => void;
   onSelectTool: (tool: ToolType) => void;
   onSelectEmoji: (emoji: string) => void;
+  onOpenEmojiPicker: () => void;
   onInsertImage: () => void;
   onCropBg: () => void;
   onShare: () => void;
@@ -69,31 +70,7 @@ const MOBILE_COLORS = [
   '#111827'
 ];
 
-const QUICK_EMOJIS = [
-  '✅',
-  '✔',
-  '⭕',
-  '❎',
-  '❌',
-  '😀',
-  '😄',
-  '😂',
-  '😍',
-  '🤔',
-  '👍',
-  '⚠️',
-  '⭐',
-  '🔥',
-  '🎉',
-  '❤️',
-  '💯',
-  '👏',
-  '🙏',
-  '💡',
-  '📌',
-  '🚀',
-  '👀'
-];
+const QUICK_EMOJIS = ['✅', '❌', '💯', '❤️', '🤣', '👍'];
 
 interface MobileToolItem {
   id: string;
@@ -177,6 +154,7 @@ export function createMobileHud(
           (em) =>
             `<button type="button" class="mob-emoji-btn ${em === '✅' ? 'active' : ''}" data-mob-emoji="${em}">${em}</button>`
         ).join('')}
+        <button type="button" id="mobBtnMoreEmoji" class="mob-emoji-btn mob-emoji-more" title="${t('moreEmojiTitle')}">${renderIcon('add', 20)}</button>
       </div>
 
       <!-- Bottom-Left: Color Ball + Upward Drawer -->
@@ -353,6 +331,12 @@ export function createMobileHud(
       emojiTray.classList.add('hidden');
       callbacks.onSelectEmoji(em);
     });
+  });
+
+  host.querySelector('#mobBtnMoreEmoji')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    emojiTray.classList.add('hidden');
+    callbacks.onOpenEmojiPicker();
   });
 
   layerMenu.querySelectorAll<HTMLButtonElement>('[data-mob-layer]').forEach((btn) => {

@@ -937,9 +937,22 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         const nw = Math.max(24, dragOrig.w + localDx);
         obj.w = nw;
         obj.h = nw / ratio;
-      } else if (dragMode === 'rotate-image' && obj.type === 'image') {
-        const cx = dragOrig.x + dragOrig.w / 2;
-        const cy = dragOrig.y + dragOrig.h / 2;
+      } else if (
+        (dragMode === 'rotate-obj' || dragMode === 'rotate-image') &&
+        (obj.type === 'image' || obj.type === 'text' || obj.type === 'emoji')
+      ) {
+        const cx =
+          obj.type === 'emoji'
+            ? dragOrig.x
+            : obj.type === 'text'
+              ? dragOrig.x + (dragOrig._w || 80) / 2
+              : dragOrig.x + dragOrig.w / 2;
+        const cy =
+          obj.type === 'emoji'
+            ? dragOrig.y
+            : obj.type === 'text'
+              ? dragOrig.y + (dragOrig._h || 36) / 2
+              : dragOrig.y + dragOrig.h / 2;
         const startAng = Math.atan2(dragStart.y - cy, dragStart.x - cx);
         const curAng = Math.atan2(pos.y - cy, pos.x - cx);
         let newRot = (dragOrig.rotation || 0) + (curAng - startAng);
@@ -1221,12 +1234,14 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         const dAngle = angle - pinchStartAngle;
         if (sel.type === 'text' && pinchObjOrig.type === 'text') {
           sel.fontSize = Math.max(12, Math.min(MAX_OBJ_SIZE, Math.round(pinchObjOrig.fontSize * ratio)));
+          sel.rotation = (pinchObjOrig.rotation || 0) + dAngle;
           syncSliderValue(deps.fontSizeInput, deps.fontSizeVal, sel.fontSize);
         } else if (sel.type === 'step' && pinchObjOrig.size) {
           sel.size = Math.max(16, Math.min(MAX_OBJ_SIZE, Math.round(pinchObjOrig.size * ratio)));
           syncSliderValue(deps.stepSizeInput, deps.stepSizeVal, sel.size);
         } else if (sel.type === 'emoji' && pinchObjOrig.size) {
           sel.size = Math.max(16, Math.min(MAX_OBJ_SIZE, Math.round(pinchObjOrig.size * ratio)));
+          sel.rotation = (pinchObjOrig.rotation || 0) + dAngle;
           syncSliderValue(deps.emojiSizeInput, deps.emojiSizeVal, sel.size);
         } else if (sel.type === 'image' && pinchObjOrig.type === 'image') {
           const cx = pinchObjOrig.x + pinchObjOrig.w / 2;

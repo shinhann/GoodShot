@@ -86,6 +86,7 @@ export interface TextObject {
   style: TextStyle;
   fontFamily: string;
   shadow?: boolean;
+  rotation?: number;
   _w?: number;
   _h?: number;
 }
@@ -108,6 +109,7 @@ export interface EmojiObject {
   y: number;
   emoji: string;
   size: number;
+  rotation?: number;
 }
 
 export interface ImageObject {
