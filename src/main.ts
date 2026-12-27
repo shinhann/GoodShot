@@ -734,6 +734,9 @@ function openTextEditor(obj: AnnotationObject & { type: 'text' }): void {
   textOverlay.style.fontSize = `${Math.max(16, obj.fontSize * scaleY)}px`;
   textOverlay.style.fontFamily = obj.fontFamily || currentFontFamily;
   textOverlay.classList.remove('hidden');
+  document.body.classList.add('mobile-text-editing');
+  mobileHud?.closePopovers();
+  document.body.classList.remove('mobile-subbar-open');
   textOverlay.focus();
 }
 
@@ -749,6 +752,7 @@ function closeTextEditor(commit: boolean): void {
     }
   }
   editingTextId = null;
+  document.body.classList.remove('mobile-text-editing');
   textOverlay.classList.add('hidden');
   updateSubbar();
   render();
@@ -2189,10 +2193,93 @@ async function handleMobileShare(): Promise<void> {
   await exportController.handleMobileShare();
 }
 
+const mobMoreBackdrop = document.getElementById('mobMoreBackdrop') as HTMLDivElement | null;
+const mobMoreSheet = document.getElementById('mobMoreSheet') as HTMLDivElement | null;
+const mobLocaleSelect = document.getElementById('mobLocaleSelect') as HTMLSelectElement | null;
+
+function openMobMoreSheet(): void {
+  mobMoreBackdrop?.classList.remove('hidden');
+  mobMoreSheet?.classList.remove('hidden');
+  if (mobLocaleSelect) mobLocaleSelect.value = currentLocale;
+}
+
+function closeMobMoreSheet(): void {
+  mobMoreBackdrop?.classList.add('hidden');
+  mobMoreSheet?.classList.add('hidden');
+}
+
+mobMoreBackdrop?.addEventListener('click', closeMobMoreSheet);
+document.getElementById('btnMobMoreClose')?.addEventListener('click', closeMobMoreSheet);
+mobMoreSheet?.addEventListener('click', (e) => e.stopPropagation());
+document.getElementById('btnMobZoomFit')?.addEventListener('click', () => {
+  zoomScale = null;
+  applyZoom();
+  closeMobMoreSheet();
+  showToast('已切換為符合視窗');
+});
+document.getElementById('btnMobZoom100')?.addEventListener('click', () => {
+  zoomScale = 1;
+  applyZoom();
+  closeMobMoreSheet();
+  showToast('已切換為 100%');
+});
+document.getElementById('btnMobClearAll')?.addEventListener('click', () => {
+  closeMobMoreSheet();
+  btnClear.click();
+});
+document.getElementById('btnMobHelp')?.addEventListener('click', () => {
+  closeMobMoreSheet();
+  document.getElementById('btnHelp')?.click();
+});
+mobLocaleSelect?.addEventListener('change', () => {
+  localeSelect.value = mobLocaleSelect.value;
+  localeSelect.dispatchEvent(new Event('change'));
+});
+
+document.getElementById('btnMobCropCancel')?.addEventListener('click', () => {
+  if (isBgCropping && bgCropMode === 'free') {
+    cancelFreehandCrop();
+  } else {
+    btnBgCropCancel.click();
+  }
+});
+document.getElementById('btnMobCropReset')?.addEventListener('click', () => {
+  btnBgCropReset.click();
+});
+document.getElementById('btnMobCropFit')?.addEventListener('click', () => {
+  zoomScale = null;
+  applyZoom();
+});
+document.getElementById('btnMobCropApply')?.addEventListener('click', () => {
+  btnBgCropApply.click();
+});
+
 const startScreen = createStartScreen(
   startScreenHost,
   {
     onUpload: () => fileLoader.openUpload(),
+    onPasteClipboard: async () => {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.read === 'function') {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imgType = item.types.find((tp) => tp.startsWith('image/'));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              const file = new File([blob], `pasted_${Date.now()}.png`, { type: imgType });
+              fileLoader.loadBgOrProjectFile(file);
+              startScreen.hide();
+              return;
+            }
+          }
+          showToast('剪貼簿中沒有圖片');
+        } else {
+          showToast('此瀏覽器不支援按鈕貼上，請在畫面長按貼上或改選相簿');
+        }
+      } catch {
+        showToast('無法讀取剪貼簿（請確認權限，或改從相簿匯入）');
+      }
+    },
     onWebcam: handleWebcamCapture,
     onScreenCapture: handleScreenCapture,
     onQuickPaper: async (pattern) => {
@@ -2224,10 +2311,6 @@ const startScreen = createStartScreen(
       updateSubbar();
       render();
       scheduleAutoDraft();
-      if (pattern === 'transparent') {
-        selectColor('#111827');
-        setTool('pen');
-      }
       showToast(t('toastPaperCreated'));
     },
     onOpenPaperModal: () => btnNewPaper.click(),
@@ -2246,6 +2329,7 @@ const mobileHud = createMobileHud(
     onUndo: restoreUndo,
     onRedo: restoreRedo,
     onOpenStart: () => startScreen.show(),
+    onOpenMore: openMobMoreSheet,
     onToggleTune: () => {
       document.body.classList.toggle('mobile-subbar-open');
     },
@@ -2270,37 +2354,91 @@ const mobileHud = createMobileHud(
     onInsertImage: () => fileLoader.openInsertImage(),
     onCropBg: () => btnBgCrop.click(),
     onShare: handleMobileShare,
-    onSelectPreset: (target, idx) => {
-      const btn = document.querySelector<HTMLButtonElement>(
-        `.size-presets[data-preset-target="${target}"] .size-preset-btn[data-preset-idx="${idx}"]`
-      );
-      if (btn) btn.click();
-      syncMobileStrip();
-    },
-    onQuickAction: (action, val) => {
-      if (action === 'penMode') {
-        document.querySelector<HTMLButtonElement>(`#penOptions [data-pen-mode="${val}"]`)?.click();
-      } else if (action === 'shapeKind') {
-        document.querySelector<HTMLButtonElement>(`#shapeOptions [data-shape-kind="${val}"]`)?.click();
-      } else if (action === 'maskType') {
-        document.querySelector<HTMLButtonElement>(`#maskOptions [data-mask-type="${val}"]`)?.click();
-      } else if (action === 'arrowStyle') {
-        document.querySelector<HTMLButtonElement>(`#arrowOptions [data-arrow-style="${val}"]`)?.click();
-      } else if (action === 'textStyle') {
-        document.querySelector<HTMLButtonElement>(`#textOptions [data-text-style="${val}"]`)?.click();
-      } else if (action === 'stepStyle') {
-        document.querySelector<HTMLButtonElement>(`#stepOptions [data-step-style="${val}"]`)?.click();
+    onDeleteSelection: () => btnDelete.click(),
+    onDuplicateSelection: duplicateSelectedObject,
+    onLayerOrder: (dir) => applyLayerOrder(dir),
+    onWidthChange: (target, value, commit) => {
+      if (target === 'pen') {
+        penWidthInput.value = String(value);
+        penWidthVal.textContent = String(value);
+        penWidthInput.dispatchEvent(new Event('input'));
+      } else if (target === 'arrow') {
+        const sel = objects.find((o) => o.id === selectedId && o.type === 'arrow');
+        if (sel && sel.type === 'arrow' && commit) saveHistory();
+        arrowWidthInput.value = String(value);
+        arrowWidthVal.textContent = String(value);
+        arrowWidthInput.dispatchEvent(new Event('input'));
+      } else if (target === 'shape') {
+        const sel = objects.find((o) => o.id === selectedId && o.type === 'shape');
+        if (sel && sel.type === 'shape' && commit) saveHistory();
+        shapeStrokeWidthInput.value = String(value);
+        shapeStrokeWidthVal.textContent = String(value);
+        shapeStrokeWidthInput.dispatchEvent(new Event('input'));
       }
-      syncMobileStrip();
+      if (commit) syncMobileStrip();
     }
   },
   t
 );
 
+function getMobileSummaryText(): string {
+  const sel = objects.find((o) => o.id === selectedId);
+  if (currentTool === 'pen') {
+    const label = currentPenMode === 'highlighter' ? '螢光筆' : '畫筆';
+    return `${label}・${penWidthInput.value}px`;
+  }
+  if (currentTool === 'arrow' || sel?.type === 'arrow') {
+    const st = sel?.type === 'arrow' ? sel.style : currentArrowStyle;
+    const label = st === 'rounded' ? '圓潤' : '漸粗';
+    return `${label}・${arrowWidthInput.value}px`;
+  }
+  if (currentTool === 'shape' || sel?.type === 'shape') {
+    const sk = sel?.type === 'shape' ? sel.shape : currentShapeKind;
+    const label = sk === 'ellipse' ? '圓形' : sk === 'line' ? '直線' : '矩形';
+    return `${label}・${shapeStrokeWidthInput.value}px`;
+  }
+  if (currentTool === 'text' || sel?.type === 'text') {
+    const st = sel?.type === 'text' ? sel.style : currentTextStyle;
+    return `${st === 'outline' ? '描邊' : '膠囊'}・${fontSizeInput.value}`;
+  }
+  if (currentTool === 'step' || sel?.type === 'step') {
+    const st = sel?.type === 'step' ? sel.style : currentStepStyle;
+    return `${st === 'circled' ? '帶圈' : '實心'}・${stepSizeInput.value}`;
+  }
+  if (currentTool === 'mask' || sel?.type === 'mosaic' || sel?.type === 'blur') {
+    const mt = sel?.type === 'mosaic' || sel?.type === 'blur' ? sel.type : currentMaskType;
+    return `${mt === 'blur' ? '模糊' : '馬賽克'}・${maskStrengthInput.value}`;
+  }
+  if (currentTool === 'emoji' || sel?.type === 'emoji') {
+    return `${emojiSizeInput.value}px`;
+  }
+  return '設定';
+}
+
 function syncMobileStrip(): void {
-  const activePresetBtn = document.querySelector<HTMLButtonElement>(
-    `.size-presets[data-preset-target="${currentTool}"] .size-preset-btn.active`
-  );
+  const sel = objects.find((o) => o.id === selectedId);
+  let widthTarget: 'pen' | 'arrow' | 'shape' | null = null;
+  let widthValue = 6;
+  let widthMin = 2;
+  let widthMax = 32;
+
+  if (currentTool === 'pen') {
+    widthTarget = 'pen';
+    widthValue = Number(penWidthInput.value) || 6;
+    widthMin = Number(penWidthInput.min) || 2;
+    widthMax = Number(penWidthInput.max) || 32;
+  } else if (currentTool === 'arrow' || sel?.type === 'arrow') {
+    widthTarget = 'arrow';
+    widthValue = Number(arrowWidthInput.value) || 8;
+    widthMin = Number(arrowWidthInput.min) || 1;
+    widthMax = Number(arrowWidthInput.max) || 48;
+  } else if (currentTool === 'shape' || sel?.type === 'shape') {
+    widthTarget = 'shape';
+    widthValue = Number(shapeStrokeWidthInput.value) || 4;
+    widthMin = Number(shapeStrokeWidthInput.min) || 1;
+    widthMax = Number(shapeStrokeWidthInput.max) || 32;
+  }
+
   mobileHud?.updateStrip({
     tool: currentTool,
     penMode: currentPenMode,
@@ -2311,8 +2449,15 @@ function syncMobileStrip(): void {
     stepStyle: currentStepStyle,
     stepNum: Number(stepNextNumInput.value) || 1,
     emoji: currentEmoji,
-    presetIdx: Number(activePresetBtn?.dataset.presetIdx ?? 1),
+    color: currentColor,
+    widthTarget,
+    widthValue,
+    widthMin,
+    widthMax,
+    renderedScale: getCurrentRenderedScale(),
+    summaryText: getMobileSummaryText(),
     hasSelection: Boolean(selectedId),
+    selectionType: sel?.type ?? null,
     isBgCropping
   });
 }

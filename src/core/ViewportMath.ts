@@ -16,6 +16,21 @@ export function isMobileLayout(): boolean {
   return w < 768 || (h <= 500 && isCoarse);
 }
 
+export function isChromebook(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const uaDataPlatform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform;
+  if (uaDataPlatform === 'Chrome OS') return true;
+  return /\bCrOS\b/i.test(navigator.userAgent);
+}
+
+export function canUseNativeFileShare(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function'
+  );
+}
+
 /**
  * Computes screen-space UI scale factor so selection handles stay easy to tap
  * regardless of canvas resolution or zoom level.

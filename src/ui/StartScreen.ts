@@ -6,6 +6,7 @@ import type { TranslationKey } from '../i18n/locales';
 
 export interface StartScreenCallbacks {
   onUpload: () => void;
+  onPasteClipboard: () => void;
   onWebcam: () => void;
   onScreenCapture: () => void;
   onQuickPaper: (pattern: PaperPattern) => void;
@@ -44,69 +45,77 @@ export function createStartScreen(
           <button type="button" id="ssBtnClose" class="icon-btn" title="${t('close')}">${renderIcon('close')}</button>
         </div>
 
-        <div id="ssDraftBanner" class="start-draft-banner hidden">
-          <span data-ss-i18n="draftFound">${t('draftFound')}</span>
-          <button type="button" id="ssBtnRestoreDraft" class="primary">${t('draftRestore')}</button>
+        <div class="start-screen-body">
+          <div id="ssDraftBanner" class="start-draft-banner hidden">
+            <span data-ss-i18n="draftFound">${t('draftFound')}</span>
+            <button type="button" id="ssBtnRestoreDraft" class="primary">${t('draftRestore')}</button>
+          </div>
+
+          <div class="start-primary-grid">
+            <button type="button" id="ssBtnUpload" class="start-action-card primary-card">
+              ${renderIcon(isMobile ? 'photo_camera' : 'folder_open', 32)}
+              <span class="start-card-title" data-ss-i18n="${isMobile ? 'startUpload' : 'startUploadDesktop'}">${t(isMobile ? 'startUpload' : 'startUploadDesktop')}</span>
+              <span class="start-card-desc" data-ss-i18n="${isMobile ? 'startUploadDesc' : 'startUploadDesktopDesc'}">${t(isMobile ? 'startUploadDesc' : 'startUploadDesktopDesc')}</span>
+            </button>
+
+            ${
+              isMobile
+                ? `<button type="button" id="ssBtnPaste" class="start-action-card">
+                    ${renderIcon('content_paste', 32)}
+                    <span class="start-card-title">貼上剪貼簿圖片</span>
+                    <span class="start-card-desc">直接貼上剛複製的截圖</span>
+                  </button>`
+                : ''
+            }
+
+            ${
+              showDesktopWebcam
+                ? `<button type="button" id="ssBtnWebcam" class="start-action-card">
+                    ${renderIcon('photo_camera', 32)}
+                    <span class="start-card-title" data-ss-i18n="webcamTitle">${t('webcamTitle')}</span>
+                    <span class="start-card-desc" data-ss-i18n="webcamDesc">${t('webcamDesc')}</span>
+                  </button>`
+                : ''
+            }
+
+            ${
+              canCapture && !isMobile
+                ? `<button type="button" id="ssBtnCapture" class="start-action-card">
+                    ${renderIcon('monitor_screenshot', 32)}
+                    <span class="start-card-title" data-ss-i18n="startCapture">${t('startCapture')}</span>
+                    <span class="start-card-desc" data-ss-i18n="startCaptureDesc">${t('startCaptureDesc')}</span>
+                  </button>`
+                : ''
+            }
+          </div>
+
+          <div class="start-section-label">或快速建立空白計算紙</div>
+          <div class="start-paper-grid start-paper-grid-3">
+            <button type="button" class="start-paper-btn" data-ss-paper="grid">
+              <span class="paper-thumb paper-thumb-grid"></span>
+              <span data-ss-i18n="paperGrid">${t('paperGrid')}</span>
+            </button>
+            <button type="button" class="start-paper-btn" data-ss-paper="dot">
+              <span class="paper-thumb paper-thumb-dot"></span>
+              <span data-ss-i18n="paperDot">${t('paperDot')}</span>
+            </button>
+            <button type="button" class="start-paper-btn" data-ss-paper="blank">
+              <span class="paper-thumb paper-thumb-blank"></span>
+              <span data-ss-i18n="paperBlank">${t('paperBlank')}</span>
+            </button>
+          </div>
+
+          <div class="start-screen-footer">
+            <button type="button" id="ssBtnPaperMore" class="style-preview-btn">
+              ${renderIcon('tune', 16)}
+              <span data-ss-i18n="startMorePaper">${t('startMorePaper')}</span>
+            </button>
+            <button type="button" id="ssBtnDemo" class="style-preview-btn">
+              <span data-ss-i18n="startDemo">${t('startDemo')}</span>
+            </button>
+          </div>
+          <div class="start-tip" data-ss-i18n="startPasteTip">${t('startPasteTip')}</div>
         </div>
-
-        <div class="start-primary-grid">
-          <button type="button" id="ssBtnUpload" class="start-action-card primary-card">
-            ${renderIcon(isMobile ? 'photo_camera' : 'folder_open', 32)}
-            <span class="start-card-title" data-ss-i18n="${isMobile ? 'startUpload' : 'startUploadDesktop'}">${t(isMobile ? 'startUpload' : 'startUploadDesktop')}</span>
-            <span class="start-card-desc" data-ss-i18n="${isMobile ? 'startUploadDesc' : 'startUploadDesktopDesc'}">${t(isMobile ? 'startUploadDesc' : 'startUploadDesktopDesc')}</span>
-          </button>
-
-          ${
-            showDesktopWebcam
-              ? `<button type="button" id="ssBtnWebcam" class="start-action-card">
-                  ${renderIcon('photo_camera', 32)}
-                  <span class="start-card-title" data-ss-i18n="webcamTitle">${t('webcamTitle')}</span>
-                  <span class="start-card-desc" data-ss-i18n="webcamDesc">${t('webcamDesc')}</span>
-                </button>`
-              : ''
-          }
-
-          ${
-            canCapture && !isMobile
-              ? `<button type="button" id="ssBtnCapture" class="start-action-card">
-                  ${renderIcon('monitor_screenshot', 32)}
-                  <span class="start-card-title" data-ss-i18n="startCapture">${t('startCapture')}</span>
-                  <span class="start-card-desc" data-ss-i18n="startCaptureDesc">${t('startCaptureDesc')}</span>
-                </button>`
-              : ''
-          }
-        </div>
-
-        <div class="start-section-label" data-ss-i18n="startPaperSection">${t('startPaperSection')}</div>
-        <div class="start-paper-grid">
-          <button type="button" class="start-paper-btn" data-ss-paper="grid">
-            <span class="paper-thumb paper-thumb-grid"></span>
-            <span data-ss-i18n="paperGrid">${t('paperGrid')}</span>
-          </button>
-          <button type="button" class="start-paper-btn" data-ss-paper="dot">
-            <span class="paper-thumb paper-thumb-dot"></span>
-            <span data-ss-i18n="paperDot">${t('paperDot')}</span>
-          </button>
-          <button type="button" class="start-paper-btn" data-ss-paper="blank">
-            <span class="paper-thumb paper-thumb-blank"></span>
-            <span data-ss-i18n="paperBlank">${t('paperBlank')}</span>
-          </button>
-          <button type="button" class="start-paper-btn" data-ss-paper="transparent">
-            <span class="paper-thumb paper-thumb-transparent"></span>
-            <span data-ss-i18n="paperTransparent">${t('paperTransparent')}</span>
-          </button>
-        </div>
-
-        <div class="start-screen-footer">
-          <button type="button" id="ssBtnPaperMore" class="style-preview-btn">
-            ${renderIcon('tune', 16)}
-            <span data-ss-i18n="startMorePaper">${t('startMorePaper')}</span>
-          </button>
-          <button type="button" id="ssBtnDemo" class="style-preview-btn">
-            <span data-ss-i18n="startDemo">${t('startDemo')}</span>
-          </button>
-        </div>
-        <div class="start-tip" data-ss-i18n="startPasteTip">${t('startPasteTip')}</div>
       </div>
     </div>
   `;
@@ -114,11 +123,19 @@ export function createStartScreen(
   const overlay = host.querySelector('#startScreenOverlay') as HTMLDivElement;
   const draftBanner = host.querySelector('#ssDraftBanner') as HTMLDivElement;
 
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) {
+      overlay.classList.add('hidden');
+    }
+  });
   host.querySelector('#ssBtnClose')?.addEventListener('click', () => {
     overlay.classList.add('hidden');
   });
   host.querySelector('#ssBtnUpload')?.addEventListener('click', () => {
     callbacks.onUpload();
+  });
+  host.querySelector('#ssBtnPaste')?.addEventListener('click', () => {
+    callbacks.onPasteClipboard();
   });
   host.querySelector('#ssBtnWebcam')?.addEventListener('click', () => {
     callbacks.onWebcam();

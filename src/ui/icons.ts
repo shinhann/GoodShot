@@ -9,6 +9,7 @@ import {
   mdiClose,
   mdiCodeTags,
   mdiContentCopy,
+  mdiContentPaste,
   mdiContentSaveOutline,
   mdiCrop,
   mdiCursorDefaultOutline,
@@ -21,6 +22,7 @@ import {
   mdiEmoticonHappyOutline,
   mdiEraser,
   mdiFilePdfBox,
+  mdiFitToScreenOutline,
   mdiFolderOpenOutline,
   mdiFormatColorHighlight,
   mdiFormatTitle,
@@ -47,6 +49,7 @@ import {
   mdiRotateRight,
   mdiRoundedCorner,
   mdiShareVariantOutline,
+  mdiTranslate,
   mdiTune,
   mdiUndo,
   mdiUpload,
@@ -89,6 +92,7 @@ export type IconName =
   | 'restart_alt'
   | 'check'
   | 'content_copy'
+  | 'content_paste'
   | 'download'
   | 'code'
   | 'delete_sweep'
@@ -98,6 +102,8 @@ export type IconName =
   | 'highlight'
   | 'save'
   | 'folder_open'
+  | 'fit_screen'
+  | 'translate'
   | 'picture_as_pdf'
   | 'vertical_align_top'
   | 'vertical_align_bottom'
@@ -143,6 +149,7 @@ const ICON_PATHS: Record<IconName, string> = {
   restart_alt: mdiRestart,
   check: mdiCheck,
   content_copy: mdiContentCopy,
+  content_paste: mdiContentPaste,
   download: mdiDownload,
   code: mdiCodeTags,
   delete_sweep: mdiDeleteSweepOutline,
@@ -152,6 +159,8 @@ const ICON_PATHS: Record<IconName, string> = {
   highlight: mdiLightbulbOnOutline,
   save: mdiContentSaveOutline,
   folder_open: mdiFolderOpenOutline,
+  fit_screen: mdiFitToScreenOutline,
+  translate: mdiTranslate,
   picture_as_pdf: mdiFilePdfBox,
   vertical_align_top: mdiFormatVerticalAlignTop,
   vertical_align_bottom: mdiFormatVerticalAlignBottom,

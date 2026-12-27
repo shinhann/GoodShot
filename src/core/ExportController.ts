@@ -1,5 +1,6 @@
 import { exportCanvasAsPdf, exportCanvasDataUrl } from './Exporter';
 import { serializeProject } from './ProjectStorage';
+import { canUseNativeFileShare, isChromebook, isMobileLayout } from './ViewportMath';
 import type { AnnotationObject } from '../types/editor';
 
 export interface ExportControllerDeps {
@@ -34,6 +35,9 @@ export function initExportController(deps: ExportControllerDeps): {
 } {
   const btnShare = document.getElementById('btnShare') as HTMLButtonElement;
   const shareMenu = document.getElementById('shareMenu') as HTMLDivElement;
+  const shareSheetBackdrop = document.getElementById('shareSheetBackdrop') as HTMLDivElement | null;
+  const btnShareClose = document.getElementById('btnShareClose') as HTMLButtonElement | null;
+  const btnNativeShare = document.getElementById('btnNativeShare') as HTMLButtonElement | null;
   const btnCopyImage = document.getElementById('btnCopyImage') as HTMLButtonElement;
   const btnDownloadPng = document.getElementById('btnDownloadPng') as HTMLButtonElement;
   const btnDownloadJpg = document.getElementById('btnDownloadJpg') as HTMLButtonElement;
@@ -42,9 +46,53 @@ export function initExportController(deps: ExportControllerDeps): {
   const btnSaveProject = document.getElementById('btnSaveProject') as HTMLButtonElement;
   const btnCopyBase64 = document.getElementById('btnCopyBase64') as HTMLButtonElement;
 
+  const updateNativeShareVisibility = () => {
+    const show = (isMobileLayout() || isChromebook()) && canUseNativeFileShare();
+    btnNativeShare?.classList.toggle('hidden', !show);
+  };
+  updateNativeShareVisibility();
+
+  const openShareMenu = () => {
+    updateNativeShareVisibility();
+    shareMenu.classList.remove('hidden');
+    if (isMobileLayout()) {
+      shareSheetBackdrop?.classList.remove('hidden');
+    }
+  };
+
   const closeShareMenu = () => {
     shareMenu.classList.add('hidden');
+    shareSheetBackdrop?.classList.add('hidden');
   };
+
+  const toggleShareMenu = () => {
+    if (shareMenu.classList.contains('hidden')) openShareMenu();
+    else closeShareMenu();
+  };
+
+  shareSheetBackdrop?.addEventListener('click', closeShareMenu);
+  btnShareClose?.addEventListener('click', closeShareMenu);
+  shareMenu.addEventListener('click', (e) => e.stopPropagation());
+
+  btnNativeShare?.addEventListener('click', async () => {
+    closeShareMenu();
+    const out = deps.getExportCanvas();
+    const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/png'));
+    if (!blob) {
+      deps.showToast('產生圖片失敗');
+      return;
+    }
+    try {
+      const file = new File([blob], `goodshot_${Date.now()}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'GoodShot' });
+      } else {
+        deps.showToast('目前裝置不支援系統檔案分享，請改用下載 PNG');
+      }
+    } catch {
+      // User dismissed native share sheet
+    }
+  });
 
   btnDownloadPng.addEventListener('click', () => {
     const out = deps.getExportCanvas();
@@ -87,7 +135,7 @@ export function initExportController(deps: ExportControllerDeps): {
 
   btnShare.addEventListener('click', (e) => {
     e.stopPropagation();
-    shareMenu.classList.toggle('hidden');
+    toggleShareMenu();
   });
 
   const copyImage = () => {
@@ -134,20 +182,7 @@ export function initExportController(deps: ExportControllerDeps): {
       deps.onEmbedSave();
       return;
     }
-    const out = deps.getExportCanvas();
-    const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/png'));
-    if (blob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
-      const file = new File([blob], `goodshot_${Date.now()}.png`, { type: 'image/png' });
-      if (navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: 'GoodShot' });
-          return;
-        } catch {
-          // Fallback to export menu if user dismissed or share failed
-        }
-      }
-    }
-    shareMenu.classList.toggle('hidden');
+    toggleShareMenu();
   }
 
   return { handleMobileShare, closeShareMenu, copyImage };

@@ -1,11 +1,15 @@
 import { renderIcon, type IconName } from './icons';
+import { getContrastStroke } from '../core/colors';
 import type { ToolType } from '../types/editor';
 import type { TranslationKey } from '../i18n/locales';
+
+export type LayerDir = 'top' | 'up' | 'down' | 'bottom';
 
 export interface MobileHudCallbacks {
   onUndo: () => void;
   onRedo: () => void;
   onOpenStart: () => void;
+  onOpenMore: () => void;
   onToggleTune: () => void;
   onCloseSubbar: () => void;
   onSelectColor: (color: string) => void;
@@ -14,8 +18,10 @@ export interface MobileHudCallbacks {
   onInsertImage: () => void;
   onCropBg: () => void;
   onShare: () => void;
-  onSelectPreset: (target: string, idx: number) => void;
-  onQuickAction: (action: string, value: string) => void;
+  onDeleteSelection: () => void;
+  onDuplicateSelection: () => void;
+  onLayerOrder: (dir: LayerDir) => void;
+  onWidthChange: (target: 'pen' | 'arrow' | 'shape', value: number, commit: boolean) => void;
 }
 
 export interface MobileStripState {
@@ -28,8 +34,15 @@ export interface MobileStripState {
   stepStyle: string;
   stepNum: number;
   emoji: string;
-  presetIdx: number;
+  color: string;
+  widthTarget: 'pen' | 'arrow' | 'shape' | null;
+  widthValue: number;
+  widthMin: number;
+  widthMax: number;
+  renderedScale: number;
+  summaryText: string;
   hasSelection: boolean;
+  selectionType: string | null;
   isBgCropping: boolean;
 }
 
@@ -85,23 +98,23 @@ const QUICK_EMOJIS = [
 interface MobileToolItem {
   id: string;
   tool?: ToolType;
-  action?: 'insertImage' | 'cropBg';
+  action?: 'insertImage';
   icon: IconName;
   labelKey: TranslationKey;
 }
 
+// Crop lives in the top bar [✂️], leaving 11 clean annotation tools here.
 const MOBILE_TOOLS: MobileToolItem[] = [
   { id: 'select', tool: 'select', icon: 'near_me', labelKey: 'mobSelect' },
+  { id: 'lasso', tool: 'lasso', icon: 'lasso_select', labelKey: 'mobLasso' },
+  { id: 'pen', tool: 'pen', icon: 'draw', labelKey: 'mobPen' },
   { id: 'arrow', tool: 'arrow', icon: 'north_east', labelKey: 'mobArrow' },
   { id: 'shape', tool: 'shape', icon: 'rounded_corner', labelKey: 'mobShape' },
   { id: 'text', tool: 'text', icon: 'title', labelKey: 'mobText' },
   { id: 'step', tool: 'step', icon: 'looks_one', labelKey: 'mobStep' },
-  { id: 'pen', tool: 'pen', icon: 'draw', labelKey: 'mobPen' },
-  { id: 'mask', tool: 'mask', icon: 'water_drop', labelKey: 'mobMask' },
   { id: 'emoji', tool: 'emoji', icon: 'mood', labelKey: 'mobEmoji' },
-  { id: 'lasso', tool: 'lasso', icon: 'lasso_select', labelKey: 'mobLasso' },
   { id: 'insert', action: 'insertImage', icon: 'add_photo_alternate', labelKey: 'mobImage' },
-  { id: 'crop', action: 'cropBg', icon: 'crop', labelKey: 'mobCrop' },
+  { id: 'mask', tool: 'mask', icon: 'water_drop', labelKey: 'mobMask' },
   { id: 'eraser', tool: 'eraser', icon: 'ink_eraser', labelKey: 'mobEraser' }
 ];
 
@@ -125,29 +138,38 @@ export function createMobileHud(
 ): MobileHudController {
   host.innerHTML = `
     <div class="mobile-hud" id="mobileHud">
-      <!-- Top-Left: Undo / Redo / New -->
+      <!-- Top Bar: Left (Open / Undo / Redo) + Right (Crop / More / Share) -->
       <div class="mob-top-left">
+        <button type="button" id="mobBtnStart" class="mob-pill-btn" title="${t('mobNew')}">${renderIcon('note_add', 20)}</button>
         <button type="button" id="mobBtnUndo" class="mob-pill-btn" title="${t('undo')}" disabled>${renderIcon('undo', 20)}</button>
         <button type="button" id="mobBtnRedo" class="mob-pill-btn" title="${t('redo')}" disabled>${renderIcon('redo', 20)}</button>
-        <button type="button" id="mobBtnStart" class="mob-pill-btn" title="${t('mobNew')}">${renderIcon('note_add', 20)}</button>
       </div>
 
-      <!-- Top-Right: Color Ball + Vertical Swatches -->
       <div class="mob-top-right">
-        <button type="button" id="mobColorBall" class="mob-color-ball" title="${t('mobColor')}" style="background:#ef4444;"></button>
-        <div id="mobColorDrawer" class="mob-color-drawer hidden">
-          ${MOBILE_COLORS.map(
-            (c) => `<button type="button" class="mob-swatch" data-mob-color="${c}" style="background:${c};"></button>`
-          ).join('')}
-          <label class="mob-swatch mob-swatch-custom" title="${t('customColor')}">
-            ${renderIcon('palette', 16)}
-            <input type="color" id="mobColorPicker" value="#ef4444" />
-          </label>
+        <button type="button" id="mobBtnCrop" class="mob-pill-btn" title="${t('bgCropTitle')}">${renderIcon('crop', 20)}</button>
+        <button type="button" id="mobBtnMore" class="mob-pill-btn" title="${t('moreTitle')}">${renderIcon('more_vert', 20)}</button>
+        <button type="button" id="mobBtnShare" class="mob-share-top-btn" title="${t('shareTitle')}">
+          <span id="mobShareIcon">${renderIcon('share', 18)}</span>
+          <span id="mobShareLabel" data-mob-i18n="mobShare">${t('mobShare')}</span>
+        </button>
+      </div>
+
+      <!-- Left-Edge Tactile Thickness Slider (LINE / IG style) -->
+      <div id="mobWidthSlider" class="mob-width-slider hidden" aria-label="${t('width')}">
+        <div class="mob-width-track">
+          <svg class="mob-width-wedge" viewBox="0 0 28 180" preserveAspectRatio="none">
+            <path d="M4 2 L24 2 L16 176 Q14 179 12 176 Z" fill="currentColor" opacity="0.28" />
+            <path d="M4 2 L24 2 L16 176 Q14 179 12 176 Z" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.55" />
+          </svg>
+          <div id="mobWidthThumb" class="mob-width-thumb"></div>
         </div>
       </div>
 
-      <!-- Right-Side Vertical Strip: Quick Styles + Size Dots + Advanced Tune -->
-      <div id="mobRightStrip" class="mob-right-strip"></div>
+      <!-- Center-Screen Live 1:1 Stroke Width Preview Dot -->
+      <div id="mobWidthPreview" class="mob-width-preview hidden">
+        <div id="mobWidthPreviewDot" class="mob-width-preview-dot"></div>
+        <span id="mobWidthPreviewVal" class="mob-width-preview-val">6px</span>
+      </div>
 
       <!-- Second-Layer Horizontal Emoji Tray -->
       <div id="mobEmojiTray" class="mob-emoji-tray hidden">
@@ -157,15 +179,32 @@ export function createMobileHud(
         ).join('')}
       </div>
 
-      <!-- Bottom-Center: Primary Share / Save Capsule -->
-      <div class="mob-bottom-center">
-        <button type="button" id="mobBtnShare" class="mob-share-capsule">
-          <span id="mobShareIcon">${renderIcon('share', 20)}</span>
-          <span id="mobShareLabel" data-mob-i18n="mobShare">${t('mobShare')}</span>
-        </button>
+      <!-- Bottom-Left: Color Ball + Upward Drawer -->
+      <div class="mob-bottom-left">
+        <div id="mobColorDrawer" class="mob-color-drawer hidden">
+          ${MOBILE_COLORS.map(
+            (c) => `<button type="button" class="mob-swatch" data-mob-color="${c}" style="background:${c};"></button>`
+          ).join('')}
+          <label class="mob-swatch mob-swatch-custom" title="${t('customColor')}">
+            ${renderIcon('palette', 16)}
+            <input type="color" id="mobColorPicker" value="#ef4444" />
+          </label>
+        </div>
+        <button type="button" id="mobColorBall" class="mob-color-ball" title="${t('mobColor')}" style="background:#ef4444;"></button>
       </div>
 
-      <!-- Bottom-Right: Tool Circle + Expandable Grid -->
+      <!-- Bottom-Center: Dynamic Summary / Selection Action Capsule -->
+      <div class="mob-bottom-center">
+        <div id="mobLayerMenu" class="mob-layer-menu hidden">
+          <button type="button" data-mob-layer="top">${renderIcon('vertical_align_top', 16)}<span>最上層</span></button>
+          <button type="button" data-mob-layer="up">${renderIcon('arrow_upward', 16)}<span>上一層</span></button>
+          <button type="button" data-mob-layer="down">${renderIcon('arrow_downward', 16)}<span>下一層</span></button>
+          <button type="button" data-mob-layer="bottom">${renderIcon('vertical_align_bottom', 16)}<span>最下層</span></button>
+        </div>
+        <div id="mobCenterCapsule" class="mob-center-capsule hidden"></div>
+      </div>
+
+      <!-- Bottom-Right: Tool Circle + Expandable 4x3 Grid -->
       <div class="mob-bottom-right">
         <div id="mobToolGrid" class="mob-tool-grid hidden">
           <div class="mob-tool-hint" id="mobToolHint" data-mob-i18n="mobToolHint">${t('mobToolHint')}</div>
@@ -187,29 +226,48 @@ export function createMobileHud(
     </div>
   `;
 
+  const btnStart = host.querySelector('#mobBtnStart') as HTMLButtonElement;
   const btnUndo = host.querySelector('#mobBtnUndo') as HTMLButtonElement;
   const btnRedo = host.querySelector('#mobBtnRedo') as HTMLButtonElement;
-  const btnStart = host.querySelector('#mobBtnStart') as HTMLButtonElement;
-  const colorBall = host.querySelector('#mobColorBall') as HTMLButtonElement;
-  const colorDrawer = host.querySelector('#mobColorDrawer') as HTMLDivElement;
-  const colorPicker = host.querySelector('#mobColorPicker') as HTMLInputElement;
-  const rightStrip = host.querySelector('#mobRightStrip') as HTMLDivElement;
-  const emojiTray = host.querySelector('#mobEmojiTray') as HTMLDivElement;
+  const btnCrop = host.querySelector('#mobBtnCrop') as HTMLButtonElement;
+  const btnMore = host.querySelector('#mobBtnMore') as HTMLButtonElement;
   const btnShare = host.querySelector('#mobBtnShare') as HTMLButtonElement;
   const shareIcon = host.querySelector('#mobShareIcon') as HTMLSpanElement;
   const shareLabel = host.querySelector('#mobShareLabel') as HTMLSpanElement;
+
+  const colorBall = host.querySelector('#mobColorBall') as HTMLButtonElement;
+  const colorDrawer = host.querySelector('#mobColorDrawer') as HTMLDivElement;
+  const colorPicker = host.querySelector('#mobColorPicker') as HTMLInputElement;
+  const centerCapsule = host.querySelector('#mobCenterCapsule') as HTMLDivElement;
+  const layerMenu = host.querySelector('#mobLayerMenu') as HTMLDivElement;
+  const emojiTray = host.querySelector('#mobEmojiTray') as HTMLDivElement;
   const toolFab = host.querySelector('#mobToolFab') as HTMLButtonElement;
   const toolFabIcon = host.querySelector('#mobToolFabIcon') as HTMLSpanElement;
   const toolGrid = host.querySelector('#mobToolGrid') as HTMLDivElement;
 
+  const widthSlider = host.querySelector('#mobWidthSlider') as HTMLDivElement;
+  const widthThumb = host.querySelector('#mobWidthThumb') as HTMLDivElement;
+  const widthPreview = host.querySelector('#mobWidthPreview') as HTMLDivElement;
+  const widthPreviewDot = host.querySelector('#mobWidthPreviewDot') as HTMLDivElement;
+  const widthPreviewVal = host.querySelector('#mobWidthPreviewVal') as HTMLSpanElement;
+
   let isEmbed = false;
+  let lastState: MobileStripState | null = null;
+  let isDraggingWidth = false;
 
   const closePopovers = () => {
     colorDrawer.classList.add('hidden');
     toolGrid.classList.add('hidden');
     emojiTray.classList.add('hidden');
+    layerMenu.classList.add('hidden');
   };
 
+  btnStart.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closePopovers();
+    callbacks.onCloseSubbar();
+    callbacks.onOpenStart();
+  });
   btnUndo.addEventListener('click', (e) => {
     e.stopPropagation();
     callbacks.onUndo();
@@ -218,17 +276,30 @@ export function createMobileHud(
     e.stopPropagation();
     callbacks.onRedo();
   });
-  btnStart.addEventListener('click', (e) => {
+  btnCrop.addEventListener('click', (e) => {
     e.stopPropagation();
     closePopovers();
     callbacks.onCloseSubbar();
-    callbacks.onOpenStart();
+    callbacks.onCropBg();
+  });
+  btnMore.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closePopovers();
+    callbacks.onCloseSubbar();
+    callbacks.onOpenMore();
+  });
+  btnShare.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closePopovers();
+    callbacks.onCloseSubbar();
+    callbacks.onShare();
   });
 
   colorBall.addEventListener('click', (e) => {
     e.stopPropagation();
     toolGrid.classList.add('hidden');
     emojiTray.classList.add('hidden');
+    layerMenu.classList.add('hidden');
     callbacks.onCloseSubbar();
     colorDrawer.classList.toggle('hidden');
   });
@@ -250,6 +321,7 @@ export function createMobileHud(
     e.stopPropagation();
     colorDrawer.classList.add('hidden');
     emojiTray.classList.add('hidden');
+    layerMenu.classList.add('hidden');
     callbacks.onCloseSubbar();
     toolGrid.classList.toggle('hidden');
   });
@@ -270,9 +342,6 @@ export function createMobileHud(
       } else if (item.action === 'insertImage') {
         emojiTray.classList.add('hidden');
         callbacks.onInsertImage();
-      } else if (item.action === 'cropBg') {
-        emojiTray.classList.add('hidden');
-        callbacks.onCropBg();
       }
     });
   });
@@ -286,14 +355,94 @@ export function createMobileHud(
     });
   });
 
-  btnShare.addEventListener('click', (e) => {
-    e.stopPropagation();
-    closePopovers();
-    callbacks.onCloseSubbar();
-    callbacks.onShare();
+  layerMenu.querySelectorAll<HTMLButtonElement>('[data-mob-layer]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const dir = btn.dataset.mobLayer as LayerDir;
+      callbacks.onLayerOrder(dir);
+      if (dir === 'top' || dir === 'bottom') {
+        layerMenu.classList.add('hidden');
+      }
+    });
   });
 
   document.addEventListener('click', () => closePopovers());
+
+  // Left-edge LINE-style tactile width slider
+  function syncWidthSliderVisual(state: MobileStripState): void {
+    if (!state.widthTarget || state.isBgCropping) {
+      widthSlider.classList.add('hidden');
+      return;
+    }
+    widthSlider.classList.remove('hidden');
+    const ratio =
+      state.widthMax > state.widthMin
+        ? Math.max(0, Math.min(1, (state.widthValue - state.widthMin) / (state.widthMax - state.widthMin)))
+        : 0.5;
+    // Top = max, Bottom = min
+    const pct = (1 - ratio) * 100;
+    widthThumb.style.top = `calc(${pct}% - 10px)`;
+    widthThumb.style.background = state.color;
+    widthThumb.style.borderColor = getContrastStroke(state.color);
+  }
+
+  function updateWidthPreview(val: number, state: MobileStripState): void {
+    const renderedPx = Math.max(4, Math.min(140, val * Math.max(0.2, state.renderedScale)));
+    widthPreviewDot.style.width = `${renderedPx}px`;
+    widthPreviewDot.style.height = `${renderedPx}px`;
+    widthPreviewDot.style.background = state.color;
+    widthPreviewDot.style.opacity = state.widthTarget === 'pen' && state.penMode === 'highlighter' ? '0.45' : '1';
+    widthPreviewDot.style.borderColor = getContrastStroke(state.color);
+    widthPreviewVal.textContent = `${Math.round(val)}px`;
+  }
+
+  function applyWidthFromPointer(clientY: number, commit: boolean): void {
+    if (!lastState || !lastState.widthTarget) return;
+    const target = lastState.widthTarget;
+    const track = widthSlider.querySelector('.mob-width-track') as HTMLElement;
+    const rect = track.getBoundingClientRect();
+    const norm = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / Math.max(1, rect.height)));
+    const nextVal = Math.round(lastState.widthMin + norm * (lastState.widthMax - lastState.widthMin));
+    lastState = { ...lastState, widthValue: nextVal };
+    syncWidthSliderVisual(lastState);
+    updateWidthPreview(nextVal, lastState);
+    callbacks.onWidthChange(target, nextVal, commit);
+  }
+
+  widthSlider.addEventListener('pointerdown', (e) => {
+    if (!lastState?.widthTarget) return;
+    e.stopPropagation();
+    e.preventDefault();
+    isDraggingWidth = true;
+    closePopovers();
+    callbacks.onCloseSubbar();
+    widthSlider.classList.add('dragging');
+    widthPreview.classList.remove('hidden');
+    widthSlider.setPointerCapture(e.pointerId);
+    applyWidthFromPointer(e.clientY, false);
+  });
+
+  widthSlider.addEventListener('pointermove', (e) => {
+    if (!isDraggingWidth) return;
+    e.stopPropagation();
+    e.preventDefault();
+    applyWidthFromPointer(e.clientY, false);
+  });
+
+  const endWidthDrag = (e: PointerEvent) => {
+    if (!isDraggingWidth) return;
+    isDraggingWidth = false;
+    applyWidthFromPointer(e.clientY, true);
+    widthSlider.classList.remove('dragging');
+    widthPreview.classList.add('hidden');
+    try {
+      widthSlider.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore if already released
+    }
+  };
+  widthSlider.addEventListener('pointerup', endWidthDrag);
+  widthSlider.addEventListener('pointercancel', endWidthDrag);
 
   function updateFabAppearance(state: MobileStripState): void {
     if (state.tool === 'emoji') {
@@ -322,104 +471,101 @@ export function createMobileHud(
     toolFabIcon.innerHTML = renderIcon(icon, 24);
   }
 
-  function updateStrip(state: MobileStripState): void {
-    updateFabAppearance(state);
-
-    emojiTray.querySelectorAll<HTMLButtonElement>('[data-mob-emoji]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.mobEmoji === state.emoji);
-    });
-
-    const parts: string[] = [];
-    const btn = (action: string, val: string, icon: IconName, active: boolean, title: string) =>
-      `<button type="button" class="mob-strip-btn ${active ? 'active' : ''}" data-strip-action="${action}" data-strip-val="${val}" title="${title}">${renderIcon(icon, 18)}</button>`;
-
+  function updateCenterCapsule(state: MobileStripState): void {
     if (state.isBgCropping) {
-      parts.push(
-        `<button type="button" class="mob-strip-btn active" data-strip-tune="1" title="${t('mobTune')}">${renderIcon('tune', 18)}</button>`
-      );
-      rightStrip.innerHTML = parts.join('');
-      bindStripEvents(state.tool);
+      centerCapsule.classList.add('hidden');
+      layerMenu.classList.add('hidden');
       return;
     }
 
-    if (state.tool === 'pen') {
-      parts.push(btn('penMode', 'pen', 'draw', state.penMode === 'pen', t('penNormal')));
-      parts.push(btn('penMode', 'highlighter', 'border_color', state.penMode === 'highlighter', t('penHighlighter')));
-    } else if (state.tool === 'shape') {
-      parts.push(
-        btn(
-          'shapeKind',
-          'roundRect',
-          'rounded_corner',
-          state.shapeKind === 'roundRect' || state.shapeKind === 'rect',
-          t('shapeRect')
-        )
-      );
-      parts.push(btn('shapeKind', 'ellipse', 'circle', state.shapeKind === 'ellipse', t('shapeEllipse')));
-      parts.push(btn('shapeKind', 'line', 'horizontal_rule', state.shapeKind === 'line', t('shapeLine')));
-    } else if (state.tool === 'mask') {
-      parts.push(btn('maskType', 'mosaic', 'grid_on', state.maskType === 'mosaic', t('maskMosaic')));
-      parts.push(btn('maskType', 'blur', 'blur_on', state.maskType === 'blur', t('maskBlur')));
-    } else if (state.tool === 'arrow') {
-      parts.push(btn('arrowStyle', 'tapered', 'north_east', state.arrowStyle === 'tapered', t('arrowTapered')));
-      parts.push(btn('arrowStyle', 'rounded', 'arrow_upward', state.arrowStyle === 'rounded', t('arrowRounded')));
-    } else if (state.tool === 'text') {
-      parts.push(
-        `<button type="button" class="mob-strip-btn ${state.textStyle === 'capsule' ? 'active' : ''}" data-strip-action="textStyle" data-strip-val="capsule" title="${t('textCapsule')}"><span class="mob-t-badge mob-t-capsule">T</span></button>`
-      );
-      parts.push(
-        `<button type="button" class="mob-strip-btn ${state.textStyle === 'outline' ? 'active' : ''}" data-strip-action="textStyle" data-strip-val="outline" title="${t('textOutline')}"><span class="mob-t-badge mob-t-outline">T</span></button>`
-      );
-    } else if (state.tool === 'step') {
-      parts.push(btn('stepStyle', 'circle', 'looks_one', state.stepStyle === 'circle', t('stepCircle')));
-      parts.push(btn('stepStyle', 'circled', 'circle', state.stepStyle === 'circled', t('stepCircled')));
-    }
-
-    const hasSizeDots = state.tool === 'pen';
-    if (hasSizeDots) {
-      if (parts.length > 0) parts.push('<div class="mob-strip-divider"></div>');
-      const dots: Array<[number, string, string]> = [
-        [0, 'size-dot-sm', t('sizeSmall')],
-        [1, 'size-dot-md', t('sizeMedium')],
-        [2, 'size-dot-lg', t('sizeLarge')]
-      ];
-      for (const [idx, cls, label] of dots) {
-        parts.push(
-          `<button type="button" class="mob-strip-btn ${state.presetIdx === idx ? 'active' : ''}" data-strip-preset="${idx}" title="${label}"><span class="size-dot ${cls}"></span></button>`
-        );
-      }
-    }
-
-    const hasAdvanced =
-      ['shape', 'text', 'step', 'mask', 'arrow'].includes(state.tool) || state.hasSelection;
-    if (hasAdvanced) {
-      if (parts.length > 0) parts.push('<div class="mob-strip-divider"></div>');
-      parts.push(
-        `<button type="button" class="mob-strip-btn" data-strip-tune="1" title="${t('mobTune')}">${renderIcon('tune', 18)}</button>`
-      );
-    }
-
-    rightStrip.innerHTML = parts.join('');
-    bindStripEvents(state.tool);
-  }
-
-  function bindStripEvents(tool: ToolType): void {
-    rightStrip.querySelectorAll<HTMLButtonElement>('[data-strip-action]').forEach((b) => {
-      b.addEventListener('click', (e) => {
+    if (state.hasSelection) {
+      centerCapsule.classList.remove('hidden');
+      centerCapsule.innerHTML = `
+        <button type="button" class="mob-cap-btn danger" data-cap-action="delete" title="${t('deleteShort')}">${renderIcon('delete', 18)}</button>
+        <button type="button" class="mob-cap-btn" data-cap-action="duplicate" title="${t('duplicate')}">${renderIcon('content_copy', 16)}<span>複製</span></button>
+        <button type="button" class="mob-cap-btn" data-cap-action="layer" title="圖層順序">${renderIcon('layers', 16)}<span>順序</span></button>
+        <button type="button" class="mob-cap-btn accent" data-cap-action="tune" title="${t('mobTune')}">${renderIcon('tune', 18)}</button>
+      `;
+      centerCapsule.querySelector('[data-cap-action="delete"]')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        callbacks.onQuickAction(b.dataset.stripAction || '', b.dataset.stripVal || '');
+        layerMenu.classList.add('hidden');
+        callbacks.onDeleteSelection();
       });
-    });
-    rightStrip.querySelectorAll<HTMLButtonElement>('[data-strip-preset]').forEach((b) => {
-      b.addEventListener('click', (e) => {
+      centerCapsule.querySelector('[data-cap-action="duplicate"]')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        callbacks.onSelectPreset(tool, Number(b.dataset.stripPreset ?? 1));
+        layerMenu.classList.add('hidden');
+        callbacks.onDuplicateSelection();
       });
-    });
-    rightStrip.querySelector('[data-strip-tune]')?.addEventListener('click', (e) => {
+      centerCapsule.querySelector('[data-cap-action="layer"]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        colorDrawer.classList.add('hidden');
+        toolGrid.classList.add('hidden');
+        callbacks.onCloseSubbar();
+        layerMenu.classList.toggle('hidden');
+      });
+      centerCapsule.querySelector('[data-cap-action="tune"]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closePopovers();
+        callbacks.onToggleTune();
+      });
+      return;
+    }
+
+    layerMenu.classList.add('hidden');
+
+    if (state.tool === 'select' || state.tool === 'lasso') {
+      centerCapsule.classList.add('hidden');
+      centerCapsule.innerHTML = '';
+      return;
+    }
+
+    if (state.tool === 'eraser') {
+      centerCapsule.classList.remove('hidden');
+      centerCapsule.innerHTML = `<span class="mob-cap-hint">滑過物件即可擦除</span>`;
+      return;
+    }
+
+    centerCapsule.classList.remove('hidden');
+    if (state.tool === 'emoji') {
+      centerCapsule.innerHTML = `
+        <button type="button" class="mob-cap-summary" data-cap-action="emoji">
+          <span style="font-size:16px;">${state.emoji || '✅'}</span>
+          <span>${state.summaryText}</span>
+          ${renderIcon('tune', 15)}
+        </button>
+      `;
+      centerCapsule.querySelector('[data-cap-action="emoji"]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        colorDrawer.classList.add('hidden');
+        toolGrid.classList.add('hidden');
+        callbacks.onCloseSubbar();
+        emojiTray.classList.toggle('hidden');
+      });
+      return;
+    }
+
+    centerCapsule.innerHTML = `
+      <button type="button" class="mob-cap-summary" data-cap-action="tune">
+        ${renderIcon('tune', 16)}
+        <span>${state.summaryText}</span>
+      </button>
+    `;
+    centerCapsule.querySelector('[data-cap-action="tune"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       closePopovers();
       callbacks.onToggleTune();
+    });
+  }
+
+  function updateStrip(state: MobileStripState): void {
+    lastState = state;
+    updateFabAppearance(state);
+    updateCenterCapsule(state);
+    if (!isDraggingWidth) {
+      syncWidthSliderVisual(state);
+    }
+    emojiTray.querySelectorAll<HTMLButtonElement>('[data-mob-emoji]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mobEmoji === state.emoji);
     });
   }
 
@@ -435,6 +581,10 @@ export function createMobileHud(
       host.querySelectorAll<HTMLButtonElement>('[data-mob-color]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.mobColor === color);
       });
+      if (lastState) {
+        lastState = { ...lastState, color };
+        syncWidthSliderVisual(lastState);
+      }
     },
     setHistoryState: (canUndo: boolean, canRedo: boolean) => {
       btnUndo.disabled = !canUndo;
@@ -442,12 +592,12 @@ export function createMobileHud(
     },
     setEmbedMode: (embed: boolean) => {
       isEmbed = embed;
-      shareIcon.innerHTML = renderIcon(embed ? 'check' : 'share', 20);
+      shareIcon.innerHTML = renderIcon(embed ? 'check' : 'share', 18);
       shareLabel.dataset.mobI18n = embed ? 'mobEmbedSave' : 'mobShare';
+      btnShare.classList.toggle('embed-mode', embed);
     },
     setDrawingActive: (drawing: boolean) => {
-      rightStrip.classList.toggle('drawing-hidden', drawing);
-      emojiTray.classList.toggle('drawing-hidden', drawing);
+      host.classList.toggle('mob-drawing-active', drawing);
     },
     openEmojiTray: () => {
       closePopovers();

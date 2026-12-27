@@ -32,44 +32,99 @@ export function renderEditorTemplate(): string {
         ${renderIcon('check', 18)}
         <span>完成並回傳</span>
       </button>
-      <div class="dropdown-wrap">
-        <button id="btnShare" class="primary share-pill-btn" data-i18n-title="shareTitle" title="分享與匯出">
-          ${renderIcon('share', 18)}
-          <span class="share-pill-label" data-i18n="mobShare">分享</span>
-        </button>
-        <div id="shareMenu" class="dropdown-menu hidden" style="min-width:196px;">
-          <button id="btnCopyImage" style="justify-content:flex-start;">
-            ${renderIcon('content_copy', 18)}
-            <span data-i18n="copyImage">複製圖片</span>
-          </button>
-          <button id="btnDownloadPng" style="justify-content:flex-start;">
-            ${renderIcon('download', 18)}
-            <span data-i18n="downloadPng">下載 PNG</span>
-          </button>
-          <button id="btnDownloadJpg" style="justify-content:flex-start;">
-            ${renderIcon('download', 18)}
-            <span data-i18n="downloadJpg">下載 JPG</span>
-          </button>
-          <button id="btnDownloadWebp" style="justify-content:flex-start;">
-            ${renderIcon('download', 18)}
-            <span data-i18n="downloadWebp">下載 WebP</span>
-          </button>
-          <button id="btnDownloadPdf" style="justify-content:flex-start;">
-            ${renderIcon('picture_as_pdf', 18)}
-            <span data-i18n="downloadPdf">下載 PDF</span>
-          </button>
-          <div style="height:1px; background:var(--border); margin:2px 0;"></div>
-          <button id="btnSaveProject" style="justify-content:flex-start;">
-            ${renderIcon('save', 18)}
-            <span data-i18n="saveProject">儲存專案檔 (.goodshot)</span>
-          </button>
-          <button id="btnCopyBase64" data-i18n-title="copyBase64Title" title="複製圖片的 Base64 編碼文字（可直接貼進網頁 HTML、CSS 或 Markdown 中使用）" style="justify-content:flex-start;">
-            ${renderIcon('code', 18)}
-            <span data-i18n="copyBase64">複製 Base64</span>
-          </button>
-        </div>
+      <button id="btnShare" class="primary share-pill-btn" data-i18n-title="shareTitle" title="分享與匯出">
+        ${renderIcon('share', 18)}
+        <span class="share-pill-label" data-i18n="mobShare">分享</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 共用分享與匯出選單（桌機：右上角下拉／手機：底部滑出抽屜） -->
+  <div id="shareSheetBackdrop" class="sheet-backdrop hidden"></div>
+  <div id="shareMenu" class="dropdown-menu share-menu hidden" style="min-width:210px;">
+    <div class="sheet-header mobile-only-flex">
+      <span class="sheet-title" data-i18n="shareTitle">分享與匯出</span>
+      <button type="button" id="btnShareClose" class="icon-btn sheet-close-btn" title="關閉">${renderIcon('close', 18)}</button>
+    </div>
+    <button type="button" id="btnNativeShare" class="native-share-btn hidden" style="justify-content:flex-start;">
+      ${renderIcon('share', 18)}
+      <span>系統分享（App / 雲端 / 相簿）</span>
+    </button>
+    <button type="button" id="btnCopyImage" style="justify-content:flex-start;">
+      ${renderIcon('content_copy', 18)}
+      <span data-i18n="copyImage">複製圖片</span>
+    </button>
+    <div class="share-sheet-section-label mobile-only-block">下載指定格式檔案</div>
+    <div class="share-format-grid">
+      <button type="button" id="btnDownloadPng" class="share-format-btn" style="justify-content:flex-start;">
+        ${renderIcon('download', 18)}
+        <span data-i18n="downloadPng">下載 PNG</span>
+      </button>
+      <button type="button" id="btnDownloadJpg" class="share-format-btn" style="justify-content:flex-start;">
+        ${renderIcon('download', 18)}
+        <span data-i18n="downloadJpg">下載 JPG</span>
+      </button>
+      <button type="button" id="btnDownloadWebp" class="share-format-btn" style="justify-content:flex-start;">
+        ${renderIcon('download', 18)}
+        <span data-i18n="downloadWebp">下載 WebP</span>
+      </button>
+      <button type="button" id="btnDownloadPdf" class="share-format-btn" style="justify-content:flex-start;">
+        ${renderIcon('picture_as_pdf', 18)}
+        <span data-i18n="downloadPdf">下載 PDF</span>
+      </button>
+    </div>
+    <div class="share-divider"></div>
+    <button type="button" id="btnSaveProject" style="justify-content:flex-start;">
+      ${renderIcon('save', 18)}
+      <span data-i18n="saveProject">儲存專案檔 (.goodshot)</span>
+    </button>
+    <button type="button" id="btnCopyBase64" data-i18n-title="copyBase64Title" title="複製圖片的 Base64 編碼文字（可直接貼進網頁 HTML、CSS 或 Markdown 中使用）" style="justify-content:flex-start;">
+      ${renderIcon('code', 18)}
+      <span data-i18n="copyBase64">複製 Base64</span>
+    </button>
+  </div>
+
+  <!-- 手機版：更多功能抽屜（⋮） -->
+  <div id="mobMoreBackdrop" class="sheet-backdrop hidden"></div>
+  <div id="mobMoreSheet" class="mob-more-sheet hidden">
+    <div class="sheet-header">
+      <span class="sheet-title">更多選項</span>
+      <button type="button" id="btnMobMoreClose" class="icon-btn sheet-close-btn" title="關閉">${renderIcon('close', 18)}</button>
+    </div>
+    <div class="mob-more-row">
+      <span class="mob-more-label">${renderIcon('fit_screen', 18)}檢視比例</span>
+      <div class="mob-more-actions">
+        <button type="button" id="btnMobZoomFit" class="style-preview-btn">符合視窗</button>
+        <button type="button" id="btnMobZoom100" class="style-preview-btn">100%</button>
       </div>
     </div>
+    <button type="button" id="btnMobClearAll" class="mob-more-item danger">
+      ${renderIcon('delete_sweep', 20)}
+      <span data-i18n="clearAll">清空所有標註</span>
+    </button>
+    <div class="mob-more-row">
+      <span class="mob-more-label">${renderIcon('translate', 18)}語言</span>
+      <select id="mobLocaleSelect" class="ui-select">
+        <option value="zh-Hant">繁體中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+      </select>
+    </div>
+    <button type="button" id="btnMobHelp" class="mob-more-item">
+      ${renderIcon('help', 20)}
+      <span data-i18n="helpTitle">操作說明與手勢技巧</span>
+    </button>
+  </div>
+
+  <!-- 手機版：LINE 式底圖裁切專注頂列 -->
+  <div id="mobCropTopBar" class="mob-crop-top-bar hidden">
+    <button type="button" id="btnMobCropCancel" class="mob-crop-pill">${renderIcon('close', 18)}<span>取消</span></button>
+    <div class="mob-crop-mid">
+      <button type="button" id="btnMobCropReset" class="mob-crop-icon-btn" title="還原原圖">${renderIcon('restart_alt', 20)}</button>
+      <button type="button" id="btnMobCropFit" class="mob-crop-icon-btn" title="符合視窗">${renderIcon('fit_screen', 20)}</button>
+    </div>
+    <button type="button" id="btnMobCropApply" class="mob-crop-pill primary">${renderIcon('check', 18)}<span>套用</span></button>
   </div>
 
   <!-- 桌面版右下懸浮島：縮放膠囊與 ? 輔助選單 -->
@@ -362,7 +417,7 @@ export function renderEditorTemplate(): string {
       </div>
       <div class="modal-row">
         <span data-i18n="paperPatternLabel">紙張樣式</span>
-        <div class="modal-grid" id="paperPatternGroup" style="grid-template-columns:repeat(4, 1fr);">
+        <div class="modal-grid" id="paperPatternGroup" style="grid-template-columns:repeat(3, 1fr);">
           <button type="button" class="paper-pattern-card active" data-pattern="grid">
             <svg class="paper-thumb" viewBox="0 0 64 44">
               <rect class="paper-thumb-bg" width="64" height="44" fill="#ffffff"/>
@@ -387,13 +442,6 @@ export function renderEditorTemplate(): string {
             </svg>
             <span data-i18n="paperBlank">純白紙</span>
           </button>
-          <button type="button" class="paper-pattern-card" data-pattern="transparent">
-            <svg class="paper-thumb" viewBox="0 0 64 44">
-              <rect width="64" height="44" fill="#1e293b"/>
-              <path d="M0 0h16v11H0zm32 0h16v11H32zM16 11h16v11H16zm32 0h16v11H48zM0 22h16v11H0zm32 0h16v11H32zM16 33h16v11H16zm32 0h16v11H48z" fill="#334155"/>
-            </svg>
-            <span data-i18n="paperTransparent">透明（簽名）</span>
-          </button>
         </div>
       </div>
       <div class="modal-row">
@@ -401,7 +449,6 @@ export function renderEditorTemplate(): string {
         <select id="paperSizeSelect" class="ui-select">
           <option value="920x520">預設畫布 (920 × 520)</option>
           <option value="750x1200" data-i18n="paperSizeMobile">手機直向 (750 × 1200)</option>
-          <option value="600x260">簽名板 (600 × 260)</option>
           <option value="794x1123">A4 直式計算紙 (794 × 1123)</option>
           <option value="1123x794">A4 橫式計算紙 (1123 × 794)</option>
           <option value="1280x720">寬螢幕 16:9 (1280 × 720)</option>
