@@ -905,6 +905,11 @@ select.ui-select {
   min-height: 185px;
 }
 
+.paper-preview-dims {
+  font-size: 12px;
+  color: var(--muted);
+}
+
 #paperPreviewCanvas {
   border-radius: 6px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -1195,6 +1200,67 @@ select.ui-select {
     display: none !important;
   }
 
+  /* Modal viewport & readability guards (paperModal & helpModal) */
+  .modal-backdrop {
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .modal-card {
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .modal-title {
+    font-size: 18px;
+  }
+
+  .modal-row {
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .paper-preview-dims {
+    font-size: 13px;
+  }
+
+  .paper-pattern-card {
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 6px;
+  }
+
+  .modal-actions button {
+    min-height: 42px;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+
+  .shortcut-grid {
+    font-size: 13px;
+    gap: 8px 12px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on focused form controls (< 16px) */
+  select.ui-select,
+  .subbar .ui-select,
+  .subbar input[type="number"] {
+    font-size: 16px !important;
+    min-height: 42px;
+  }
+
+  .emoji-item {
+    width: 40px;
+    height: 40px;
+    font-size: 22px;
+  }
+
+  .size-preset-btn {
+    width: 40px;
+    height: 40px;
+  }
+
   .start-screen-overlay {
     align-items: flex-end;
     padding: 0;
@@ -1291,8 +1357,8 @@ select.ui-select {
   }
 
   .sheet-close-btn {
-    width: 34px;
-    height: 34px;
+    width: clamp(40px, 10.5vw, 44px);
+    height: clamp(40px, 10.5vw, 44px);
     padding: 0;
     border-radius: 50%;
     background: var(--chip-bg);
@@ -1472,8 +1538,8 @@ select.ui-select {
   }
 
   .mob-crop-icon-btn {
-    width: 34px;
-    height: 34px;
+    width: clamp(40px, 10.5vw, 44px);
+    height: clamp(40px, 10.5vw, 44px);
     padding: 0;
     border-radius: 50%;
     color: var(--text);
@@ -1708,20 +1774,20 @@ select.ui-select {
   }
 
   .mob-pill-btn {
-    width: 36px;
-    height: 36px;
+    width: clamp(38px, 10vw, 42px);
+    height: clamp(38px, 10vw, 42px);
     padding: 0;
     border-radius: 50%;
     color: var(--text);
   }
 
   .mob-share-top-btn {
-    height: 36px;
+    height: clamp(38px, 10vw, 42px);
     padding: 0 12px;
     border-radius: 999px;
     background: var(--accent);
     color: #fff;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     gap: 5px;
     white-space: nowrap;
@@ -1846,11 +1912,11 @@ select.ui-select {
   }
 
   .mob-emoji-btn {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     border-radius: 50%;
-    font-size: 20px;
+    font-size: 22px;
     flex-shrink: 0;
     background: transparent;
     border: 1px solid transparent;
@@ -1909,11 +1975,12 @@ select.ui-select {
   }
 
   .mob-swatch {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     border: 2px solid rgba(148, 163, 184, 0.55);
     padding: 0;
+    flex-shrink: 0;
   }
 
   .mob-swatch.active {
@@ -1991,8 +2058,8 @@ select.ui-select {
     align-items: center;
     justify-content: center;
     gap: 4px;
-    height: 36px;
-    padding: 0 9px;
+    height: clamp(38px, 10vw, 42px);
+    padding: 0 10px;
     border-radius: 999px;
     color: var(--text);
     font-size: 13px;
@@ -2104,6 +2171,40 @@ select.ui-select {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+}
+
+/* Mobile Landscape refinements: compact paper preview & horizontal color drawer */
+@media (max-height: 500px) and (pointer: coarse) {
+  .modal-card {
+    max-width: 680px !important;
+  }
+
+  .paper-preview-stage {
+    min-height: 110px;
+    padding: 8px;
+  }
+
+  #paperPreviewCanvas {
+    max-height: 92px;
+    width: auto;
+  }
+
+  .mob-bottom-left {
+    flex-direction: row-reverse;
+    align-items: center;
+  }
+
+  .mob-color-drawer {
+    flex-direction: row;
+    max-width: calc(100vw - 88px);
+    overflow-x: auto;
+    padding: 6px 10px;
+    scrollbar-width: none;
+  }
+
+  .mob-color-drawer::-webkit-scrollbar {
+    display: none;
   }
 }
 

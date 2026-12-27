@@ -413,7 +413,7 @@ export function renderEditorTemplate(): string {
       <h3 class="modal-title" data-i18n="paperModalTitle">新增空白畫紙（計算紙模式）</h3>
       <div class="paper-preview-stage">
         <canvas id="paperPreviewCanvas" width="280" height="158"></canvas>
-        <span id="paperPreviewDims" style="font-size:11px; color:var(--muted);">920 × 520 px</span>
+        <span id="paperPreviewDims" class="paper-preview-dims">920 × 520 px</span>
       </div>
       <div class="modal-row">
         <span data-i18n="paperPatternLabel">紙張樣式</span>
