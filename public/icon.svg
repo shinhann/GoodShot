@@ -1,28 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f766e"/>
+    <clipPath id="clipFinal">
+      <rect width="512" height="512" rx="116"/>
+    </clipPath>
+    <linearGradient id="skyFinal" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="48%" stop-color="#0f766e"/>
+      <stop offset="72%" stop-color="#134e4a"/>
       <stop offset="100%" stop-color="#0f172a"/>
     </linearGradient>
+    <linearGradient id="seaFinal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d4a46"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <filter id="shFinal" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#020617" flood-opacity="0.44"/>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <!-- Back stacked photo -->
-  <rect x="92" y="88" width="268" height="296" rx="26" fill="#cbd5e1" transform="rotate(-14 226 236)"/>
-  <!-- Front Polaroid -->
-  <g transform="translate(242 268) rotate(-3)">
-    <rect x="-142" y="-154" width="284" height="312" rx="26" fill="#ffffff" stroke="#0f172a" stroke-width="8"/>
-    <rect x="-120" y="-132" width="240" height="206" rx="14" fill="#38bdf8"/>
-    <circle cx="-54" cy="-72" r="24" fill="#fde047"/>
-    <path d="M-120 74 L-34 -14 L28 40 L76 -4 L120 74 Z" fill="#0f766e"/>
-  </g>
-  <!-- D1 Green Check Badge -->
-  <circle cx="132" cy="144" r="64" fill="#22c55e" stroke="#ffffff" stroke-width="12"/>
-  <path d="M100 144 L124 168 L168 118" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- D4 Coral Red Pen -->
-  <g transform="translate(368 238) rotate(36)">
-    <rect x="-32" y="-136" width="64" height="210" rx="18" fill="#f43f5e" stroke="#ffffff" stroke-width="12"/>
-    <rect x="-32" y="-96" width="64" height="24" fill="#fde047"/>
-    <polygon points="-28,74 28,74 0,136" fill="#ffffff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
-    <polygon points="-9,114 9,114 0,136" fill="#0f172a"/>
+  <g clip-path="url(#clipFinal)">
+    <!-- Full-bleed ink-green Yilan sky -->
+    <rect width="512" height="512" fill="url(#skyFinal)"/>
+    <!-- Soft morning sun upper-left -->
+    <circle cx="132" cy="144" r="56" fill="#fef08a" opacity="0.16"/>
+    <circle cx="132" cy="144" r="34" fill="#fef08a" opacity="0.94"/>
+    <!-- Angular triangular Guishan Island silhouette (401 peak + sharp ridge + lower head peak) -->
+    <path d="M 42 368 L 116 332 L 204 226 L 248 256 L 318 334 L 378 296 L 444 336 L 474 368 Z"
+          fill="#0f292b"/>
+    <path d="M 204 226 L 248 256 L 214 368 L 116 332 Z"
+          fill="#134e4a" opacity="0.42"/>
+    <!-- Pacific ocean horizon with gentle sunlit ripples on lower-right (clear of arrow tail) -->
+    <rect x="0" y="366" width="512" height="150" fill="url(#seaFinal)"/>
+    <rect x="296" y="384" width="114" height="6" rx="3" fill="#fef08a" opacity="0.34"/>
+    <rect x="320" y="404" width="76" height="5" rx="2.5" fill="#fef08a" opacity="0.24"/>
+    <rect x="342" y="422" width="40" height="4" rx="2" fill="#fef08a" opacity="0.16"/>
+    <!-- Subtle screenshot crop corner brackets -->
+    <g fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0.52">
+      <path d="M 60 114 L 60 76 Q 60 60 76 60 L 114 60"/>
+      <path d="M 398 60 L 436 60 Q 452 60 452 76 L 452 114"/>
+      <path d="M 60 398 L 60 436 Q 60 452 76 452 L 114 452"/>
+      <path d="M 398 452 L 436 452 Q 452 452 452 436 L 452 398"/>
+    </g>
+    <!-- Bigger, bolder yellow GOOD capsule badge at upper-right (+4 deg) -->
+    <g transform="translate(318 148) rotate(4)" filter="url(#shFinal)">
+      <rect x="-132" y="-54" width="264" height="108" rx="54" fill="#facc15" stroke="#ffffff" stroke-width="14"/>
+      <text x="0" y="22" text-anchor="middle" font-family="Inter, 'Segoe UI', 'Noto Sans TC', system-ui, sans-serif" font-weight="900" font-size="68" letter-spacing="2" fill="#0f172a">GOOD</text>
+    </g>
+    <!-- GoodShot signature tapered emphasis arrow (rounded narrow tail -> widening curved shaft -> notched arrowhead) -->
+    <g filter="url(#shFinal)">
+      <path d="M 96 410
+               Q 92 400 100 392
+               Q 152 332 216 266
+               L 178 248
+               L 292 210
+               L 272 328
+               L 240 294
+               Q 178 358 116 420
+               Q 104 428 96 410 Z"
+            fill="#ef4444" stroke="#ffffff" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>
   </g>
 </svg>
