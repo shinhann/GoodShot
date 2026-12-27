@@ -1704,7 +1704,9 @@ const fileLoader = initFileLoader({
   },
   insertImageObject: (img) => {
     saveHistory();
-    const maxW = Math.min(paperMode ? canvas.width * 0.75 : 260, canvas.width * 0.75);
+    const maxW = paperMode
+      ? canvas.width * 0.75
+      : Math.max(180, Math.min(canvas.width * 0.35, canvas.width * 0.75));
     const ratio = img.naturalWidth / img.naturalHeight;
     const w = img.naturalWidth > maxW ? maxW : img.naturalWidth;
     const h = w / ratio;

@@ -42,21 +42,24 @@ export function getScreenUiScale(renderedScale: number, isCoarsePointer: boolean
 }
 
 /**
- * Computes proportional Small / Medium / Large presets based on canvas short side.
+ * Computes proportional Small / Medium / Large presets based on image area (geometric mean)
+ * so both wide photos and tall mobile screenshots get comfortable, visible markers.
  */
 export function computeSizePresets(width: number, height: number): SizePresets {
-  const minSide = Math.max(260, Math.min(width || 920, height || 520));
-  const factor = Math.max(0.85, Math.min(2.5, minSide / 720));
+  const w = Math.max(260, width || 920);
+  const h = Math.max(260, height || 520);
+  const ref = Math.max(400, Math.sqrt(w * h));
+  const factor = Math.max(0.9, Math.min(3.5, ref / 720));
   const r = (base: number, minVal: number) => Math.max(minVal, Math.round(base * factor));
 
   return {
-    text: [r(18, 13), r(26, 18), r(42, 28)],
-    arrow: [r(4, 2), r(6, 4), r(11, 7)],
-    shape: [r(2, 2), r(4, 2), r(7, 4)],
-    step: [r(22, 18), r(30, 22), r(46, 32)],
-    pen: [r(3, 2), r(6, 4), r(11, 7)],
-    highlighter: [r(14, 10), r(22, 16), r(34, 24)],
-    emoji: [r(28, 22), r(42, 30), r(64, 46)]
+    text: [r(20, 16), r(30, 22), r(48, 32)],
+    arrow: [r(3, 2), r(5, 4), r(9, 7)],
+    shape: [r(2, 2), r(4, 3), r(7, 5)],
+    step: [r(24, 20), r(36, 28), r(54, 40)],
+    pen: [r(3, 2), r(6, 4), r(12, 8)],
+    highlighter: [r(16, 12), r(26, 18), r(40, 28)],
+    emoji: [r(40, 32), r(62, 48), r(96, 72)]
   };
 }
 

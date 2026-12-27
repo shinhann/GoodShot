@@ -118,7 +118,7 @@ export function renderEditorTemplate(): string {
   </div>
 
   <!-- 手機版：LINE 式底圖裁切專注頂列 -->
-  <div id="mobCropTopBar" class="mob-crop-top-bar hidden">
+  <div id="mobCropTopBar" class="mob-crop-top-bar">
     <button type="button" id="btnMobCropCancel" class="mob-crop-pill">${renderIcon('close', 18)}<span>取消</span></button>
     <div class="mob-crop-mid">
       <button type="button" id="btnMobCropReset" class="mob-crop-icon-btn" title="還原原圖">${renderIcon('restart_alt', 20)}</button>
