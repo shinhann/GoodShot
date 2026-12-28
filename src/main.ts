@@ -486,8 +486,21 @@ function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = tr
     isCroppingImage: false,
     freehandPointerPos: null,
     freehandPointerDown: false,
-    freehandSnapped: false
+    freehandSnapped: false,
+    eraserCursorPos: null
   };
+  const eraserCursor =
+    includeSelection && currentTool === 'eraser' && transient.eraserCursorPos
+      ? {
+          x: transient.eraserCursorPos.x,
+          y: transient.eraserCursorPos.y,
+          radius:
+            currentEraserMode === 'partial'
+              ? Math.max(6, (Number(eraserSizeInput.value) || 22) / 2)
+              : Math.max(12, 14 * getHitScale()),
+          mode: currentEraserMode
+        }
+      : null;
   renderScene(
     targetCtx,
     {
@@ -511,7 +524,8 @@ function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = tr
       bgCropFreePoints,
       freehandPointerPos: transient.freehandPointerPos,
       freehandPointerDown: transient.freehandPointerDown,
-      freehandSnapped: transient.freehandSnapped
+      freehandSnapped: transient.freehandSnapped,
+      eraserCursor
     },
     includeSelection
   );

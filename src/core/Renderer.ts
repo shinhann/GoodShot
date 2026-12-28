@@ -687,6 +687,7 @@ export interface RenderState {
   freehandPointerPos?: Point | null;
   freehandPointerDown?: boolean;
   freehandSnapped?: boolean;
+  eraserCursor?: { x: number; y: number; radius: number; mode: 'object' | 'partial' } | null;
 }
 
 export function renderScene(
@@ -884,5 +885,46 @@ export function renderScene(
         canvasH: ch
       });
     }
+  }
+
+  if (includeSelection && state.eraserCursor) {
+    const ec = state.eraserCursor;
+    targetCtx.save();
+    if (ec.mode === 'partial') {
+      targetCtx.beginPath();
+      targetCtx.arc(ec.x, ec.y, ec.radius, 0, Math.PI * 2);
+      targetCtx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      targetCtx.fill();
+      targetCtx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+      targetCtx.lineWidth = Math.max(2, 3 * uiScale);
+      targetCtx.stroke();
+      targetCtx.strokeStyle = '#ffffff';
+      targetCtx.lineWidth = Math.max(1.2, 1.5 * uiScale);
+      targetCtx.stroke();
+    } else {
+      targetCtx.beginPath();
+      targetCtx.arc(ec.x, ec.y, ec.radius, 0, Math.PI * 2);
+      targetCtx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+      targetCtx.fill();
+      targetCtx.setLineDash([Math.max(4, 5 * uiScale), Math.max(3, 4 * uiScale)]);
+      targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      targetCtx.lineWidth = Math.max(2, 3 * uiScale);
+      targetCtx.stroke();
+      targetCtx.strokeStyle = '#ef4444';
+      targetCtx.lineWidth = Math.max(1.2, 1.6 * uiScale);
+      targetCtx.stroke();
+      targetCtx.setLineDash([]);
+      const arm = Math.max(3, Math.min(6, ec.radius * 0.35));
+      targetCtx.beginPath();
+      targetCtx.moveTo(ec.x - arm, ec.y - arm);
+      targetCtx.lineTo(ec.x + arm, ec.y + arm);
+      targetCtx.moveTo(ec.x + arm, ec.y - arm);
+      targetCtx.lineTo(ec.x - arm, ec.y + arm);
+      targetCtx.strokeStyle = '#ef4444';
+      targetCtx.lineWidth = Math.max(1.5, 2 * uiScale);
+      targetCtx.lineCap = 'round';
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
   }
 }

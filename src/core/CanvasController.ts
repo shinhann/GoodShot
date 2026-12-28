@@ -39,6 +39,7 @@ export interface CanvasTransientState {
   freehandPointerPos: Point | null;
   freehandPointerDown: boolean;
   freehandSnapped: boolean;
+  eraserCursorPos: Point | null;
 }
 
 export interface CanvasControllerDeps {
@@ -173,6 +174,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
   let isDragging = false;
   let isErasingPartial = false;
   let hasSavedEraseHistory = false;
+  let eraserCursorPos: Point | null = null;
   let dragMode: string | null = null;
   let dragStart: Point | null = null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -498,6 +500,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     }
 
     if (currentTool === 'eraser') {
+      eraserCursorPos = pos;
       if (deps.getCurrentEraserMode() === 'partial') {
         isErasingPartial = true;
         hasSavedEraseHistory = false;
@@ -510,8 +513,8 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
           deps.setSelectedId(null);
           deps.setSelectedIds([]);
           deps.updateSubbar();
-          deps.render();
         }
+        deps.render();
         return;
       }
       const hit = hitTest(objects, pos, deps.getHitScale());
@@ -520,8 +523,8 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         deps.setObjects(objects.filter((o) => o.id !== hit.obj.id));
         if (selectedId === hit.obj.id) deps.setSelectedId(null);
         deps.updateSubbar();
-        deps.render();
       }
+      deps.render();
       return;
     }
 
@@ -795,23 +798,29 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     const selectedIds = deps.getSelectedIds();
     const currentTool = deps.getCurrentTool();
 
-    if (isErasingPartial && currentTool === 'eraser') {
-      const radius = Math.max(6, deps.getCurrentEraserSize() / 2);
-      const res = erasePenStrokesAt(objects, pos.x, pos.y, radius);
-      if (res.changed) {
-        if (!hasSavedEraseHistory) {
-          deps.saveHistory();
-          hasSavedEraseHistory = true;
-        }
-        deps.setObjects(res.objects);
-        deps.setSelectedId(null);
-        deps.setSelectedIds([]);
-        deps.render();
+    if (currentTool === 'eraser') {
+      eraserCursorPos = pos;
+      if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+        canvas.style.cursor = 'none';
       }
+      if (isErasingPartial) {
+        const radius = Math.max(6, deps.getCurrentEraserSize() / 2);
+        const res = erasePenStrokesAt(objects, pos.x, pos.y, radius);
+        if (res.changed) {
+          if (!hasSavedEraseHistory) {
+            deps.saveHistory();
+            hasSavedEraseHistory = true;
+          }
+          deps.setObjects(res.objects);
+          deps.setSelectedId(null);
+          deps.setSelectedIds([]);
+        }
+      }
+      deps.render();
       return;
     }
 
-    if (!isDragging && !isDrawing && currentTool !== 'eraser') {
+    if (!isDragging && !isDrawing) {
       const ui = hitTestSelectedUI(
         objects,
         selectedId,
@@ -1106,8 +1115,12 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     }
   });
 
-  window.addEventListener('pointerup', () => {
+  window.addEventListener('pointerup', (e) => {
     deps.getMobileHud()?.setDrawingActive(false);
+    if (e.pointerType === 'touch' && eraserCursorPos) {
+      eraserCursorPos = null;
+      deps.render();
+    }
     if (isErasingPartial) {
       isErasingPartial = false;
       if (hasSavedEraseHistory) {
@@ -1115,6 +1128,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         deps.updateSubbar();
       }
       hasSavedEraseHistory = false;
+      deps.render();
       return;
     }
     if (deps.getIsBgCropping()) {
@@ -1428,6 +1442,15 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
 
   window.addEventListener('pointercancel', cancelLongPress);
 
+  canvas.addEventListener('pointerleave', () => {
+    if (eraserCursorPos) {
+      eraserCursorPos = null;
+      if (deps.getCurrentTool() === 'eraser') {
+        deps.render();
+      }
+    }
+  });
+
   canvas.addEventListener('contextmenu', (e) => {
     const pos = getMousePos(e);
     const hit = hitTest(deps.getObjects(), pos, deps.getHitScale());
@@ -1454,7 +1477,8 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
       isCroppingImage,
       freehandPointerPos,
       freehandPointerDown,
-      freehandSnapped
+      freehandSnapped,
+      eraserCursorPos
     }),
     resetFreehandState,
     stopPanning: () => {
