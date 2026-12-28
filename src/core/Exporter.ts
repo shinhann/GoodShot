@@ -2,6 +2,60 @@ import type { AnnotationObject, Bounds } from '../types/editor';
 import { getObjectBounds } from './HitTest';
 import { renderScene, type RenderState } from './Renderer';
 
+/**
+ * 僅將指定的單一或多個選取物件匯出為剛好大小、完全透明背景的畫布（不帶底圖）。
+ */
+export function buildSelectedObjectsCanvas(
+  selected: AnnotationObject[],
+  padding = 16
+): HTMLCanvasElement | null {
+  if (!selected.length) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const o of selected) {
+    const b = getObjectBounds(o);
+    minX = Math.min(minX, b.x - padding);
+    minY = Math.min(minY, b.y - padding);
+    maxX = Math.max(maxX, b.x + b.w + padding);
+    maxY = Math.max(maxY, b.y + b.h + padding);
+  }
+  const w = Math.max(1, Math.ceil(maxX - minX));
+  const h = Math.max(1, Math.ceil(maxY - minY));
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const octx = out.getContext('2d');
+  if (!octx) return null;
+  octx.translate(-minX, -minY);
+  renderScene(
+    octx,
+    {
+      bgImage: null,
+      bgWidth: w,
+      bgHeight: h,
+      objects: selected,
+      activeObj: null,
+      selectedId: null,
+      selectedIds: [],
+      currentTool: 'select',
+      lassoPoints: [],
+      isCroppingImage: false,
+      imageCropMode: null,
+      cropRectStart: null,
+      cropRectCurrent: null,
+      cropPoints: [],
+      isBgCropping: false,
+      bgCropMode: 'rect',
+      bgCropBox: { x: 0, y: 0, w: 0, h: 0 },
+      bgCropFreePoints: []
+    },
+    false
+  );
+  return out;
+}
+
 export type ExportImageFormat = 'png' | 'jpeg' | 'webp';
 
 export function computeExportBounds(

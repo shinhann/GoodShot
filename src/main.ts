@@ -21,8 +21,8 @@ import { getContrastStroke, getContrastText, uid } from './core/colors';
 import { getObjectPenMode, penModeToBrush } from './core/Brushes';
 import { fitBgCropBoxToRatio } from './core/CropManager';
 import { buildDemoCanvas } from './core/DemoCanvas';
-import { computeStickerMetrics, renderFreehandCroppedCanvas } from './core/FreehandCrop';
-import { buildExportCanvas, exportCanvasDataUrl } from './core/Exporter';
+import { computeStickerMetrics, renderFreehandCroppedCanvas, SCISSORS_CURSOR } from './core/FreehandCrop';
+import { buildExportCanvas, buildSelectedObjectsCanvas, exportCanvasDataUrl } from './core/Exporter';
 import { HistoryManager } from './core/HistoryManager';
 import {
   bringForward,
@@ -40,7 +40,7 @@ import {
 } from './core/BackgroundOps';
 import { createChangeNotifier } from './core/EditorStore';
 import { initCanvasController, type CanvasController } from './core/CanvasController';
-import { initExportController } from './core/ExportController';
+import { initExportController, triggerDownload } from './core/ExportController';
 import { initFileLoader } from './core/FileLoader';
 import {
   loadAutoDraft,
@@ -118,6 +118,7 @@ const btnLayerTop = document.getElementById('btnLayerTop') as HTMLButtonElement;
 const btnLayerUp = document.getElementById('btnLayerUp') as HTMLButtonElement;
 const btnLayerDown = document.getElementById('btnLayerDown') as HTMLButtonElement;
 const btnLayerDuplicate = document.getElementById('btnLayerDuplicate') as HTMLButtonElement;
+const btnLayerExportPng = document.getElementById('btnLayerExportPng') as HTMLButtonElement;
 const btnLayerBottom = document.getElementById('btnLayerBottom') as HTMLButtonElement;
 
 const arrowOptions = document.getElementById('arrowOptions') as HTMLDivElement;
@@ -1023,7 +1024,22 @@ function duplicateSelectedObject(): void {
   render();
 }
 
+function getSelectedExportCanvas(): HTMLCanvasElement | null {
+  const ids = selectedIds.length ? selectedIds : selectedId ? [selectedId] : [];
+  if (!ids.length) return null;
+  const selObjs = objects.filter((o) => ids.includes(o.id));
+  return buildSelectedObjectsCanvas(selObjs, 16);
+}
+
+function exportSelectedObjectPng(): void {
+  const out = getSelectedExportCanvas();
+  if (!out) return;
+  triggerDownload(exportCanvasDataUrl(out, 'png'), `goodshot_sticker_${Date.now()}.png`);
+  showToast(t('toastDlPng'));
+}
+
 btnLayerDuplicate.addEventListener('click', duplicateSelectedObject);
+btnLayerExportPng.addEventListener('click', exportSelectedObjectPng);
 
 // Toolbar & Subbar Bindings
 toolButtons.forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool as ToolType)));
@@ -1448,6 +1464,7 @@ btnCropFree.addEventListener('click', () => {
   imageCropMode = 'free';
   cropPoints = [];
   canvasController?.resetFreehandState();
+  canvas.style.cursor = SCISSORS_CURSOR;
   if (isMobileLayout()) {
     document.body.classList.remove('mobile-subbar-open');
   }
@@ -1678,6 +1695,7 @@ btnBgCropFree.addEventListener('click', () => {
   bgCropMode = 'free';
   bgCropFreePoints = [];
   canvasController?.resetFreehandState();
+  canvas.style.cursor = SCISSORS_CURSOR;
   if (isMobileLayout()) {
     document.body.classList.remove('mobile-subbar-open');
   }
@@ -1908,6 +1926,7 @@ btnDelete.addEventListener('click', () => {
 
 const exportController = initExportController({
   getExportCanvas,
+  getSelectedExportCanvas,
   getProjectSnapshot: () => ({
     canvasWidth: canvas.width,
     canvasHeight: canvas.height,
@@ -2280,6 +2299,7 @@ const objContextMenu = createObjectContextMenu(
   objContextMenuHost,
   {
     onDuplicate: duplicateSelectedObject,
+    onExportPng: exportSelectedObjectPng,
     onLayer: (dir) => applyLayerOrder(dir),
     onOpenSettings: () => {
       updateSubbar();

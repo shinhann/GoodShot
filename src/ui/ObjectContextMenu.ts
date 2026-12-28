@@ -3,6 +3,7 @@ import type { TranslationKey } from '../i18n/locales';
 
 export interface ObjectContextMenuCallbacks {
   onDuplicate: () => void;
+  onExportPng?: () => void;
   onLayer: (dir: 'up' | 'down' | 'top') => void;
   onOpenSettings: () => void;
   onDelete: () => void;
@@ -25,6 +26,10 @@ export function createObjectContextMenu(
       <button type="button" class="obj-ctx-btn" data-ctx="duplicate">
         ${renderIcon('content_copy', 18)}
         <span data-ctx-i18n="duplicate">${t('duplicate')}</span>
+      </button>
+      <button type="button" class="obj-ctx-btn" data-ctx="exportPng" title="${t('exportSelectionPng')}">
+        ${renderIcon('sticker', 18)}
+        <span data-ctx-i18n="exportObjPng">${t('exportObjPng')}</span>
       </button>
       <button type="button" class="obj-ctx-btn" data-ctx="up" title="${t('layerUp')}">
         ${renderIcon('arrow_upward', 18)}
@@ -76,6 +81,9 @@ export function createObjectContextMenu(
       if (action === 'duplicate') {
         hide();
         callbacks.onDuplicate();
+      } else if (action === 'exportPng') {
+        hide();
+        callbacks.onExportPng?.();
       } else if (action === 'up' || action === 'down' || action === 'top') {
         callbacks.onLayer(action);
         if (action === 'top') hide();

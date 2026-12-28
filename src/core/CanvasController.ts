@@ -779,6 +779,11 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
       return;
     }
 
+    if (deps.getImageCropMode() === 'free' && !isCroppingImage) {
+      canvas.style.cursor = SCISSORS_CURSOR;
+      return;
+    }
+
     if (isCroppingImage) {
       if (deps.getImageCropMode() === 'rect') {
         canvas.style.cursor = 'crosshair';

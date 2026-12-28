@@ -6,6 +6,7 @@ import type { TranslationKey } from '../i18n/locales';
 
 export interface ExportControllerDeps {
   getExportCanvas: () => HTMLCanvasElement;
+  getSelectedExportCanvas?: () => HTMLCanvasElement | null;
   getProjectSnapshot: () => {
     canvasWidth: number;
     canvasHeight: number;
@@ -42,6 +43,7 @@ export function initExportController(deps: ExportControllerDeps): {
   const btnNativeShare = document.getElementById('btnNativeShare') as HTMLButtonElement | null;
   const btnCopyImage = document.getElementById('btnCopyImage') as HTMLButtonElement;
   const btnDownloadPng = document.getElementById('btnDownloadPng') as HTMLButtonElement;
+  const btnExportSelectionPng = document.getElementById('btnExportSelectionPng') as HTMLButtonElement | null;
   const btnDownloadJpg = document.getElementById('btnDownloadJpg') as HTMLButtonElement;
   const btnDownloadWebp = document.getElementById('btnDownloadWebp') as HTMLButtonElement;
   const btnDownloadPdf = document.getElementById('btnDownloadPdf') as HTMLButtonElement;
@@ -56,6 +58,8 @@ export function initExportController(deps: ExportControllerDeps): {
 
   const openShareMenu = () => {
     updateNativeShareVisibility();
+    const hasSelExport = Boolean(deps.getSelectedExportCanvas?.());
+    btnExportSelectionPng?.classList.toggle('hidden', !hasSelExport);
     shareMenu.classList.remove('hidden');
     if (isMobileLayout()) {
       shareSheetBackdrop?.classList.remove('hidden');
@@ -99,6 +103,14 @@ export function initExportController(deps: ExportControllerDeps): {
   btnDownloadPng.addEventListener('click', () => {
     const out = deps.getExportCanvas();
     triggerDownload(exportCanvasDataUrl(out, 'png'), `goodshot_${Date.now()}.png`);
+    closeShareMenu();
+    deps.showToast(deps.t('toastDlPng'));
+  });
+
+  btnExportSelectionPng?.addEventListener('click', () => {
+    const out = deps.getSelectedExportCanvas?.();
+    if (!out) return;
+    triggerDownload(exportCanvasDataUrl(out, 'png'), `goodshot_sticker_${Date.now()}.png`);
     closeShareMenu();
     deps.showToast(deps.t('toastDlPng'));
   });
