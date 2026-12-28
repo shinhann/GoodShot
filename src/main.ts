@@ -2560,8 +2560,8 @@ function playSplashOnce(): void {
   splash.classList.remove('hidden');
   window.setTimeout(() => {
     splash.classList.add('fade-out');
-    window.setTimeout(() => splash.remove(), 360);
-  }, 850);
+    window.setTimeout(() => splash.remove(), 380);
+  }, 1550);
 }
 
 applyTranslations();

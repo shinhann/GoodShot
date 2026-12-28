@@ -464,10 +464,50 @@ export function renderEditorTemplate(): string {
     </div>
   </div>
 
-  <!-- HTML5 開場過場動畫（同分頁僅播一次，?mode=embed 與減少動態設定自動略過） -->
+  <!-- HTML5 開場過場動畫（箭頭飛入 → GOOD 印章蓋下 → 標題浮現；同分頁僅播一次） -->
   <div id="splashScreen" class="splash-screen hidden" aria-hidden="true">
     <div class="splash-inner">
-      <img src="./icon.svg" alt="GoodShot" class="splash-logo" />
+      <svg class="splash-stage" viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <clipPath id="splashClip">
+            <rect width="512" height="512" rx="116"/>
+          </clipPath>
+          <linearGradient id="splashSky" x1="0" y1="0" x2="0.35" y2="1">
+            <stop offset="0%" stop-color="#0d9488"/>
+            <stop offset="50%" stop-color="#0f766e"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+          </linearGradient>
+          <linearGradient id="splashSea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0b3f3d"/>
+            <stop offset="100%" stop-color="#020617"/>
+          </linearGradient>
+          <filter id="splashSh" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#020617" flood-opacity="0.46"/>
+          </filter>
+        </defs>
+        <g clip-path="url(#splashClip)">
+          <rect width="512" height="512" fill="url(#splashSky)"/>
+          <g class="splash-bg-land" opacity="0.30">
+            <path d="M 18 370 L 106 326 L 208 206 L 258 242 L 332 328 L 396 286 L 468 332 L 502 370 Z" fill="#021f22"/>
+            <path d="M 208 206 L 258 242 L 222 370 L 106 326 Z" fill="#14b8a6" opacity="0.28"/>
+            <rect x="0" y="368" width="512" height="148" fill="url(#splashSea)"/>
+            <rect x="296" y="392" width="128" height="7" rx="3.5" fill="#99f6e4" opacity="0.45"/>
+            <rect x="322" y="416" width="84" height="5" rx="2.5" fill="#99f6e4" opacity="0.30"/>
+            <rect x="348" y="438" width="44" height="4" rx="2" fill="#99f6e4" opacity="0.18"/>
+          </g>
+          <g class="splash-stamp-group" transform="translate(268 144) rotate(4)" filter="url(#splashSh)">
+            <rect x="-172" y="-69" width="344" height="138" rx="69" fill="#ffffff" stroke="#ffffff" stroke-width="14"/>
+            <rect x="-172" y="-69" width="344" height="138" rx="69" fill="#facc15"/>
+            <text x="0" y="30" text-anchor="middle" font-family="Inter, 'Segoe UI', 'Noto Sans TC', system-ui, sans-serif" font-weight="900" font-size="90" letter-spacing="2" fill="#0f172a">GOOD</text>
+          </g>
+          <g class="splash-arrow-group" filter="url(#splashSh)">
+            <path d="M 78 442 L 228 242 L 172 246 L 302 204 L 268 334 L 262 276 L 92 454 Q 74 464 78 442 Z"
+                  fill="#ffffff" stroke="#ffffff" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M 78 442 L 228 242 L 172 246 L 302 204 L 268 334 L 262 276 L 92 454 Q 74 464 78 442 Z"
+                  fill="#ef4444"/>
+          </g>
+        </g>
+      </svg>
       <h1 class="splash-title">GoodShot</h1>
       <p class="splash-tagline">隨手註記，傳達你的想法</p>
     </div>
