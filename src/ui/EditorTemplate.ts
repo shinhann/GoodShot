@@ -595,6 +595,18 @@ export function renderEditorTemplate(): string {
           <div>本工具之設計與內容採 <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hant" target="_blank" rel="noopener noreferrer">創用 CC BY-NC-ND 4.0 國際授權條款</a>（姓名標示－非商業性－禁止改作）。</div>
           <div class="about-license-note">使用者以 GoodShot 標註與匯出之圖片，其著作權仍歸原創作者所有。</div>
         </div>
+        <details class="about-credits">
+          <summary>開源軟體與字型誌謝</summary>
+          <ul class="about-credits-list">
+            <li><strong>Material Design Icons (@mdi/js)</strong> — Apache-2.0（介面圖示）</li>
+            <li><strong>emoji-picker-element</strong> — Apache-2.0（完整 Emoji 選擇器）</li>
+            <li><strong>jsPDF</strong> — MIT（PDF 匯出）</li>
+            <li><strong>芫荽體 / 注音芫荽 (Iansui / Bpmf Iansui)</strong> — ButTaiwan（SIL OFL 1.1）</li>
+            <li><strong>粉圓體 (Huninn)</strong> — justfont（SIL OFL 1.1）</li>
+            <li><strong>Noto Sans / Serif (TC・JP・KR) 及其他多語字型</strong> — Google Fonts（SIL OFL 1.1）</li>
+            <li><strong>Vite、TypeScript、vite-plugin-pwa、Vitest</strong> — 開發建置與測試工具</li>
+          </ul>
+        </details>
       </div>
 
       <div class="modal-actions">
