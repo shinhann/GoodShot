@@ -268,8 +268,8 @@ let bgCropMode: BgCropMode = 'rect';
 let bgCropRatio = 'free';
 let bgCropBox: Bounds = { x: 0, y: 0, w: 0, h: 0 };
 let bgCropFreePoints: Point[] = [];
-let freehandWhiteBorder = false;
-let freehandShadow = false;
+let freehandWhiteBorder = true;
+let freehandShadow = true;
 
 let editingTextId: string | null = null;
 let toastTimer: number | undefined;
