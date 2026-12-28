@@ -1013,6 +1013,20 @@ btnLayerBottom.addEventListener('click', () => {
 });
 
 function duplicateSelectedObject(): void {
+  if (selectedIds.length > 1) {
+    const copies = objects
+      .filter((o) => selectedIds.includes(o.id))
+      .map((o) => duplicateAnnotation(o, 24));
+    if (!copies.length) return;
+    saveHistory();
+    objects.push(...copies);
+    selectedId = null;
+    selectedIds = copies.map((c) => c.id);
+    updateSubbar();
+    render();
+    showToast(t('toastObjDuplicated'));
+    return;
+  }
   const sel = objects.find((o) => o.id === selectedId);
   if (!sel) return;
   saveHistory();

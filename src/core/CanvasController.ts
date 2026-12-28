@@ -313,6 +313,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
   }
 
   canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) return;
     deps.objContextMenu.hide();
     const isBgCropping = deps.getIsBgCropping();
     const imageCropMode = deps.getImageCropMode();
@@ -1463,7 +1464,18 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
 
   canvas.addEventListener('contextmenu', (e) => {
     const pos = getMousePos(e);
-    const hit = hitTest(deps.getObjects(), pos, deps.getHitScale());
+    const objects = deps.getObjects();
+    const selectedIds = deps.getSelectedIds();
+    if (selectedIds.length > 1) {
+      const gb = getGroupBounds(objects, selectedIds);
+      if (gb && pos.x >= gb.x && pos.x <= gb.x + gb.w && pos.y >= gb.y && pos.y <= gb.y + gb.h) {
+        e.preventDefault();
+        cancelLongPress();
+        deps.objContextMenu.show(e.clientX, e.clientY, true);
+        return;
+      }
+    }
+    const hit = hitTest(objects, pos, deps.getHitScale());
     if (!hit) return;
     e.preventDefault();
     cancelLongPress();
@@ -1471,7 +1483,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     deps.setSelectedIds([hit.obj.id]);
     deps.updateSubbar();
     deps.render();
-    deps.objContextMenu.show(e.clientX, e.clientY);
+    deps.objContextMenu.show(e.clientX, e.clientY, false);
   });
 
   document.addEventListener('pointerdown', (e) => {

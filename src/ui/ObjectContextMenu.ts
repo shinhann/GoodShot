@@ -10,7 +10,7 @@ export interface ObjectContextMenuCallbacks {
 }
 
 export interface ObjectContextMenuController {
-  show: (clientX: number, clientY: number) => void;
+  show: (clientX: number, clientY: number, isMulti?: boolean) => void;
   hide: () => void;
   isOpen: () => boolean;
   updateTranslations: (t: (key: TranslationKey) => string) => void;
@@ -60,7 +60,10 @@ export function createObjectContextMenu(
     menu.classList.add('hidden');
   };
 
-  const show = (clientX: number, clientY: number) => {
+  const show = (clientX: number, clientY: number, isMulti = false) => {
+    menu.querySelectorAll<HTMLButtonElement>('[data-ctx="up"], [data-ctx="down"], [data-ctx="top"], [data-ctx="settings"]').forEach((b) => {
+      b.classList.toggle('hidden', isMulti);
+    });
     menu.classList.remove('hidden');
     const rect = menu.getBoundingClientRect();
     const mw = rect.width || 280;
