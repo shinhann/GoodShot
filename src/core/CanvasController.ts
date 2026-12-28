@@ -15,6 +15,7 @@ import type {
 } from '../types/editor';
 import type { TranslationKey } from '../i18n/locales';
 import { uid } from './colors';
+import { penModeToBrush } from './Brushes';
 import { hitTestBgCrop, parseCropRatio } from './CropManager';
 import {
   FREEHAND_MIN_PATH_LEN,
@@ -627,7 +628,8 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
 
     if (currentTool === 'pen') {
       isDrawing = true;
-      const isHL = deps.getCurrentPenMode() === 'highlighter';
+      const penMode = deps.getCurrentPenMode();
+      const isHL = penMode === 'highlighter';
       const hasHwPressure = !isHL && e.pointerType === 'pen' && e.pressure > 0;
       const initP = hasHwPressure ? e.pressure : 0.55;
       activeObj = {
@@ -635,6 +637,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         type: 'pen',
         color: currentColor,
         isHighlighter: isHL,
+        brush: penModeToBrush(penMode),
         width: Number(deps.penWidthInput.value),
         points: [{ x: pos.x, y: pos.y, p: initP, t: performance.now() }]
       };
@@ -1034,8 +1037,12 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
               p = Math.max(0.08, Math.min(1, e.pressure));
             } else {
               const velocity = dist / dt;
-              const targetP = Math.max(0.18, Math.min(0.95, 0.92 - velocity * 0.42));
-              p = (prev.p ?? 0.55) * 0.65 + targetP * 0.35;
+              const isFountain = activeObj.brush === 'fountain';
+              const targetP = isFountain
+                ? Math.max(0.1, Math.min(0.98, 0.96 - velocity * 0.55))
+                : Math.max(0.18, Math.min(0.95, 0.92 - velocity * 0.42));
+              const smooth = isFountain ? 0.55 : 0.65;
+              p = (prev.p ?? 0.55) * smooth + targetP * (1 - smooth);
             }
             pts.push({ x: pos.x, y: pos.y, p, t: now });
           }

@@ -16,7 +16,9 @@ import type {
   ToolType
 } from './types/editor';
 import { getContrastStroke, getContrastText, uid } from './core/colors';
+import { getObjectPenMode, penModeToBrush } from './core/Brushes';
 import { fitBgCropBoxToRatio } from './core/CropManager';
+import { renderFreehandCroppedCanvas } from './core/FreehandCrop';
 import { buildExportCanvas, exportCanvasDataUrl } from './core/Exporter';
 import { HistoryManager } from './core/HistoryManager';
 import {
@@ -189,6 +191,8 @@ const btnBgCropApply = document.getElementById('btnBgCropApply') as HTMLButtonEl
 const btnBgCropCancel = document.getElementById('btnBgCropCancel') as HTMLButtonElement;
 const btnBgCropReset = document.getElementById('btnBgCropReset') as HTMLButtonElement;
 const freehandCropBar = document.getElementById('freehandCropBar') as HTMLDivElement;
+const btnFreehandBorder = document.getElementById('btnFreehandBorder') as HTMLButtonElement;
+const btnFreehandShadow = document.getElementById('btnFreehandShadow') as HTMLButtonElement;
 const btnFreehandRedraw = document.getElementById('btnFreehandRedraw') as HTMLButtonElement;
 const btnFreehandCancel = document.getElementById('btnFreehandCancel') as HTMLButtonElement;
 
@@ -243,6 +247,8 @@ let bgCropMode: BgCropMode = 'rect';
 let bgCropRatio = 'free';
 let bgCropBox: Bounds = { x: 0, y: 0, w: 0, h: 0 };
 let bgCropFreePoints: Point[] = [];
+let freehandWhiteBorder = false;
+let freehandShadow = false;
 
 let editingTextId: string | null = null;
 let toastTimer: number | undefined;
@@ -615,6 +621,10 @@ function updateSubbar(): void {
     bgCropRatioButtons.forEach((b) => b.classList.toggle('active', b.dataset.ratio === bgCropRatio));
     btnBgCropReset.classList.toggle('hidden', !origBgImage || origBgImage === bgImage);
     freehandCropBar.classList.toggle('hidden', !isFreehandActive);
+    btnFreehandBorder.classList.toggle('active', freehandWhiteBorder);
+    btnFreehandBorder.setAttribute('aria-pressed', String(freehandWhiteBorder));
+    btnFreehandShadow.classList.toggle('active', freehandShadow);
+    btnFreehandShadow.setAttribute('aria-pressed', String(freehandShadow));
     btnFreehandRedraw.classList.toggle('hidden', bgCropFreePoints.length === 0);
     return;
   }
@@ -678,18 +688,24 @@ function updateSubbar(): void {
     if (sel && sel.type === 'emoji') {
       syncRangeInput(emojiSizeInput, emojiSizeVal, sel.size);
     }
-  } else if (currentTool === 'pen') {
+  } else if (currentTool === 'pen' || (sel && sel.type === 'pen')) {
     penOptions.classList.remove('hidden');
-    penModeButtons.forEach((b) => b.classList.toggle('active', b.dataset.penMode === currentPenMode));
-    if (currentPenMode === 'highlighter') {
+    const pm = sel && sel.type === 'pen' ? getObjectPenMode(sel) : currentPenMode;
+    penModeButtons.forEach((b) => b.classList.toggle('active', b.dataset.penMode === pm));
+    if (pm === 'highlighter') {
       penWidthInput.min = '10';
       penWidthInput.max = String(Math.max(64, currentPresets.highlighter[2] * 2));
-      if (Number(penWidthInput.value) < 10) {
+      if (sel && sel.type === 'pen') {
+        syncRangeInput(penWidthInput, penWidthVal, sel.width);
+      } else if (Number(penWidthInput.value) < 10) {
         syncRangeInput(penWidthInput, penWidthVal, currentPresets.highlighter[getActivePenPresetIdx()]);
       }
     } else {
       penWidthInput.min = '2';
       penWidthInput.max = String(Math.max(32, currentPresets.pen[2] * 2));
+      if (sel && sel.type === 'pen') {
+        syncRangeInput(penWidthInput, penWidthVal, sel.width);
+      }
     }
   } else if (currentTool === 'mask' || (sel && (sel.type === 'mosaic' || sel.type === 'blur'))) {
     maskOptions.classList.remove('hidden');
@@ -714,6 +730,10 @@ function updateSubbar(): void {
         ? cropPoints.length
         : 0;
   freehandCropBar.classList.toggle('hidden', !isFreehandActive);
+  btnFreehandBorder.classList.toggle('active', freehandWhiteBorder);
+  btnFreehandBorder.setAttribute('aria-pressed', String(freehandWhiteBorder));
+  btnFreehandShadow.classList.toggle('active', freehandShadow);
+  btnFreehandShadow.setAttribute('aria-pressed', String(freehandShadow));
   btnFreehandRedraw.classList.toggle('hidden', freehandPtsCount === 0);
   updatePreviews();
   syncMobileStrip();
@@ -809,48 +829,65 @@ function applyImageCrop(): void {
     return;
   }
 
-  const off = document.createElement('canvas');
-  off.width = Math.round(cw * sxRatio);
-  off.height = Math.round(ch * syRatio);
-  const octx = off.getContext('2d')!;
-  octx.save();
+  const outW = Math.max(1, Math.round(cw * sxRatio));
+  const outH = Math.max(1, Math.round(ch * syRatio));
+  let croppedDataUrl = '';
+  let padX = 0;
+  let padY = 0;
+
   if (imageCropMode === 'free') {
-    octx.beginPath();
-    octx.moveTo((cropPoints[0].x - cx) * sxRatio, (cropPoints[0].y - cy) * syRatio);
-    for (let i = 1; i < cropPoints.length; i++) {
-      octx.lineTo((cropPoints[i].x - cx) * sxRatio, (cropPoints[i].y - cy) * syRatio);
-    }
-    octx.closePath();
-    octx.clip();
+    const localPoints = cropPoints.map((p) => ({
+      x: (p.x - cx) * sxRatio,
+      y: (p.y - cy) * syRatio
+    }));
+    const { canvas: croppedCanvas, pad } = renderFreehandCroppedCanvas({
+      sourceImg: sel.img,
+      sx: (cx - sel.x) * sxRatio,
+      sy: (cy - sel.y) * syRatio,
+      sw: cw * sxRatio,
+      sh: ch * syRatio,
+      outW,
+      outH,
+      localPoints,
+      options: { whiteBorder: freehandWhiteBorder, shadow: freehandShadow }
+    });
+    padX = pad / sxRatio;
+    padY = pad / syRatio;
+    croppedDataUrl = croppedCanvas.toDataURL('image/png');
+  } else {
+    const off = document.createElement('canvas');
+    off.width = outW;
+    off.height = outH;
+    const octx = off.getContext('2d')!;
+    octx.drawImage(
+      sel.img,
+      (cx - sel.x) * sxRatio,
+      (cy - sel.y) * syRatio,
+      cw * sxRatio,
+      ch * syRatio,
+      0,
+      0,
+      off.width,
+      off.height
+    );
+    croppedDataUrl = off.toDataURL('image/png');
   }
-  octx.drawImage(
-    sel.img,
-    (cx - sel.x) * sxRatio,
-    (cy - sel.y) * syRatio,
-    cw * sxRatio,
-    ch * syRatio,
-    0,
-    0,
-    off.width,
-    off.height
-  );
-  octx.restore();
 
   const newImg = new Image();
   newImg.onload = () => {
     saveHistory();
     sel.img = newImg;
-    sel.x = cx;
-    sel.y = cy;
-    sel.w = cw;
-    sel.h = ch;
+    sel.x = cx - padX;
+    sel.y = cy - padY;
+    sel.w = cw + padX * 2;
+    sel.h = ch + padY * 2;
     imageCropMode = null;
     cropPoints = [];
     updateSubbar();
     render();
     showToast('圖片裁切完成');
   };
-  newImg.src = off.toDataURL('image/png');
+  newImg.src = croppedDataUrl;
 }
 
 function getExportCanvas(): HTMLCanvasElement {
@@ -1238,7 +1275,18 @@ emojiSizeInput.addEventListener('input', () => {
 penModeButtons.forEach((b) =>
   b.addEventListener('click', () => {
     currentPenMode = b.dataset.penMode as PenMode;
-    applyPenModeRangeAndPreset();
+    const sel = objects.find((o) => o.id === selectedId && o.type === 'pen');
+    if (sel && sel.type === 'pen') {
+      saveHistory();
+      sel.isHighlighter = currentPenMode === 'highlighter';
+      sel.brush = penModeToBrush(currentPenMode);
+      if (sel.isHighlighter && sel.width < 10) {
+        sel.width = currentPresets.highlighter[getActivePenPresetIdx()];
+      }
+      render();
+    } else {
+      applyPenModeRangeAndPreset();
+    }
     if (currentPenMode === 'highlighter') {
       showTipOnce('highlighter_shift', t('highlighterHint'));
     }
@@ -1247,6 +1295,11 @@ penModeButtons.forEach((b) =>
 );
 penWidthInput.addEventListener('input', () => {
   penWidthVal.textContent = penWidthInput.value;
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'pen');
+  if (sel && sel.type === 'pen') {
+    sel.width = Number(penWidthInput.value);
+    render();
+  }
 });
 
 maskTypeButtons.forEach((b) =>
@@ -1498,6 +1551,16 @@ function cancelFreehandCrop(): void {
   render();
 }
 
+btnFreehandBorder.addEventListener('click', () => {
+  freehandWhiteBorder = !freehandWhiteBorder;
+  updateSubbar();
+});
+
+btnFreehandShadow.addEventListener('click', () => {
+  freehandShadow = !freehandShadow;
+  updateSubbar();
+});
+
 btnFreehandRedraw.addEventListener('click', () => {
   canvasController?.resetFreehandState();
   if (isBgCropping && bgCropMode === 'free') {
@@ -1561,31 +1624,46 @@ function applyBgCrop(): void {
     showToast('裁切範圍太小');
     return;
   }
-  const off = document.createElement('canvas');
-  off.width = cw;
-  off.height = ch;
-  const octx = off.getContext('2d')!;
-  octx.save();
+
+  let croppedDataUrl = '';
+  let finalW = cw;
+  let finalH = ch;
+  let pad = 0;
+
   if (bgCropMode === 'free') {
-    octx.beginPath();
-    octx.moveTo(bgCropFreePoints[0].x - cx, bgCropFreePoints[0].y - cy);
-    for (let i = 1; i < bgCropFreePoints.length; i++) {
-      octx.lineTo(bgCropFreePoints[i].x - cx, bgCropFreePoints[i].y - cy);
-    }
-    octx.closePath();
-    octx.clip();
+    const localPoints = bgCropFreePoints.map((p) => ({ x: p.x - cx, y: p.y - cy }));
+    const res = renderFreehandCroppedCanvas({
+      sourceImg: bgImage,
+      sx: cx,
+      sy: cy,
+      sw: cw,
+      sh: ch,
+      outW: cw,
+      outH: ch,
+      localPoints,
+      options: { whiteBorder: freehandWhiteBorder, shadow: freehandShadow }
+    });
+    pad = res.pad;
+    finalW = res.totalW;
+    finalH = res.totalH;
+    croppedDataUrl = res.canvas.toDataURL('image/png');
+  } else {
+    const off = document.createElement('canvas');
+    off.width = cw;
+    off.height = ch;
+    const octx = off.getContext('2d')!;
+    octx.drawImage(bgImage, cx, cy, cw, ch, 0, 0, cw, ch);
+    croppedDataUrl = off.toDataURL('image/png');
   }
-  octx.drawImage(bgImage, cx, cy, cw, ch, 0, 0, cw, ch);
-  octx.restore();
 
   const newImg = new Image();
   newImg.onload = () => {
     saveHistory();
     bgImage = newImg;
-    canvas.width = cw;
-    canvas.height = ch;
-    applyCanvasPresets(cw, ch);
-    shiftObjects(objects, -cx, -cy);
+    canvas.width = finalW;
+    canvas.height = finalH;
+    applyCanvasPresets(finalW, finalH);
+    shiftObjects(objects, -cx + pad, -cy + pad);
     canvasController?.resetFreehandState();
     isBgCropping = false;
     bgCropFreePoints = [];
@@ -1593,7 +1671,7 @@ function applyBgCrop(): void {
     notifyChange({ zoom: true, subbar: true, render: true });
     showToast('底圖裁切完成');
   };
-  newImg.src = off.toDataURL('image/png');
+  newImg.src = croppedDataUrl;
 }
 
 btnBgCropApply.addEventListener('click', applyBgCrop);
@@ -2398,6 +2476,8 @@ const mobileHud = createMobileHud(
     onLayerOrder: (dir) => applyLayerOrder(dir),
     onWidthChange: (target, value, commit) => {
       if (target === 'pen') {
+        const sel = objects.find((o) => o.id === selectedId && o.type === 'pen');
+        if (sel && sel.type === 'pen' && commit) saveHistory();
         penWidthInput.value = String(value);
         penWidthVal.textContent = String(value);
         penWidthInput.dispatchEvent(new Event('input'));
@@ -2422,8 +2502,16 @@ const mobileHud = createMobileHud(
 
 function getMobileSummaryText(): string {
   const sel = objects.find((o) => o.id === selectedId);
-  if (currentTool === 'pen') {
-    const label = currentPenMode === 'highlighter' ? '螢光筆' : '畫筆';
+  if (currentTool === 'pen' || sel?.type === 'pen') {
+    const pm = sel?.type === 'pen' ? getObjectPenMode(sel) : currentPenMode;
+    const label =
+      pm === 'highlighter'
+        ? '螢光筆'
+        : pm === 'fountain'
+          ? '鋼筆'
+          : pm === 'pencil'
+            ? '鉛筆'
+            : '畫筆';
     return `${label}・${penWidthInput.value}px`;
   }
   if (currentTool === 'arrow' || sel?.type === 'arrow') {
@@ -2461,7 +2549,7 @@ function syncMobileStrip(): void {
   let widthMin = 2;
   let widthMax = 32;
 
-  if (currentTool === 'pen') {
+  if (currentTool === 'pen' || sel?.type === 'pen') {
     widthTarget = 'pen';
     widthValue = Number(penWidthInput.value) || 6;
     widthMin = Number(penWidthInput.min) || 2;

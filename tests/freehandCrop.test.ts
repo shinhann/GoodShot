@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeStickerMetrics,
   getLoupeCenter,
   getPathLength,
   isPointNearStart,
@@ -66,5 +67,22 @@ describe('FreehandCrop geometry helpers', () => {
     const br = getLoupeCenter({ x: 790, y: 590 }, 800, 600, 50, 80);
     expect(br.x).toBeLessThanOrEqual(800 - 50 - 4);
     expect(br.y).toBeLessThanOrEqual(600 - 50 - 4);
+  });
+
+  it('computes zero padding when sticker border and shadow are off, and safe outer padding when on', () => {
+    const plain = computeStickerMetrics(400, 300, { whiteBorder: false, shadow: false });
+    expect(plain.pad).toBe(0);
+    expect(plain.totalW).toBe(400);
+    expect(plain.totalH).toBe(300);
+
+    const borderOnly = computeStickerMetrics(400, 300, { whiteBorder: true, shadow: false });
+    expect(borderOnly.borderW).toBeGreaterThanOrEqual(6);
+    expect(borderOnly.pad).toBe(borderOnly.borderW);
+    expect(borderOnly.totalW).toBe(400 + borderOnly.pad * 2);
+
+    const both = computeStickerMetrics(400, 300, { whiteBorder: true, shadow: true });
+    expect(both.shadowBlur).toBeGreaterThanOrEqual(8);
+    expect(both.pad).toBeGreaterThan(borderOnly.pad);
+    expect(both.totalH).toBe(300 + both.pad * 2);
   });
 });

@@ -447,7 +447,10 @@ export function createMobileHud(
     }
     let icon: IconName = TOOL_TO_ICON[state.tool] || 'near_me';
     if (state.tool === 'pen') {
-      icon = state.penMode === 'highlighter' ? 'border_color' : 'draw';
+      if (state.penMode === 'highlighter') icon = 'border_color';
+      else if (state.penMode === 'fountain') icon = 'fountain_pen';
+      else if (state.penMode === 'pencil') icon = 'pencil';
+      else icon = 'draw';
     } else if (state.tool === 'shape') {
       if (state.shapeKind === 'ellipse') icon = 'circle';
       else if (state.shapeKind === 'line') icon = 'horizontal_rule';

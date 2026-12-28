@@ -16,7 +16,8 @@ export type TextStyle = 'capsule' | 'outline';
 export type StepStyle = 'circle' | 'circled';
 export type MaskType = 'mosaic' | 'blur';
 export type MaskShape = 'rect' | 'ellipse';
-export type PenMode = 'pen' | 'highlighter';
+export type PenBrush = 'normal' | 'fountain' | 'pencil';
+export type PenMode = 'pen' | 'fountain' | 'pencil' | 'highlighter';
 export type BgCropMode = 'rect' | 'free';
 export type ImageCropMode = 'rect' | 'free' | null;
 export type PaperPattern = 'blank' | 'grid' | 'dot' | 'transparent';
@@ -129,6 +130,7 @@ export interface PenObject {
   type: 'pen';
   color: string;
   isHighlighter: boolean;
+  brush?: PenBrush;
   width: number;
   points: Point[];
 }

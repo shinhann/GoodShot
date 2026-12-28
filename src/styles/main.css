@@ -2821,6 +2821,8 @@ body.trash-dragging .mob-bottom-center {
   display: flex;
   align-items: center;
   gap: 6px;
+  max-width: calc(100vw - 20px);
+  overflow-x: auto;
   padding: 6px 8px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.92);
@@ -2829,22 +2831,38 @@ body.trash-dragging .mob-bottom-center {
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
 }
 
+.freehand-crop-sep {
+  width: 1px;
+  height: 18px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 0 1px;
+}
+
 .freehand-crop-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   min-height: 36px;
-  padding: 6px 14px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
+  border: 1px solid transparent;
   color: #f8fafc;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .freehand-crop-btn:hover {
   background: rgba(255, 255, 255, 0.18);
+}
+
+.freehand-crop-btn.active {
+  background: rgba(59, 130, 246, 0.32);
+  border-color: rgba(96, 165, 250, 0.85);
+  color: #ffffff;
 }
 
 .freehand-crop-btn.danger {

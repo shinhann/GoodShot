@@ -28,12 +28,14 @@ import {
   mdiFormatTitle,
   mdiFormatVerticalAlignBottom,
   mdiFormatVerticalAlignTop,
+  mdiFountainPenTip,
   mdiGrid,
   mdiHandBackRightOutline,
   mdiHelpCircleOutline,
   mdiImagePlusOutline,
   mdiLasso,
   mdiLayersOutline,
+  mdiLeadPencil,
   mdiLightbulbOnOutline,
   mdiMinus,
   mdiMinusThick,
@@ -49,6 +51,7 @@ import {
   mdiRotateRight,
   mdiRoundedCorner,
   mdiShareVariantOutline,
+  mdiStickerOutline,
   mdiTranslate,
   mdiTune,
   mdiUndo,
@@ -73,6 +76,9 @@ export type IconName =
   | 'mood'
   | 'add_photo_alternate'
   | 'draw'
+  | 'fountain_pen'
+  | 'pencil'
+  | 'sticker'
   | 'water_drop'
   | 'ink_eraser'
   | 'undo'
@@ -130,6 +136,9 @@ const ICON_PATHS: Record<IconName, string> = {
   mood: mdiEmoticonHappyOutline,
   add_photo_alternate: mdiImagePlusOutline,
   draw: mdiDraw,
+  fountain_pen: mdiFountainPenTip,
+  pencil: mdiLeadPencil,
+  sticker: mdiStickerOutline,
   water_drop: mdiWaterOpacity,
   ink_eraser: mdiEraser,
   undo: mdiUndo,

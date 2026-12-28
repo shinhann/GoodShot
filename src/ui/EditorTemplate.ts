@@ -287,7 +287,9 @@ export function renderEditorTemplate(): string {
     </div>
 
     <div id="penOptions" class="group hidden" style="border-right:none; gap:8px;">
-      <button type="button" class="style-preview-btn active" data-pen-mode="pen">${renderIcon('draw', 16)}<span data-i18n="penNormal">一般畫筆</span></button>
+      <button type="button" class="style-preview-btn active" data-pen-mode="pen">${renderIcon('draw', 16)}<span data-i18n="penNormal">一般</span></button>
+      <button type="button" class="style-preview-btn" data-pen-mode="fountain">${renderIcon('fountain_pen', 16)}<span data-i18n="penFountain">鋼筆</span></button>
+      <button type="button" class="style-preview-btn" data-pen-mode="pencil">${renderIcon('pencil', 16)}<span data-i18n="penPencil">鉛筆</span></button>
       <button type="button" class="style-preview-btn" data-pen-mode="highlighter">${renderIcon('border_color', 16)}<span data-i18n="penHighlighter">螢光筆</span></button>
       <div class="size-presets" data-preset-target="pen">
         <button type="button" class="size-preset-btn" data-preset-idx="0" data-i18n-title="sizeSmall" title="細"><span class="size-dot size-dot-sm"></span></button>
@@ -387,6 +389,9 @@ export function renderEditorTemplate(): string {
 
   <div class="canvas-wrap" id="canvasWrap">
     <div id="freehandCropBar" class="freehand-crop-bar hidden" role="toolbar">
+      <button type="button" id="btnFreehandBorder" class="freehand-crop-btn" aria-pressed="false" title="替不規則裁切邊緣加上白色貼紙外框">${renderIcon('sticker', 16)}<span data-i18n="stickerBorder">白邊</span></button>
+      <button type="button" id="btnFreehandShadow" class="freehand-crop-btn" aria-pressed="false" title="替不規則裁切邊緣加上立體陰影">${renderIcon('layers', 16)}<span data-i18n="shadow">陰影</span></button>
+      <div class="freehand-crop-sep" aria-hidden="true"></div>
       <button type="button" id="btnFreehandRedraw" class="freehand-crop-btn hidden">${renderIcon('restart_alt', 16)}<span data-i18n="redraw">重畫</span></button>
       <button type="button" id="btnFreehandCancel" class="freehand-crop-btn danger">${renderIcon('close', 16)}<span data-i18n="cancel">取消</span></button>
     </div>

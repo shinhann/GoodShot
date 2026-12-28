@@ -253,3 +253,127 @@ export function drawFreehandCropOverlay(
     }
   }
 }
+
+export interface FreehandStickerOptions {
+  whiteBorder: boolean;
+  shadow: boolean;
+}
+
+export interface StickerMetrics {
+  borderW: number;
+  shadowBlur: number;
+  shadowOffsetY: number;
+  pad: number;
+  totalW: number;
+  totalH: number;
+}
+
+/**
+ * 依裁切區域尺寸自動計算貼紙白邊粗細、柔和陰影與外擴安全邊距（避免白邊與陰影被畫布邊界切平）。
+ */
+export function computeStickerMetrics(
+  outW: number,
+  outH: number,
+  opts: FreehandStickerOptions
+): StickerMetrics {
+  const shortSide = Math.max(1, Math.min(outW, outH));
+  const borderW = opts.whiteBorder ? Math.max(6, Math.min(28, Math.round(shortSide * 0.026))) : 0;
+  const shadowBlur = opts.shadow ? Math.max(8, Math.min(32, Math.round(shortSide * 0.028))) : 0;
+  const shadowOffsetY = opts.shadow ? Math.max(3, Math.round(shadowBlur * 0.28)) : 0;
+  const shadowPad = opts.shadow ? shadowBlur + shadowOffsetY + 4 : 0;
+  const pad = borderW + shadowPad;
+  return {
+    borderW,
+    shadowBlur,
+    shadowOffsetY,
+    pad,
+    totalW: outW + pad * 2,
+    totalH: outH + pad * 2
+  };
+}
+
+/**
+ * 將不規則圈選區域烘焙為透明背景 PNG 離屏畫布（可選貼紙圓角白邊與單層立體投影，底圖與貼圖共用）。
+ */
+export function renderFreehandCroppedCanvas(params: {
+  sourceImg: CanvasImageSource;
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  outW: number;
+  outH: number;
+  localPoints: Point[];
+  options: FreehandStickerOptions;
+}): { canvas: HTMLCanvasElement; pad: number; totalW: number; totalH: number } {
+  const { sourceImg, sx, sy, sw, sh, outW, outH, localPoints, options } = params;
+  const metrics = computeStickerMetrics(outW, outH, options);
+  const { borderW, shadowBlur, shadowOffsetY, pad, totalW, totalH } = metrics;
+
+  const off = document.createElement('canvas');
+  off.width = totalW;
+  off.height = totalH;
+  const octx = off.getContext('2d')!;
+
+  const traceShiftedPath = (target: CanvasRenderingContext2D) => {
+    target.beginPath();
+    target.moveTo(localPoints[0].x + pad, localPoints[0].y + pad);
+    for (let i = 1; i < localPoints.length; i++) {
+      target.lineTo(localPoints[i].x + pad, localPoints[i].y + pad);
+    }
+    target.closePath();
+  };
+
+  // 下層：貼紙白邊與／或柔和投影
+  if (options.whiteBorder && options.shadow) {
+    // 先在獨立畫布合併白邊與白底為單一不透明剪影，再一次投影，避免描邊與填色陰影重疊變黑
+    const sil = document.createElement('canvas');
+    sil.width = totalW;
+    sil.height = totalH;
+    const sctx = sil.getContext('2d')!;
+    sctx.lineJoin = 'round';
+    sctx.lineCap = 'round';
+    sctx.fillStyle = '#ffffff';
+    sctx.strokeStyle = '#ffffff';
+    sctx.lineWidth = borderW * 2;
+    traceShiftedPath(sctx);
+    sctx.stroke();
+    sctx.fill();
+
+    octx.save();
+    octx.shadowColor = 'rgba(15, 23, 42, 0.34)';
+    octx.shadowBlur = shadowBlur;
+    octx.shadowOffsetY = shadowOffsetY;
+    octx.drawImage(sil, 0, 0);
+    octx.restore();
+  } else if (options.whiteBorder) {
+    octx.save();
+    octx.lineJoin = 'round';
+    octx.lineCap = 'round';
+    octx.fillStyle = '#ffffff';
+    octx.strokeStyle = '#ffffff';
+    octx.lineWidth = borderW * 2;
+    traceShiftedPath(octx);
+    octx.stroke();
+    octx.fill();
+    octx.restore();
+  } else if (options.shadow) {
+    octx.save();
+    octx.shadowColor = 'rgba(15, 23, 42, 0.36)';
+    octx.shadowBlur = shadowBlur;
+    octx.shadowOffsetY = shadowOffsetY;
+    octx.fillStyle = '#ffffff';
+    traceShiftedPath(octx);
+    octx.fill();
+    octx.restore();
+  }
+
+  // 上層：套用封閉路徑裁切並繪製原圖
+  octx.save();
+  traceShiftedPath(octx);
+  octx.clip();
+  octx.drawImage(sourceImg, sx, sy, sw, sh, pad, pad, outW, outH);
+  octx.restore();
+
+  return { canvas: off, pad, totalW, totalH };
+}

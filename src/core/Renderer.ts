@@ -14,6 +14,7 @@ import type {
   TextObject
 } from '../types/editor';
 import { getContrastStroke, getContrastText } from './colors';
+import { drawPenStroke } from './Brushes';
 import { drawFreehandCropOverlay } from './FreehandCrop';
 import { getArrowCurveMidpoint, getDeleteBtnCenter, getGroupBounds, getObjectBounds, getRotatableHandles } from './HitTest';
 
@@ -270,55 +271,7 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
 }
 
 export function drawPen(c: CanvasRenderingContext2D, obj: PenObject): void {
-  if (!obj.points || obj.points.length === 0) return;
-  c.save();
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  c.strokeStyle = obj.color;
-  c.fillStyle = obj.color;
-
-  if (obj.isHighlighter) {
-    c.globalCompositeOperation = 'multiply';
-    c.globalAlpha = 0.42;
-    c.lineWidth = obj.width || 22;
-    c.beginPath();
-    c.moveTo(obj.points[0].x, obj.points[0].y);
-    if (obj.points.length === 1) {
-      c.lineTo(obj.points[0].x + 0.1, obj.points[0].y);
-    } else {
-      for (let i = 1; i < obj.points.length; i++) {
-        c.lineTo(obj.points[i].x, obj.points[i].y);
-      }
-    }
-    c.stroke();
-    c.restore();
-    return;
-  }
-
-  if (obj.points.length === 1) {
-    const p = obj.points[0];
-    const r = Math.max(1, (obj.width * (p.p !== undefined ? p.p : 0.6)) / 2);
-    c.beginPath();
-    c.arc(p.x, p.y, r, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
-    return;
-  }
-
-  for (let i = 1; i < obj.points.length; i++) {
-    const prev = obj.points[i - 1];
-    const curr = obj.points[i];
-    const pPrev = prev.p !== undefined ? prev.p : 0.6;
-    const pCurr = curr.p !== undefined ? curr.p : 0.6;
-    const avgP = (pPrev + pCurr) / 2;
-
-    c.beginPath();
-    c.lineWidth = Math.max(1.2, obj.width * (0.28 + avgP * 1.15));
-    c.moveTo(prev.x, prev.y);
-    c.lineTo(curr.x, curr.y);
-    c.stroke();
-  }
-  c.restore();
+  drawPenStroke(c, obj);
 }
 
 export function drawTextObj(c: CanvasRenderingContext2D, obj: TextObject): void {
