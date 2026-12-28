@@ -89,6 +89,7 @@ export interface TextObject {
   fontSize: number;
   style: TextStyle;
   fontFamily: string;
+  outlineWidth?: number;
   shadow?: boolean;
   rotation?: number;
   _w?: number;

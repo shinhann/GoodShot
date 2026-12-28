@@ -334,7 +334,13 @@ export function drawTextObj(c: CanvasRenderingContext2D, obj: TextObject): void 
     lines.forEach((l, i) => c.fillText(l, obj.x + padX, obj.y + padY + (i + 0.5) * lh));
   } else {
     c.lineJoin = 'round';
-    c.lineWidth = isBpmf ? Math.max(1.8, obj.fontSize * 0.08) : Math.max(3, obj.fontSize * 0.14);
+    const outlineW =
+      obj.outlineWidth !== undefined
+        ? Math.max(0, obj.outlineWidth)
+        : isBpmf
+          ? Math.max(1.8, obj.fontSize * 0.08)
+          : Math.max(3, obj.fontSize * 0.14);
+    c.lineWidth = outlineW;
     c.strokeStyle = getContrastStroke(obj.color);
     c.fillStyle = obj.color;
     lines.forEach((l, i) => {
@@ -344,8 +350,10 @@ export function drawTextObj(c: CanvasRenderingContext2D, obj: TextObject): void 
         c.shadowBlur = 4;
         c.shadowOffsetY = 2;
       }
-      c.strokeText(l, obj.x + padX, cy);
-      c.shadowColor = 'transparent';
+      if (outlineW > 0) {
+        c.strokeText(l, obj.x + padX, cy);
+        c.shadowColor = 'transparent';
+      }
       c.fillText(l, obj.x + padX, cy);
     });
   }

@@ -151,6 +151,9 @@ const textPreviewOutline = document.getElementById('textPreviewOutline') as HTML
 const fontFamilySelect = document.getElementById('fontFamilySelect') as HTMLSelectElement;
 const fontSizeInput = document.getElementById('fontSize') as HTMLInputElement;
 const fontSizeVal = document.getElementById('fontSizeVal') as HTMLSpanElement;
+const textOutlineWidthWrap = document.getElementById('textOutlineWidthWrap') as HTMLDivElement;
+const textOutlineWidthInput = document.getElementById('textOutlineWidth') as HTMLInputElement;
+const textOutlineWidthVal = document.getElementById('textOutlineWidthVal') as HTMLSpanElement;
 const btnTextShadow = document.getElementById('btnTextShadow') as HTMLButtonElement;
 
 const stepOptions = document.getElementById('stepOptions') as HTMLDivElement;
@@ -230,6 +233,7 @@ let currentShapeShadow = true;
 let isShowingDemo = false;
 let currentShapeSpotlight = false;
 let currentTextStyle: TextStyle = 'capsule';
+let currentTextOutlineWidth = 4;
 let currentTextShadow = true;
 let currentFontFamily = getLocaleFonts(currentLocale)[0].value;
 let currentStepStyle: StepStyle = 'circle';
@@ -703,6 +707,13 @@ function updateSubbar(): void {
     textOptions.classList.remove('hidden');
     const st = sel && sel.type === 'text' ? sel.style : currentTextStyle;
     textStyleButtons.forEach((b) => b.classList.toggle('active', b.dataset.textStyle === st));
+    textOutlineWidthWrap.classList.toggle('hidden', st !== 'outline');
+    const ow =
+      sel && sel.type === 'text' && sel.outlineWidth !== undefined
+        ? sel.outlineWidth
+        : currentTextOutlineWidth;
+    textOutlineWidthInput.value = String(ow);
+    textOutlineWidthVal.textContent = String(ow);
     btnTextShadow.classList.toggle('active', sel && sel.type === 'text' ? sel.shadow !== false : currentTextShadow);
     if (sel && sel.type === 'text') {
       syncRangeInput(fontSizeInput, fontSizeVal, sel.fontSize);
@@ -1219,6 +1230,16 @@ fontSizeInput.addEventListener('input', () => {
   const sel = objects.find((o) => o.id === selectedId && o.type === 'text');
   if (sel && sel.type === 'text') {
     sel.fontSize = Number(fontSizeInput.value);
+    render();
+  }
+});
+textOutlineWidthInput.addEventListener('input', () => {
+  const val = Number(textOutlineWidthInput.value);
+  currentTextOutlineWidth = val;
+  textOutlineWidthVal.textContent = String(val);
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'text');
+  if (sel && sel.type === 'text') {
+    sel.outlineWidth = val;
     render();
   }
 });
@@ -2241,6 +2262,7 @@ canvasController = initCanvasController({
   getCurrentShapeSpotlight: () => currentShapeSpotlight,
   getCurrentTextStyle: () => currentTextStyle,
   getCurrentFontFamily: () => currentFontFamily,
+  getCurrentTextOutlineWidth: () => currentTextOutlineWidth,
   getCurrentTextShadow: () => currentTextShadow,
   getCurrentStepStyle: () => currentStepStyle,
   getCurrentEmoji: () => currentEmoji,

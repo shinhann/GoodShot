@@ -247,6 +247,11 @@ export function renderEditorTemplate(): string {
         <input type="range" id="fontSize" min="12" max="240" value="28" />
         <span id="fontSizeVal">28</span>
       </div>
+      <div id="textOutlineWidthWrap" class="slider-wrap hidden">
+        <span data-i18n="outlineWidth">描邊</span>
+        <input type="range" id="textOutlineWidth" min="0" max="16" value="4" />
+        <span id="textOutlineWidthVal">4</span>
+      </div>
       <button type="button" id="btnTextShadow" class="style-preview-btn active" data-i18n="shadow">陰影</button>
     </div>
 

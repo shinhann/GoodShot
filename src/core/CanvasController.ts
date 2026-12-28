@@ -82,6 +82,7 @@ export interface CanvasControllerDeps {
   getCurrentShapeSpotlight: () => boolean;
   getCurrentTextStyle: () => TextStyle;
   getCurrentFontFamily: () => string;
+  getCurrentTextOutlineWidth: () => number;
   getCurrentTextShadow: () => boolean;
   getCurrentStepStyle: () => StepStyle;
   getCurrentEmoji: () => string;
@@ -565,6 +566,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         fontSize: Number(deps.fontSizeInput.value),
         style: deps.getCurrentTextStyle(),
         fontFamily: deps.getCurrentFontFamily(),
+        outlineWidth: deps.getCurrentTextOutlineWidth(),
         shadow: deps.getCurrentTextShadow()
       };
       objects.push(obj);
