@@ -317,6 +317,20 @@ export function renderEditorTemplate(): string {
       </div>
     </div>
 
+    <div id="eraserOptions" class="group hidden" style="border-right:none; gap:8px;">
+      <button type="button" class="style-preview-btn active" data-eraser-mode="object" data-i18n-title="eraserObjectTitle" title="點擊或滑過即可刪除整條筆畫、箭頭、文字或貼圖">
+        ${renderIcon('delete_sweep', 16)}<span data-i18n="eraserObject">整筆擦</span>
+      </button>
+      <button type="button" class="style-preview-btn" data-eraser-mode="partial" data-i18n-title="eraserPartialTitle" title="像橡皮擦一樣只擦掉鉛筆／鋼筆／畫筆／螢光筆的一小段">
+        ${renderIcon('ink_eraser', 16)}<span data-i18n="eraserPartial">局部擦</span>
+      </button>
+      <div id="eraserSizeWrap" class="slider-wrap hidden">
+        <span data-i18n="size">大小</span>
+        <input type="range" id="eraserSize" min="8" max="64" value="22" />
+        <span id="eraserSizeVal">22</span>
+      </div>
+    </div>
+
     <div id="imageOptions" class="group hidden" style="border-right:none; gap:8px;">
       <button type="button" id="btnCropRect" class="style-preview-btn">${renderIcon('crop', 16)}<span data-i18n="cropRect">矩形裁切</span></button>
       <button type="button" id="btnCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span data-i18n="cropFree">不規則裁切</span></button>

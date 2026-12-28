@@ -22,7 +22,7 @@ export interface MobileHudCallbacks {
   onDeleteSelection: () => void;
   onDuplicateSelection: () => void;
   onLayerOrder: (dir: LayerDir) => void;
-  onWidthChange: (target: 'pen' | 'arrow' | 'shape', value: number, commit: boolean) => void;
+  onWidthChange: (target: 'pen' | 'arrow' | 'shape' | 'eraser', value: number, commit: boolean) => void;
 }
 
 export interface MobileStripState {
@@ -36,7 +36,7 @@ export interface MobileStripState {
   stepNum: number;
   emoji: string;
   color: string;
-  widthTarget: 'pen' | 'arrow' | 'shape' | null;
+  widthTarget: 'pen' | 'arrow' | 'shape' | 'eraser' | null;
   widthValue: number;
   widthMin: number;
   widthMax: number;
@@ -507,12 +507,6 @@ export function createMobileHud(
     if (state.tool === 'select' || state.tool === 'lasso') {
       centerCapsule.classList.add('hidden');
       centerCapsule.innerHTML = '';
-      return;
-    }
-
-    if (state.tool === 'eraser') {
-      centerCapsule.classList.remove('hidden');
-      centerCapsule.innerHTML = `<span class="mob-cap-hint">${currentT('eraserHint')}</span>`;
       return;
     }
 

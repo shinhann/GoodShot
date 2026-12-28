@@ -4,6 +4,7 @@ import type {
   ArrowStyle,
   BgCropMode,
   Bounds,
+  EraserMode,
   ImageCropMode,
   ImageObject,
   MaskShape,
@@ -179,6 +180,12 @@ const maskShapeButtons = document.querySelectorAll<HTMLButtonElement>('#maskOpti
 const maskStrengthInput = document.getElementById('maskStrength') as HTMLInputElement;
 const maskStrengthVal = document.getElementById('maskStrengthVal') as HTMLSpanElement;
 
+const eraserOptions = document.getElementById('eraserOptions') as HTMLDivElement;
+const eraserModeButtons = document.querySelectorAll<HTMLButtonElement>('#eraserOptions .style-preview-btn[data-eraser-mode]');
+const eraserSizeWrap = document.getElementById('eraserSizeWrap') as HTMLDivElement;
+const eraserSizeInput = document.getElementById('eraserSize') as HTMLInputElement;
+const eraserSizeVal = document.getElementById('eraserSizeVal') as HTMLSpanElement;
+
 const imageOptions = document.getElementById('imageOptions') as HTMLDivElement;
 const btnCropRect = document.getElementById('btnCropRect') as HTMLButtonElement;
 const btnCropFree = document.getElementById('btnCropFree') as HTMLButtonElement;
@@ -230,6 +237,7 @@ let currentEmoji = '✅';
 let currentMaskType: MaskType = 'mosaic';
 let currentMaskShape: MaskShape = 'rect';
 let currentPenMode: PenMode = 'pen';
+let currentEraserMode: EraserMode = 'object';
 
 let bgImage: HTMLImageElement | null = null;
 let origBgImage: HTMLImageElement | null = null;
@@ -603,6 +611,7 @@ function updateSubbar(): void {
   emojiOptions.classList.add('hidden');
   penOptions.classList.add('hidden');
   maskOptions.classList.add('hidden');
+  eraserOptions.classList.add('hidden');
   imageOptions.classList.add('hidden');
   bgCropOptions.classList.add('hidden');
 
@@ -616,7 +625,7 @@ function updateSubbar(): void {
   const hasSubbarContent =
     isBgCropping ||
     Boolean(sel) ||
-    ['arrow', 'shape', 'text', 'step', 'emoji', 'pen', 'mask'].includes(currentTool);
+    ['arrow', 'shape', 'text', 'step', 'emoji', 'pen', 'mask', 'eraser'].includes(currentTool);
   syncDesktopSubbarVisibility(hasSubbarContent);
 
   if (isBgCropping) {
@@ -728,6 +737,10 @@ function updateSubbar(): void {
       maskStrengthInput.value = String(sel.strength || 14);
       maskStrengthVal.textContent = String(sel.strength || 14);
     }
+  } else if (currentTool === 'eraser') {
+    eraserOptions.classList.remove('hidden');
+    eraserModeButtons.forEach((b) => b.classList.toggle('active', b.dataset.eraserMode === currentEraserMode));
+    eraserSizeWrap.classList.toggle('hidden', currentEraserMode !== 'partial');
   } else if (sel && sel.type === 'image') {
     imageOptions.classList.remove('hidden');
     btnCropRect.classList.toggle('active', imageCropMode === 'rect');
@@ -1359,6 +1372,16 @@ maskStrengthInput.addEventListener('input', () => {
     sel.strength = Number(maskStrengthInput.value);
     render();
   }
+});
+
+eraserModeButtons.forEach((b) =>
+  b.addEventListener('click', () => {
+    currentEraserMode = (b.dataset.eraserMode as EraserMode) || 'object';
+    updateSubbar();
+  })
+);
+eraserSizeInput.addEventListener('input', () => {
+  eraserSizeVal.textContent = eraserSizeInput.value;
 });
 
 btnCropRect.addEventListener('click', () => {
@@ -2208,6 +2231,8 @@ canvasController = initCanvasController({
   getCurrentStepStyle: () => currentStepStyle,
   getCurrentEmoji: () => currentEmoji,
   getCurrentPenMode: () => currentPenMode,
+  getCurrentEraserMode: () => currentEraserMode,
+  getCurrentEraserSize: () => Number(eraserSizeInput.value) || 22,
   getCurrentMaskType: () => currentMaskType,
   getCurrentMaskShape: () => currentMaskShape,
 
@@ -2523,6 +2548,9 @@ const mobileHud = createMobileHud(
         shapeStrokeWidthInput.value = String(value);
         shapeStrokeWidthVal.textContent = String(value);
         shapeStrokeWidthInput.dispatchEvent(new Event('input'));
+      } else if (target === 'eraser') {
+        eraserSizeInput.value = String(value);
+        eraserSizeVal.textContent = String(value);
       }
       if (commit) syncMobileStrip();
     }
@@ -2569,12 +2597,17 @@ function getMobileSummaryText(): string {
   if (currentTool === 'emoji' || sel?.type === 'emoji') {
     return `${emojiSizeInput.value}px`;
   }
+  if (currentTool === 'eraser') {
+    return currentEraserMode === 'partial'
+      ? `${t('eraserPartial')}・${eraserSizeInput.value}px`
+      : t('eraserObject');
+  }
   return t('summarySettings');
 }
 
 function syncMobileStrip(): void {
   const sel = objects.find((o) => o.id === selectedId);
-  let widthTarget: 'pen' | 'arrow' | 'shape' | null = null;
+  let widthTarget: 'pen' | 'arrow' | 'shape' | 'eraser' | null = null;
   let widthValue = 6;
   let widthMin = 2;
   let widthMax = 32;
@@ -2594,6 +2627,11 @@ function syncMobileStrip(): void {
     widthValue = Number(shapeStrokeWidthInput.value) || 4;
     widthMin = Number(shapeStrokeWidthInput.min) || 1;
     widthMax = Number(shapeStrokeWidthInput.max) || 32;
+  } else if (currentTool === 'eraser' && currentEraserMode === 'partial') {
+    widthTarget = 'eraser';
+    widthValue = Number(eraserSizeInput.value) || 22;
+    widthMin = Number(eraserSizeInput.min) || 8;
+    widthMax = Number(eraserSizeInput.max) || 64;
   }
 
   mobileHud?.updateStrip({

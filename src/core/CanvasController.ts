@@ -3,6 +3,7 @@ import type {
   ArrowStyle,
   BgCropMode,
   Bounds,
+  EraserMode,
   ImageCropMode,
   MaskShape,
   MaskType,
@@ -17,6 +18,7 @@ import type {
 import type { TranslationKey } from '../i18n/locales';
 import { uid } from './colors';
 import { penModeToBrush } from './Brushes';
+import { erasePenStrokesAt } from './StrokeEraser';
 import { hitTestBgCrop, parseCropRatio } from './CropManager';
 import {
   FREEHAND_MIN_PATH_LEN,
@@ -83,6 +85,8 @@ export interface CanvasControllerDeps {
   getCurrentStepStyle: () => StepStyle;
   getCurrentEmoji: () => string;
   getCurrentPenMode: () => PenMode;
+  getCurrentEraserMode: () => EraserMode;
+  getCurrentEraserSize: () => number;
   getCurrentMaskType: () => MaskType;
   getCurrentMaskShape: () => MaskShape;
 
@@ -167,6 +171,8 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
 
   let isDrawing = false;
   let isDragging = false;
+  let isErasingPartial = false;
+  let hasSavedEraseHistory = false;
   let dragMode: string | null = null;
   let dragStart: Point | null = null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -492,6 +498,22 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     }
 
     if (currentTool === 'eraser') {
+      if (deps.getCurrentEraserMode() === 'partial') {
+        isErasingPartial = true;
+        hasSavedEraseHistory = false;
+        const radius = Math.max(6, deps.getCurrentEraserSize() / 2);
+        const res = erasePenStrokesAt(objects, pos.x, pos.y, radius);
+        if (res.changed) {
+          deps.saveHistory();
+          hasSavedEraseHistory = true;
+          deps.setObjects(res.objects);
+          deps.setSelectedId(null);
+          deps.setSelectedIds([]);
+          deps.updateSubbar();
+          deps.render();
+        }
+        return;
+      }
       const hit = hitTest(objects, pos, deps.getHitScale());
       if (hit) {
         deps.saveHistory();
@@ -772,6 +794,22 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     const selectedId = deps.getSelectedId();
     const selectedIds = deps.getSelectedIds();
     const currentTool = deps.getCurrentTool();
+
+    if (isErasingPartial && currentTool === 'eraser') {
+      const radius = Math.max(6, deps.getCurrentEraserSize() / 2);
+      const res = erasePenStrokesAt(objects, pos.x, pos.y, radius);
+      if (res.changed) {
+        if (!hasSavedEraseHistory) {
+          deps.saveHistory();
+          hasSavedEraseHistory = true;
+        }
+        deps.setObjects(res.objects);
+        deps.setSelectedId(null);
+        deps.setSelectedIds([]);
+        deps.render();
+      }
+      return;
+    }
 
     if (!isDragging && !isDrawing && currentTool !== 'eraser') {
       const ui = hitTestSelectedUI(
@@ -1070,6 +1108,15 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
 
   window.addEventListener('pointerup', () => {
     deps.getMobileHud()?.setDrawingActive(false);
+    if (isErasingPartial) {
+      isErasingPartial = false;
+      if (hasSavedEraseHistory) {
+        deps.scheduleAutoDraft();
+        deps.updateSubbar();
+      }
+      hasSavedEraseHistory = false;
+      return;
+    }
     if (deps.getIsBgCropping()) {
       bgCropDragHandle = null;
       if (deps.getBgCropMode() === 'free' && isDrawingBgCropFree) {

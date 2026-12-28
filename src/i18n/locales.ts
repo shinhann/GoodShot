@@ -331,7 +331,11 @@ export const zhHant = {
   summaryTextCapsule: '膠囊',
   summaryStepCircled: '帶圈',
   summaryStepCircle: '實心',
-  summarySettings: '設定'
+  summarySettings: '設定',
+  eraserObject: '整筆擦',
+  eraserPartial: '局部擦',
+  eraserObjectTitle: '點擊或滑過即可刪除整條筆畫、箭頭、文字或貼圖',
+  eraserPartialTitle: '像橡皮擦一樣只擦掉鉛筆／鋼筆／畫筆／螢光筆的一小段'
 } as const;
 
 export type TranslationKey = keyof typeof zhHant;
@@ -653,7 +657,11 @@ export const en: Record<TranslationKey, string> = {
   summaryTextCapsule: 'Capsule',
   summaryStepCircled: 'Circled',
   summaryStepCircle: 'Filled',
-  summarySettings: 'Options'
+  summarySettings: 'Options',
+  eraserObject: 'Whole',
+  eraserPartial: 'Partial',
+  eraserObjectTitle: 'Tap or swipe to delete an entire stroke, arrow, text, or sticker',
+  eraserPartialTitle: 'Erase only part of pen, fountain, pencil, or highlighter strokes'
 };
 
 export const ja: Record<TranslationKey, string> = {
@@ -973,7 +981,11 @@ export const ja: Record<TranslationKey, string> = {
   summaryTextCapsule: 'カプセル',
   summaryStepCircled: '丸数字',
   summaryStepCircle: '塗り',
-  summarySettings: '設定'
+  summarySettings: '設定',
+  eraserObject: '一括消去',
+  eraserPartial: '部分消去',
+  eraserObjectTitle: '線・矢印・文字・スタンプを丸ごと消去します',
+  eraserPartialTitle: 'ペン・万年筆・鉛筆・蛍光ペンの一部だけを消去します'
 };
 
 export const ko: Record<TranslationKey, string> = {
@@ -1293,7 +1305,11 @@ export const ko: Record<TranslationKey, string> = {
   summaryTextCapsule: '캡슐',
   summaryStepCircled: '원 숫자',
   summaryStepCircle: '채운 원',
-  summarySettings: '설정'
+  summarySettings: '설정',
+  eraserObject: '전체 삭제',
+  eraserPartial: '부분 지우개',
+  eraserObjectTitle: '선, 화살표, 텍스트, 스티커 전체를 삭제합니다',
+  eraserPartialTitle: '펜, 만년필, 연필, 형광펜의 일부만 지웁니다'
 };
 
 export const TRANSLATIONS: Record<Locale, Record<TranslationKey, string>> = {
