@@ -71,11 +71,9 @@ import { initHelpModal } from './ui/HelpModal';
 import { initPaperModal } from './ui/PaperModal';
 import {
   canPromptInstall,
-  dismissInstallHint,
   initPwaInstall,
   isStandalonePwa,
   promptPwaInstall,
-  shouldShowStartInstallHint,
   subscribePwaInstall
 } from './core/PwaInstall';
 
@@ -2662,9 +2660,6 @@ const startScreen = createStartScreen(
         if (result === 'dismissed') return;
       }
       helpModal.open('install');
-    },
-    onInstallDismiss: () => {
-      dismissInstallHint();
     }
   },
   t
@@ -2673,7 +2668,7 @@ const startScreen = createStartScreen(
 const btnHelpPwaInstall = document.getElementById('btnHelpPwaInstall') as HTMLButtonElement | null;
 const pwaInstalledBanner = document.getElementById('pwaInstalledBanner') as HTMLDivElement | null;
 const syncPwaInstallUi = () => {
-  startScreen.setInstallHintVisible(shouldShowStartInstallHint());
+  startScreen.setInstallHintVisible(!isStandalonePwa());
   btnHelpPwaInstall?.classList.toggle('hidden', !canPromptInstall());
   pwaInstalledBanner?.classList.toggle('hidden', !isStandalonePwa());
 };

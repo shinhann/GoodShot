@@ -1212,61 +1212,32 @@ select.ui-select {
   text-align: center;
 }
 
-.start-install-hint {
+.start-header-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 4px;
-  padding: 6px 8px 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--chip-bg);
-  align-self: center;
-  max-width: 100%;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .start-install-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 4px;
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
+  gap: 4px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  background: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  min-width: 0;
 }
 
 .start-install-btn:hover {
-  color: var(--text);
-}
-
-.start-install-action {
-  color: var(--accent);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.start-install-dismiss {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.start-install-dismiss:hover {
-  background: var(--panel-2);
-  color: var(--text);
+  background: rgba(59, 130, 246, 0.24);
+  color: #dbeafe;
 }
 
 /* Mobile HUD (Hidden on Tablet/Desktop >= 768px) */
@@ -1399,8 +1370,7 @@ select.ui-select {
   }
 
   .start-tip {
-    font-size: 13px;
-    line-height: 1.4;
+    display: none;
   }
 
   .mobile-only-flex {

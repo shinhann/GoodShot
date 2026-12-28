@@ -14,7 +14,6 @@ export interface StartScreenCallbacks {
   onDemo: () => void;
   onRestoreDraft: () => void;
   onInstallClick?: () => void;
-  onInstallDismiss?: () => void;
 }
 
 export interface StartScreenController {
@@ -45,7 +44,13 @@ export function createStartScreen(
             <h1 class="start-screen-title">GoodShot</h1>
             <p class="start-screen-subtitle" data-ss-i18n="startSubtitle">${t('startSubtitle')}</p>
           </div>
-          <button type="button" id="ssBtnClose" class="icon-btn" title="${t('close')}">${renderIcon('close')}</button>
+          <div class="start-header-actions">
+            <button type="button" id="ssBtnInstall" class="start-install-btn hidden" title="${t('pwaHintAction')}">
+              ${renderIcon('download', 14)}
+              <span data-ss-i18n="pwaHintAction">${t('pwaHintAction')}</span>
+            </button>
+            <button type="button" id="ssBtnClose" class="icon-btn" title="${t('close')}">${renderIcon('close')}</button>
+          </div>
         </div>
 
         <div class="start-screen-body">
@@ -119,16 +124,6 @@ export function createStartScreen(
             </button>
           </div>
           <div class="start-tip" data-ss-i18n="startPasteTip">${t('startPasteTip')}</div>
-          <div id="ssInstallHint" class="start-install-hint hidden">
-            <button type="button" id="ssBtnInstall" class="start-install-btn">
-              ${renderIcon('download', 14)}
-              <span data-ss-i18n="pwaHintText">${t('pwaHintText')}</span>
-              <span class="start-install-action" data-ss-i18n="pwaHintAction">${t('pwaHintAction')}</span>
-            </button>
-            <button type="button" id="ssBtnInstallDismiss" class="start-install-dismiss" data-ss-i18n-title="pwaHintDismissTitle" title="${t('pwaHintDismissTitle')}" aria-label="${t('pwaHintDismissTitle')}">
-              ${renderIcon('close', 14)}
-            </button>
-          </div>
         </div>
       </div>
     </div>
@@ -136,7 +131,7 @@ export function createStartScreen(
 
   const overlay = host.querySelector('#startScreenOverlay') as HTMLDivElement;
   const draftBanner = host.querySelector('#ssDraftBanner') as HTMLDivElement;
-  const installHint = host.querySelector('#ssInstallHint') as HTMLDivElement;
+  const installBtn = host.querySelector('#ssBtnInstall') as HTMLButtonElement;
 
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) {
@@ -169,12 +164,8 @@ export function createStartScreen(
     overlay.classList.add('hidden');
     callbacks.onDemo();
   });
-  host.querySelector('#ssBtnInstall')?.addEventListener('click', () => {
+  installBtn?.addEventListener('click', () => {
     callbacks.onInstallClick?.();
-  });
-  host.querySelector('#ssBtnInstallDismiss')?.addEventListener('click', () => {
-    installHint.classList.add('hidden');
-    callbacks.onInstallDismiss?.();
   });
   host.querySelectorAll<HTMLButtonElement>('[data-ss-paper]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -188,7 +179,7 @@ export function createStartScreen(
     show: () => overlay.classList.remove('hidden'),
     hide: () => overlay.classList.add('hidden'),
     setDraftVisible: (visible: boolean) => draftBanner.classList.toggle('hidden', !visible),
-    setInstallHintVisible: (visible: boolean) => installHint.classList.toggle('hidden', !visible),
+    setInstallHintVisible: (visible: boolean) => installBtn.classList.toggle('hidden', !visible),
     updateTranslations: (tr) => {
       host.querySelectorAll<HTMLElement>('[data-ss-i18n]').forEach((el) => {
         const key = el.dataset.ssI18n as TranslationKey;
