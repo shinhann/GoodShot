@@ -2437,6 +2437,10 @@ select.ui-select {
   flex-shrink: 0;
 }
 
+#helpModal {
+  z-index: 96;
+}
+
 .help-tabs {
   display: flex;
   gap: 4px;
