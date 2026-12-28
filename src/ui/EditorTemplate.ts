@@ -584,7 +584,7 @@ export function renderEditorTemplate(): string {
           <div class="about-author-label">作者</div>
           <div class="about-author-name">蔡欣翰 Hsin-Han Tsai (Charlie)</div>
           <div class="about-author-role">Google Certified Trainer</div>
-          <p class="about-author-desc">專為老師與學生打造的免費圖片標註與計算紙工具，讓教學講解、作業批改與想法分享更直覺。</p>
+          <p class="about-author-desc">專為老師與學生打造的免費圖片標註與計算紙工具，讓教學講解、作業批改與想法分享更直覺。本工具與 Google Antigravity 協作開發。</p>
           <div class="about-links">
             <a class="about-link-btn primary" href="mailto:shinhann@shinhann.com?subject=%5BGoodShot%20%E6%84%8F%E8%A6%8B%E5%9B%9E%E9%A5%8B%5D&body=%E4%BD%BF%E7%94%A8%E8%A3%9D%E7%BD%AE%EF%BC%88%E4%BE%8B%E5%A6%82%20iPhone%20%2F%20Chromebook%20%2F%20Windows%EF%BC%89%EF%BC%9A%0A%E5%9B%9E%E9%A5%8B%E9%A1%9E%E5%9E%8B%EF%BC%88%E5%95%8F%E9%A1%8C%20%2F%20%E5%BB%BA%E8%AD%B0%EF%BC%89%EF%BC%9A%0A%E5%85%A7%E5%AE%B9%E8%AA%AA%E6%98%8E%EF%BC%9A%0A">意見回饋（寄信）</a>
             <a class="about-link-btn" href="https://github.com/shinhann/GoodShot" target="_blank" rel="noopener noreferrer">GitHub 專案</a>

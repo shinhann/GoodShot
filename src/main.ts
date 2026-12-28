@@ -1357,10 +1357,10 @@ const paperModalController = initPaperModal({
     zoomScale = null;
     currentPenMode = 'pen';
     applyPenModeRangeAndPreset();
-    selectColor('#3b82f6');
+    selectColor('#111827');
     setTool('pen');
     notifyChange({ zoom: true, subbar: true, render: true, draft: true });
-    showToast('已建立空白計算紙（預設藍色畫筆，Ctrl+V 可貼上題目）');
+    showToast('已建立空白計算紙（預設黑色畫筆，Ctrl+V 可貼上題目）');
   }
 });
 btnNewPaper.addEventListener('click', paperModalController.open);
@@ -2349,13 +2349,13 @@ const startScreen = createStartScreen(
       zoomScale = null;
       currentPenMode = 'pen';
       applyPenModeRangeAndPreset();
-      selectColor('#3b82f6');
+      selectColor('#111827');
       setTool('pen');
       applyZoom();
       updateSubbar();
       render();
       scheduleAutoDraft();
-      showToast('已建立空白計算紙（預設藍色畫筆，Ctrl+V 可貼上題目）');
+      showToast('已建立空白計算紙（預設黑色畫筆，Ctrl+V 可貼上題目）');
     },
     onOpenPaperModal: () => btnNewPaper.click(),
     onDemo: () => {},
