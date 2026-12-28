@@ -367,7 +367,7 @@ export function renderEditorTemplate(): string {
       <button type="button" id="btnRotateRight" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" data-i18n-title="rotateRight" title="右轉 90°">${renderIcon('rotate_right', 16)}</button>
       <button type="button" id="btnAddBorder" class="style-preview-btn" data-i18n-title="addBorderTitle" title="四週延伸白邊（方便在圖片外圍寫字標註）" style="font-size:12px; padding:4px 8px;">${renderIcon('add', 16)}<span data-i18n="addBorder">加白邊</span></button>
       <button type="button" id="btnBgCropReset" class="style-preview-btn hidden" style="font-size:12px; padding:4px 8px;">${renderIcon('restart_alt', 15)}<span data-i18n="cropReset">還原原圖</span></button>
-      <button type="button" id="btnBgCropApply" class="primary" style="padding:4px 10px; font-size:12px;">${renderIcon('check', 16)}<span data-i18n="applyCrop">套用裁切</span></button>
+      <button type="button" id="btnBgCropApply" class="primary" style="padding:4px 10px; font-size:12px; white-space:nowrap;">${renderIcon('check', 16)}<span data-i18n="applyShort">套用</span></button>
       <button type="button" id="btnBgCropCancel" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" data-i18n="cancel">取消</button>
     </div>
 
