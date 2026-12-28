@@ -92,6 +92,41 @@ describe('Brushes helpers and rendering', () => {
       points: pts
     };
     drawPenStroke(pencilCtx, pencilObj);
-    expect(pencilCtx.stroke).toHaveBeenCalledTimes(2);
+    expect((pencilCtx.stroke as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(pts.length);
+
+    // Light vs heavy stroke should differ in both width and opacity (graphite depth)
+    const lightWidths: number[] = [];
+    const lightAlphas: number[] = [];
+    const heavyWidths: number[] = [];
+    const heavyAlphas: number[] = [];
+
+    const lightCtx = createMockCtx();
+    lightCtx.stroke = vi.fn(() => {
+      lightWidths.push(lightCtx.lineWidth);
+      lightAlphas.push(lightCtx.globalAlpha);
+    });
+    drawPenStroke(lightCtx, {
+      ...pencilObj,
+      points: [
+        { x: 0, y: 0, p: 0.15 },
+        { x: 40, y: 0, p: 0.15 }
+      ]
+    });
+
+    const heavyCtx = createMockCtx();
+    heavyCtx.stroke = vi.fn(() => {
+      heavyWidths.push(heavyCtx.lineWidth);
+      heavyAlphas.push(heavyCtx.globalAlpha);
+    });
+    drawPenStroke(heavyCtx, {
+      ...pencilObj,
+      points: [
+        { x: 0, y: 0, p: 0.95 },
+        { x: 40, y: 0, p: 0.95 }
+      ]
+    });
+
+    expect(Math.max(...heavyWidths)).toBeGreaterThan(Math.max(...lightWidths) * 1.8);
+    expect(Math.max(...heavyAlphas)).toBeGreaterThan(Math.max(...lightAlphas) * 1.8);
   });
 });

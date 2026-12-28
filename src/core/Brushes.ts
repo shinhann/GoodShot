@@ -101,10 +101,10 @@ function getPencilGrainTile(color: string): HTMLCanvasElement | null {
 
       // 模擬紙張凹處留白孔隙（低透明度）與凸處碳粉附著（高透明度）
       let alpha: number;
-      if (combined < 0.24) {
-        alpha = Math.round(14 + combined * 110);
+      if (combined < 0.3) {
+        alpha = Math.round(8 + combined * 75);
       } else {
-        alpha = Math.round(135 + ((combined - 0.24) / 0.76) * 120);
+        alpha = Math.round(125 + ((combined - 0.3) / 0.7) * 130);
       }
       data[idx] = r;
       data[idx + 1] = g;
@@ -280,60 +280,57 @@ function drawFountainStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
   c.fill();
 }
 
-function traceSmoothCurve(c: CanvasRenderingContext2D, pts: Point[], offsetX = 0, offsetY = 0): void {
-  c.beginPath();
-  c.moveTo(pts[0].x + offsetX, pts[0].y + offsetY);
-  if (pts.length === 2) {
-    c.lineTo(pts[1].x + offsetX, pts[1].y + offsetY);
-    return;
-  }
-  for (let i = 1; i < pts.length - 1; i++) {
-    const mx = (pts[i].x + pts[i + 1].x) / 2 + offsetX;
-    const my = (pts[i].y + pts[i + 1].y) / 2 + offsetY;
-    c.quadraticCurveTo(pts[i].x + offsetX, pts[i].y + offsetY, mx, my);
-  }
-  const last = pts[pts.length - 1];
-  c.lineTo(last.x + offsetX, last.y + offsetY);
-}
-
 /**
- * 鉛筆筆刷：使用快取的程序化石墨紙紋 CanvasPattern 搭配雙層乾擦邊緣，呈現自然碳粉顆粒感。
+ * 鉛筆筆刷：逐段感壓控制「粗細＋石墨濃淡」，搭配固定種子紙紋 CanvasPattern 呈現輕描淡、重壓濃的鉛筆手感。
  */
 function drawPencilStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
   const tile = getPencilGrainTile(obj.color);
   const pattern = tile && typeof c.createPattern === 'function' ? c.createPattern(tile, 'repeat') : null;
   const paintStyle: string | CanvasPattern = pattern || obj.color;
-  const baseW = Math.max(1.5, obj.width);
+  const baseW = Math.max(1.2, obj.width);
+  const pts = smoothStrokePoints(obj.points);
 
   c.strokeStyle = paintStyle;
   c.fillStyle = paintStyle;
 
-  if (obj.points.length === 1) {
-    const p = obj.points[0];
-    c.globalAlpha = 0.85;
+  if (pts.length === 1) {
+    const p = Math.max(0.08, Math.min(1, pts[0].p ?? 0.55));
+    const r = Math.max(0.6, (baseW * (0.28 + Math.pow(p, 1.15) * 0.68)) / 2);
+    c.globalAlpha = Math.max(0.22, Math.min(0.96, 0.2 + Math.pow(p, 1.1) * 0.78));
     c.beginPath();
-    c.arc(p.x, p.y, Math.max(1.2, baseW * 0.55), 0, Math.PI * 2);
+    c.arc(pts[0].x, pts[0].y, r, 0, Math.PI * 2);
     c.fill();
     return;
   }
 
-  // 平均壓力微調石墨濃淡（支援 Apple Pencil / 觸控筆輕重手）
-  let sumP = 0;
-  for (const pt of obj.points) sumP += pt.p ?? 0.6;
-  const avgP = sumP / obj.points.length;
-  const alphaBoost = 0.72 + Math.min(0.26, avgP * 0.3);
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    const pPrev = Math.max(0.08, Math.min(1, prev.p ?? 0.55));
+    const pCurr = Math.max(0.08, Math.min(1, curr.p ?? 0.55));
+    const avgP = (pPrev + pCurr) / 2;
 
-  // 外層微暈乾擦碳粉邊緣（讓線條邊緣帶有紙張毛細粗糙感，而非銳利向量線）
-  c.globalAlpha = 0.28 * alphaBoost;
-  c.lineWidth = baseW * 1.34;
-  traceSmoothCurve(c, obj.points, 0.35, 0.25);
-  c.stroke();
+    const coreW = Math.max(0.8, baseW * (0.28 + Math.pow(avgP, 1.15) * 0.68));
+    const coreAlpha = Math.max(0.22, Math.min(0.96, 0.2 + Math.pow(avgP, 1.1) * 0.78));
 
-  // 核心石墨筆芯層
-  c.globalAlpha = 0.92 * alphaBoost;
-  c.lineWidth = baseW * 1.04;
-  traceSmoothCurve(c, obj.points, 0, 0);
-  c.stroke();
+    // 下筆較重時才微微帶出乾擦碳粉毛邊，輕筆維持乾淨細緻
+    if (avgP > 0.35) {
+      c.globalAlpha = Math.min(0.2, 0.16 * avgP);
+      c.lineWidth = coreW * 1.28;
+      c.beginPath();
+      c.moveTo(prev.x + 0.3, prev.y + 0.2);
+      c.lineTo(curr.x + 0.3, curr.y + 0.2);
+      c.stroke();
+    }
+
+    // 核心感壓石墨筆芯層
+    c.globalAlpha = coreAlpha;
+    c.lineWidth = coreW;
+    c.beginPath();
+    c.moveTo(prev.x, prev.y);
+    c.lineTo(curr.x, curr.y);
+    c.stroke();
+  }
 }
 
 /**
