@@ -66,61 +66,65 @@ function drawPracticeZone(
     h: number;
     badge: string;
     title: string;
-    desc: string;
+    desc?: string;
+    samplePill?: string;
     accent: string;
-    isPortrait: boolean;
+    compact?: boolean;
   }
 ): void {
-  const { x, y, w, h, badge, title, desc, accent, isPortrait } = opts;
+  const { x, y, w, h, badge, title, desc, samplePill, accent, compact = false } = opts;
   ctx.save();
   drawRoundedRectPath(ctx, x, y, w, h, 18);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
   ctx.fill();
-  ctx.setLineDash([8, 6]);
+  ctx.setLineDash([7, 5]);
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
   ctx.setLineDash([]);
 
-  const pad = isPortrait ? 20 : 22;
-  const badgeFont = isPortrait ? 18 : 16;
+  const pad = compact ? 16 : 20;
+  const badgeFont = compact ? 14 : 15;
   ctx.font = `700 ${badgeFont}px "Noto Sans TC", "PingFang TC", system-ui, sans-serif`;
-  const badgeW = Math.min(w - pad * 2, ctx.measureText(badge).width + 24);
-  const badgeH = isPortrait ? 34 : 30;
+  const badgeW = Math.min(w - pad * 2, ctx.measureText(badge).width + 20);
+  const badgeH = compact ? 26 : 28;
   drawRoundedRectPath(ctx, x + pad, y + pad, badgeW, badgeH, 999);
   ctx.fillStyle = accent;
   ctx.fill();
 
   ctx.fillStyle = '#ffffff';
   ctx.textBaseline = 'middle';
-  ctx.fillText(badge, x + pad + 12, y + pad + badgeH / 2 + 1);
+  ctx.fillText(badge, x + pad + 10, y + pad + badgeH / 2 + 0.5);
 
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#0f172a';
-  const titleFont = isPortrait ? 26 : 22;
+  const titleFont = compact ? 19 : 21;
   ctx.font = `800 ${titleFont}px "Noto Sans TC", "PingFang TC", system-ui, sans-serif`;
-  const titleLines = drawWrappedText(
-    ctx,
-    title,
-    x + pad,
-    y + pad + badgeH + 14,
-    w - pad * 2,
-    titleFont * 1.3,
-    2
-  );
+  const titleY = y + pad + badgeH + 10;
+  const titleLines = drawWrappedText(ctx, title, x + pad, titleY, w - pad * 2, titleFont * 1.28, 2);
 
-  ctx.fillStyle = '#475569';
-  const descFont = isPortrait ? 20 : 17;
-  ctx.font = `500 ${descFont}px "Noto Sans TC", "PingFang TC", system-ui, sans-serif`;
-  drawWrappedText(
-    ctx,
-    desc,
-    x + pad,
-    y + pad + badgeH + 18 + titleLines * titleFont * 1.3,
-    w - pad * 2,
-    descFont * 1.4,
-    3
-  );
+  const afterTitleY = titleY + titleLines * titleFont * 1.28 + 8;
+
+  if (samplePill) {
+    const pillH = compact ? 42 : 48;
+    const pillY = Math.min(y + h - pad - pillH, afterTitleY + 6);
+    drawRoundedRectPath(ctx, x + pad, pillY, w - pad * 2, pillH, 10);
+    ctx.fillStyle = '#fef2f2';
+    ctx.fill();
+    ctx.strokeStyle = '#fecaca';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#991b1b';
+    ctx.font = `800 ${compact ? 20 : 22}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(samplePill, x + pad + 14, pillY + pillH / 2 + 1);
+  } else if (desc) {
+    ctx.fillStyle = '#475569';
+    const descFont = compact ? 15 : 16;
+    ctx.font = `500 ${descFont}px "Noto Sans TC", "PingFang TC", system-ui, sans-serif`;
+    drawWrappedText(ctx, desc, x + pad, afterTitleY, w - pad * 2, descFont * 1.38, 3);
+  }
   ctx.restore();
 }
 
@@ -205,7 +209,7 @@ function drawGuishanIllustration(
 
 /**
  * 即時繪製龜山島互動練習畫布（桌機 16:9：1280×720／手機直向 9:16：720×1280）。
- * 完全零外部圖片資源，切換語系時可即時重繪。
+ * 內建 5 大互動練習區：箭頭、文字/便利貼、筆刷/局部擦、馬賽克/模糊、插入圖片→不規則裁切。
  */
 export function buildDemoCanvas(
   t: (key: TranslationKey) => string,
@@ -218,7 +222,6 @@ export function buildDemoCanvas(
   off.height = ch;
   const ctx = off.getContext('2d')!;
 
-  // Crisp soft studio backdrop
   const bg = ctx.createLinearGradient(0, 0, cw, ch);
   bg.addColorStop(0, '#f0fdfa');
   bg.addColorStop(0.55, '#f8fafc');
@@ -228,144 +231,158 @@ export function buildDemoCanvas(
 
   if (isPortrait) {
     // 9:16 Mobile Portrait Layout (720 x 1280)
-    const pad = 40;
+    const pad = 34;
     const innerW = cw - pad * 2;
 
-    // Header
     ctx.fillStyle = '#0f766e';
-    ctx.font = '800 42px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
+    ctx.font = '800 38px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
     ctx.textBaseline = 'top';
-    ctx.fillText('GoodShot', pad, 42);
+    ctx.fillText('GoodShot', pad, 30);
     ctx.fillStyle = '#475569';
-    ctx.font = '600 22px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
-    drawWrappedText(ctx, t('demoSubtitle'), pad, 96, innerW, 30, 2);
+    ctx.font = '600 19px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
+    drawWrappedText(ctx, t('demoSubtitle'), pad, 78, innerW, 26, 2);
 
-    // Guishan Island Hero Card
-    const heroY = 158;
-    const heroH = 380;
+    const heroY = 136;
+    const heroH = 310;
     drawGuishanIllustration(ctx, pad, heroY, innerW, heroH);
 
-    // Arrow hint pill overlaid at bottom-left of hero
-    const hintText = t('demoArrowTitle');
-    ctx.font = '700 20px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
-    const hw = Math.min(innerW - 36, ctx.measureText(hintText).width + 36);
-    drawRoundedRectPath(ctx, pad + 18, heroY + heroH - 58, hw, 40, 999);
+    const hintText = `${t('demoBadgeArrow')} · ${t('demoArrowTitle')}`;
+    ctx.font = '700 18px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
+    const hw = Math.min(innerW - 32, ctx.measureText(hintText).width + 32);
+    drawRoundedRectPath(ctx, pad + 16, heroY + heroH - 52, hw, 36, 999);
     ctx.fillStyle = 'rgba(250, 204, 21, 0.96)';
     ctx.fill();
     ctx.fillStyle = '#0f172a';
     ctx.textBaseline = 'middle';
-    ctx.fillText(hintText, pad + 36, heroY + heroH - 37);
+    ctx.fillText(hintText, pad + 32, heroY + heroH - 33);
 
-    // 3 stacked practice zones below hero
-    const gap = 22;
-    const z1Y = heroY + heroH + 28;
-    const zH = 200;
+    // 4 stacked compact practice cards
+    const gap = 16;
+    const startY = heroY + heroH + 22;
+    const cardH = Math.floor((ch - startY - pad - gap * 3) / 4);
     drawPracticeZone(ctx, {
       x: pad,
-      y: z1Y,
+      y: startY,
       w: innerW,
-      h: zH,
+      h: cardH,
       badge: t('demoBadgeText'),
       title: t('demoTextTitle'),
       desc: t('demoTextDesc'),
       accent: '#0ea5e9',
-      isPortrait: true
+      compact: true
     });
     drawPracticeZone(ctx, {
       x: pad,
-      y: z1Y + zH + gap,
+      y: startY + (cardH + gap),
       w: innerW,
-      h: zH,
+      h: cardH,
       badge: t('demoBadgePen'),
       title: t('demoPenTitle'),
       desc: t('demoPenDesc'),
       accent: '#10b981',
-      isPortrait: true
+      compact: true
     });
     drawPracticeZone(ctx, {
       x: pad,
-      y: z1Y + (zH + gap) * 2,
+      y: startY + (cardH + gap) * 2,
       w: innerW,
-      h: zH,
+      h: cardH,
+      badge: t('demoBadgeMask'),
+      title: t('demoMaskTitle'),
+      samplePill: t('demoMaskSample'),
+      accent: '#ef4444',
+      compact: true
+    });
+    drawPracticeZone(ctx, {
+      x: pad,
+      y: startY + (cardH + gap) * 3,
+      w: innerW,
+      h: cardH,
       badge: t('demoBadgeCrop'),
       title: t('demoCropTitle'),
       desc: t('demoCropDesc'),
       accent: '#f59e0b',
-      isPortrait: true
+      compact: true
     });
   } else {
     // 16:9 Desktop Landscape Layout (1280 x 720)
-    const pad = 48;
+    const pad = 42;
 
-    // Header
     ctx.fillStyle = '#0f766e';
-    ctx.font = '800 38px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
+    ctx.font = '800 36px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
     ctx.textBaseline = 'top';
-    ctx.fillText('GoodShot', pad, 36);
+    ctx.fillText('GoodShot', pad, 32);
     ctx.fillStyle = '#475569';
-    ctx.font = '600 20px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
-    ctx.fillText(t('demoSubtitle'), pad + 210, 48);
+    ctx.font = '600 19px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
+    ctx.fillText(t('demoSubtitle'), pad + 204, 44);
 
     // Left: Guishan Island Hero Card
-    const topY = 104;
+    const topY = 96;
     const bottomH = ch - topY - pad;
-    const leftW = 672;
+    const leftW = 540;
     drawGuishanIllustration(ctx, pad, topY, leftW, bottomH);
 
-    // Overlay badge inside hero
     const badgeTxt = `${t('demoBadgeArrow')} · ${t('demoArrowTitle')}`;
-    ctx.font = '700 18px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
-    const bw = Math.min(leftW - 44, ctx.measureText(badgeTxt).width + 36);
-    drawRoundedRectPath(ctx, pad + 22, topY + 22, bw, 38, 999);
+    ctx.font = '700 17px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
+    const bw = Math.min(leftW - 40, ctx.measureText(badgeTxt).width + 32);
+    drawRoundedRectPath(ctx, pad + 20, topY + 20, bw, 36, 999);
     ctx.fillStyle = 'rgba(250, 204, 21, 0.96)';
     ctx.fill();
     ctx.fillStyle = '#0f172a';
     ctx.textBaseline = 'middle';
-    ctx.fillText(badgeTxt, pad + 40, topY + 42);
+    ctx.fillText(badgeTxt, pad + 36, topY + 39);
 
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
-    ctx.font = '500 16px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.9)';
+    ctx.font = '500 15px "Noto Sans TC", "PingFang TC", system-ui, sans-serif';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(t('demoArrowDesc'), pad + 24, topY + bottomH - 20);
+    drawWrappedText(ctx, t('demoArrowDesc'), pad + 22, topY + bottomH - 42, leftW - 44, 22, 2);
 
-    // Right column: 3 practice cards
-    const rightX = pad + leftW + 28;
+    // Right 2x2 grid of practice zones
+    const rightX = pad + leftW + 24;
     const rightW = cw - rightX - pad;
-    const gap = 20;
-    const cardH = Math.floor((bottomH - gap * 2) / 3);
+    const gap = 18;
+    const cellW = Math.floor((rightW - gap) / 2);
+    const cellH = Math.floor((bottomH - gap) / 2);
 
     drawPracticeZone(ctx, {
       x: rightX,
       y: topY,
-      w: rightW,
-      h: cardH,
+      w: cellW,
+      h: cellH,
       badge: t('demoBadgeText'),
       title: t('demoTextTitle'),
       desc: t('demoTextDesc'),
-      accent: '#0ea5e9',
-      isPortrait: false
+      accent: '#0ea5e9'
     });
     drawPracticeZone(ctx, {
-      x: rightX,
-      y: topY + cardH + gap,
-      w: rightW,
-      h: cardH,
+      x: rightX + cellW + gap,
+      y: topY,
+      w: cellW,
+      h: cellH,
       badge: t('demoBadgePen'),
       title: t('demoPenTitle'),
       desc: t('demoPenDesc'),
-      accent: '#10b981',
-      isPortrait: false
+      accent: '#10b981'
     });
     drawPracticeZone(ctx, {
       x: rightX,
-      y: topY + (cardH + gap) * 2,
-      w: rightW,
-      h: cardH,
+      y: topY + cellH + gap,
+      w: cellW,
+      h: cellH,
+      badge: t('demoBadgeMask'),
+      title: t('demoMaskTitle'),
+      samplePill: t('demoMaskSample'),
+      accent: '#ef4444'
+    });
+    drawPracticeZone(ctx, {
+      x: rightX + cellW + gap,
+      y: topY + cellH + gap,
+      w: cellW,
+      h: cellH,
       badge: t('demoBadgeCrop'),
       title: t('demoCropTitle'),
       desc: t('demoCropDesc'),
-      accent: '#f59e0b',
-      isPortrait: false
+      accent: '#f59e0b'
     });
   }
 

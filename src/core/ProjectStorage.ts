@@ -10,6 +10,9 @@ export interface SerializedImageObject {
   rotation: number;
   imgDataUrl: string;
   origImgDataUrl: string;
+  whiteBorder?: boolean;
+  shadow?: boolean;
+  cropMask?: ImageObject['cropMask'];
 }
 
 export type SerializedAnnotationObject =
@@ -69,7 +72,10 @@ export function serializeProject(params: {
         h: o.h,
         rotation: o.rotation || 0,
         imgDataUrl,
-        origImgDataUrl
+        origImgDataUrl,
+        whiteBorder: o.whiteBorder,
+        shadow: o.shadow,
+        cropMask: o.cropMask
       };
     }
     if (o.type === 'pen') {
@@ -120,7 +126,10 @@ export async function deserializeProject(project: GoodShotProjectFile): Promise<
         h: item.h,
         rotation: item.rotation || 0,
         img,
-        origImg
+        origImg,
+        whiteBorder: item.whiteBorder,
+        shadow: item.shadow,
+        cropMask: item.cropMask
       });
     } else {
       objects.push(item as AnnotationObject);

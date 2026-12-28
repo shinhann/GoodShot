@@ -21,7 +21,7 @@ import { getContrastStroke, getContrastText, uid } from './core/colors';
 import { getObjectPenMode, penModeToBrush } from './core/Brushes';
 import { fitBgCropBoxToRatio } from './core/CropManager';
 import { buildDemoCanvas } from './core/DemoCanvas';
-import { renderFreehandCroppedCanvas } from './core/FreehandCrop';
+import { computeStickerMetrics, renderFreehandCroppedCanvas } from './core/FreehandCrop';
 import { buildExportCanvas, exportCanvasDataUrl } from './core/Exporter';
 import { HistoryManager } from './core/HistoryManager';
 import {
@@ -192,6 +192,8 @@ const eraserSizeVal = document.getElementById('eraserSizeVal') as HTMLSpanElemen
 const imageOptions = document.getElementById('imageOptions') as HTMLDivElement;
 const btnCropRect = document.getElementById('btnCropRect') as HTMLButtonElement;
 const btnCropFree = document.getElementById('btnCropFree') as HTMLButtonElement;
+const btnImgBorder = document.getElementById('btnImgBorder') as HTMLButtonElement;
+const btnImgShadow = document.getElementById('btnImgShadow') as HTMLButtonElement;
 const btnCropReset = document.getElementById('btnCropReset') as HTMLButtonElement;
 const btnImgRotateLeft = document.getElementById('btnImgRotateLeft') as HTMLButtonElement;
 const btnImgRotateRight = document.getElementById('btnImgRotateRight') as HTMLButtonElement;
@@ -770,6 +772,13 @@ function updateSubbar(): void {
     imageOptions.classList.remove('hidden');
     btnCropRect.classList.toggle('active', imageCropMode === 'rect');
     btnCropFree.classList.toggle('active', imageCropMode === 'free');
+    const hasMask = Boolean(sel.cropMask);
+    btnImgBorder.classList.toggle('hidden', !hasMask);
+    btnImgBorder.classList.toggle('active', Boolean(sel.whiteBorder));
+    btnImgBorder.setAttribute('aria-pressed', String(Boolean(sel.whiteBorder)));
+    btnImgShadow.classList.toggle('hidden', !hasMask);
+    btnImgShadow.classList.toggle('active', Boolean(sel.shadow));
+    btnImgShadow.setAttribute('aria-pressed', String(Boolean(sel.shadow)));
     btnCropReset.classList.toggle('hidden', !sel.origImg || sel.origImg === sel.img);
   }
   const freehandPtsCount =
@@ -883,22 +892,30 @@ function applyImageCrop(): void {
   let croppedDataUrl = '';
   let padX = 0;
   let padY = 0;
+  let nextCropMask: ImageObject['cropMask'] = undefined;
+  const usedBorder = imageCropMode === 'free' ? freehandWhiteBorder : false;
+  const usedShadow = imageCropMode === 'free' ? freehandShadow : false;
 
   if (imageCropMode === 'free') {
     const localPoints = cropPoints.map((p) => ({
       x: (p.x - cx) * sxRatio,
       y: (p.y - cy) * syRatio
     }));
+    const sx = (cx - sel.x) * sxRatio;
+    const sy = (cy - sel.y) * syRatio;
+    const sw = cw * sxRatio;
+    const sh = ch * syRatio;
+    nextCropMask = { sx, sy, sw, sh, outW, outH, localPoints };
     const { canvas: croppedCanvas, pad } = renderFreehandCroppedCanvas({
       sourceImg: sel.img,
-      sx: (cx - sel.x) * sxRatio,
-      sy: (cy - sel.y) * syRatio,
-      sw: cw * sxRatio,
-      sh: ch * syRatio,
+      sx,
+      sy,
+      sw,
+      sh,
       outW,
       outH,
       localPoints,
-      options: { whiteBorder: freehandWhiteBorder, shadow: freehandShadow }
+      options: { whiteBorder: usedBorder, shadow: usedShadow }
     });
     padX = pad / sxRatio;
     padY = pad / syRatio;
@@ -930,6 +947,9 @@ function applyImageCrop(): void {
     sel.y = cy - padY;
     sel.w = cw + padX * 2;
     sel.h = ch + padY * 2;
+    sel.cropMask = nextCropMask;
+    sel.whiteBorder = nextCropMask ? usedBorder : false;
+    sel.shadow = nextCropMask ? usedShadow : false;
     imageCropMode = null;
     cropPoints = [];
     updateSubbar();
@@ -1435,11 +1455,67 @@ btnCropFree.addEventListener('click', () => {
   updateSubbar();
   render();
 });
+function rebakeSelectedImageSticker(nextBorder: boolean, nextShadow: boolean): void {
+  const sel = objects.find((o): o is ImageObject => o.id === selectedId && o.type === 'image');
+  if (!sel || !sel.cropMask || !sel.origImg) return;
+  const mask = sel.cropMask;
+  const prevMetrics = computeStickerMetrics(mask.outW, mask.outH, {
+    whiteBorder: Boolean(sel.whiteBorder),
+    shadow: Boolean(sel.shadow)
+  });
+  const scaleX = sel.w / prevMetrics.totalW;
+  const scaleY = sel.h / prevMetrics.totalH;
+  const baseX = sel.x + prevMetrics.pad * scaleX;
+  const baseY = sel.y + prevMetrics.pad * scaleY;
+
+  const { canvas: nextCanvas, pad, totalW, totalH } = renderFreehandCroppedCanvas({
+    sourceImg: sel.origImg,
+    sx: mask.sx,
+    sy: mask.sy,
+    sw: mask.sw,
+    sh: mask.sh,
+    outW: mask.outW,
+    outH: mask.outH,
+    localPoints: mask.localPoints,
+    options: { whiteBorder: nextBorder, shadow: nextShadow }
+  });
+
+  const newImg = new Image();
+  newImg.onload = () => {
+    saveHistory();
+    sel.img = newImg;
+    sel.whiteBorder = nextBorder;
+    sel.shadow = nextShadow;
+    sel.x = baseX - pad * scaleX;
+    sel.y = baseY - pad * scaleY;
+    sel.w = totalW * scaleX;
+    sel.h = totalH * scaleY;
+    updateSubbar();
+    render();
+  };
+  newImg.src = nextCanvas.toDataURL('image/png');
+}
+
+btnImgBorder.addEventListener('click', () => {
+  const sel = objects.find((o): o is ImageObject => o.id === selectedId && o.type === 'image');
+  if (!sel?.cropMask) return;
+  rebakeSelectedImageSticker(!sel.whiteBorder, Boolean(sel.shadow));
+});
+
+btnImgShadow.addEventListener('click', () => {
+  const sel = objects.find((o): o is ImageObject => o.id === selectedId && o.type === 'image');
+  if (!sel?.cropMask) return;
+  rebakeSelectedImageSticker(Boolean(sel.whiteBorder), !sel.shadow);
+});
+
 btnCropReset.addEventListener('click', () => {
   const sel = objects.find((o): o is ImageObject => o.id === selectedId && o.type === 'image');
   if (sel && sel.origImg) {
     saveHistory();
     sel.img = sel.origImg;
+    sel.cropMask = undefined;
+    sel.whiteBorder = false;
+    sel.shadow = false;
     const r = sel.origImg.naturalWidth / sel.origImg.naturalHeight;
     sel.h = sel.w / r;
     imageCropMode = null;

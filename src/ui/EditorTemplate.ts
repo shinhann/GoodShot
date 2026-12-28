@@ -339,6 +339,8 @@ export function renderEditorTemplate(): string {
     <div id="imageOptions" class="group hidden" style="border-right:none; gap:8px;">
       <button type="button" id="btnCropRect" class="style-preview-btn">${renderIcon('crop', 16)}<span data-i18n="cropRect">矩形裁切</span></button>
       <button type="button" id="btnCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span data-i18n="cropFree">不規則裁切</span></button>
+      <button type="button" id="btnImgBorder" class="style-preview-btn hidden" aria-pressed="false" data-i18n-title="stickerBorderTitle" title="替不規則裁切邊緣加上白色貼紙外框">${renderIcon('sticker', 16)}<span data-i18n="stickerBorder">白邊</span></button>
+      <button type="button" id="btnImgShadow" class="style-preview-btn hidden" aria-pressed="false" data-i18n-title="stickerShadowTitle" title="替不規則裁切邊緣加上立體陰影">${renderIcon('layers', 16)}<span data-i18n="shadow">陰影</span></button>
       <button type="button" id="btnCropReset" class="style-preview-btn">${renderIcon('restart_alt', 16)}<span data-i18n="cropReset">還原原圖</span></button>
       <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
       <button type="button" id="btnImgRotateLeft" class="style-preview-btn">${renderIcon('rotate_left', 16)}<span data-i18n="rotateLeft">左轉 90°</span></button>

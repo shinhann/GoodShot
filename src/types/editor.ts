@@ -117,6 +117,16 @@ export interface EmojiObject {
   rotation?: number;
 }
 
+export interface ImageCropMask {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  outW: number;
+  outH: number;
+  localPoints: Point[];
+}
+
 export interface ImageObject {
   id: string;
   type: 'image';
@@ -127,6 +137,9 @@ export interface ImageObject {
   rotation: number;
   img: HTMLImageElement;
   origImg: HTMLImageElement;
+  whiteBorder?: boolean;
+  shadow?: boolean;
+  cropMask?: ImageCropMask;
 }
 
 export interface PenObject {

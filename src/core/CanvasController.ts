@@ -23,6 +23,7 @@ import { hitTestBgCrop, parseCropRatio } from './CropManager';
 import {
   FREEHAND_MIN_PATH_LEN,
   FREEHAND_SNAP_RADIUS,
+  SCISSORS_CURSOR,
   isPointNearStart,
   shouldCloseFreehandPath
 } from './FreehandCrop';
@@ -694,7 +695,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
 
     if (deps.getIsBgCropping()) {
       if (deps.getBgCropMode() === 'free') {
-        canvas.style.cursor = 'crosshair';
+        canvas.style.cursor = SCISSORS_CURSOR;
         if (isDrawingBgCropFree) {
           const pts = deps.getBgCropFreePoints();
           const last = pts[pts.length - 1];
@@ -780,8 +781,10 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
 
     if (isCroppingImage) {
       if (deps.getImageCropMode() === 'rect') {
+        canvas.style.cursor = 'crosshair';
         deps.setCropRectCurrent(pos);
       } else {
+        canvas.style.cursor = SCISSORS_CURSOR;
         const pts = deps.getCropPoints();
         const last = pts[pts.length - 1];
         if (!last || Math.hypot(pos.x - last.x, pos.y - last.y) >= 1.5) {
