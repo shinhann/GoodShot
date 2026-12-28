@@ -2,6 +2,7 @@ import { exportCanvasAsPdf, exportCanvasDataUrl } from './Exporter';
 import { serializeProject } from './ProjectStorage';
 import { canUseNativeFileShare, isChromebook, isMobileLayout } from './ViewportMath';
 import type { AnnotationObject } from '../types/editor';
+import type { TranslationKey } from '../i18n/locales';
 
 export interface ExportControllerDeps {
   getExportCanvas: () => HTMLCanvasElement;
@@ -15,6 +16,7 @@ export interface ExportControllerDeps {
   };
   isEmbedMode: () => boolean;
   onEmbedSave: () => void;
+  t: (key: TranslationKey) => string;
   showToast: (msg: string) => void;
 }
 
@@ -79,7 +81,7 @@ export function initExportController(deps: ExportControllerDeps): {
     const out = deps.getExportCanvas();
     const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/png'));
     if (!blob) {
-      deps.showToast('產生圖片失敗');
+      deps.showToast(deps.t('toastGenFailed'));
       return;
     }
     try {
@@ -87,7 +89,7 @@ export function initExportController(deps: ExportControllerDeps): {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: 'GoodShot' });
       } else {
-        deps.showToast('目前裝置不支援系統檔案分享，請改用下載 PNG');
+        deps.showToast(deps.t('toastNativeShareUnsupported'));
       }
     } catch {
       // User dismissed native share sheet
@@ -98,29 +100,29 @@ export function initExportController(deps: ExportControllerDeps): {
     const out = deps.getExportCanvas();
     triggerDownload(exportCanvasDataUrl(out, 'png'), `goodshot_${Date.now()}.png`);
     closeShareMenu();
-    deps.showToast('已下載 PNG');
+    deps.showToast(deps.t('toastDlPng'));
   });
 
   btnDownloadJpg.addEventListener('click', () => {
     const out = deps.getExportCanvas();
     triggerDownload(exportCanvasDataUrl(out, 'jpeg', 0.92), `goodshot_${Date.now()}.jpg`);
     closeShareMenu();
-    deps.showToast('已下載 JPG');
+    deps.showToast(deps.t('toastDlJpg'));
   });
 
   btnDownloadWebp.addEventListener('click', () => {
     const out = deps.getExportCanvas();
     triggerDownload(exportCanvasDataUrl(out, 'webp', 0.92), `goodshot_${Date.now()}.webp`);
     closeShareMenu();
-    deps.showToast('已下載 WebP');
+    deps.showToast(deps.t('toastDlWebp'));
   });
 
   btnDownloadPdf.addEventListener('click', async () => {
     closeShareMenu();
-    deps.showToast('正在產生 PDF...');
+    deps.showToast(deps.t('toastPdfGenerating'));
     const out = deps.getExportCanvas();
     await exportCanvasAsPdf(out, `goodshot_${Date.now()}.pdf`);
-    deps.showToast('已下載 PDF');
+    deps.showToast(deps.t('toastDlPdf'));
   });
 
   btnSaveProject.addEventListener('click', () => {
@@ -130,7 +132,7 @@ export function initExportController(deps: ExportControllerDeps): {
     const url = URL.createObjectURL(blob);
     triggerDownload(url, `goodshot_${Date.now()}.goodshot`);
     URL.revokeObjectURL(url);
-    deps.showToast('已儲存專案檔 (.goodshot)');
+    deps.showToast(deps.t('toastProjectSaved'));
   });
 
   btnShare.addEventListener('click', (e) => {
@@ -143,18 +145,18 @@ export function initExportController(deps: ExportControllerDeps): {
     const out = deps.getExportCanvas();
     out.toBlob(async (blob) => {
       if (!blob) {
-        deps.showToast('產生圖片失敗');
+        deps.showToast(deps.t('toastGenFailed'));
         return;
       }
       try {
         if (navigator.clipboard && window.ClipboardItem) {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          deps.showToast('已複製圖片到剪貼簿，可直接貼上！');
+          deps.showToast(deps.t('toastCopiedImg'));
         } else {
-          deps.showToast('目前瀏覽器不支援直接複製圖片，請改用下載 PNG');
+          deps.showToast(deps.t('toastCopyImgUnsupported'));
         }
       } catch {
-        deps.showToast('複製圖片失敗（請確認瀏覽器權限或使用 HTTPS 環境）');
+        deps.showToast(deps.t('toastCopyImgFailed'));
       }
     }, 'image/png');
   };
@@ -169,9 +171,9 @@ export function initExportController(deps: ExportControllerDeps): {
     ta.select();
     try {
       document.execCommand('copy');
-      deps.showToast('已複製 Base64');
+      deps.showToast(deps.t('toastCopyBase64'));
     } catch {
-      deps.showToast('複製失敗');
+      deps.showToast(deps.t('toastCopyFailed'));
     }
     document.body.removeChild(ta);
     closeShareMenu();

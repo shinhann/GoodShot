@@ -28,9 +28,9 @@ export function renderEditorTemplate(): string {
       <button id="btnClear" class="icon-btn" data-i18n-title="clearAll" title="清空所有標註" style="color:var(--danger);">${renderIcon('delete_sweep')}</button>
     </div>
     <div class="group" style="border-right:none; padding-right:0;">
-      <button id="btnEmbedSave" class="primary hidden" title="完成並回傳至原系統">
+      <button id="btnEmbedSave" class="primary hidden" data-i18n-title="embedSaveTitle" title="完成並回傳至原系統">
         ${renderIcon('check', 18)}
-        <span>完成並回傳</span>
+        <span data-i18n="embedSave">完成並回傳</span>
       </button>
       <button id="btnShare" class="primary share-pill-btn" data-i18n-title="shareTitle" title="分享與匯出">
         ${renderIcon('share', 18)}
@@ -44,17 +44,17 @@ export function renderEditorTemplate(): string {
   <div id="shareMenu" class="dropdown-menu share-menu hidden" style="min-width:210px;">
     <div class="sheet-header mobile-only-flex">
       <span class="sheet-title" data-i18n="shareTitle">分享與匯出</span>
-      <button type="button" id="btnShareClose" class="icon-btn sheet-close-btn" title="關閉">${renderIcon('close', 18)}</button>
+      <button type="button" id="btnShareClose" class="icon-btn sheet-close-btn" data-i18n-title="close" title="關閉">${renderIcon('close', 18)}</button>
     </div>
     <button type="button" id="btnNativeShare" class="native-share-btn hidden" style="justify-content:flex-start;">
       ${renderIcon('share', 18)}
-      <span>系統分享（App / 雲端 / 相簿）</span>
+      <span data-i18n="nativeShare">系統分享（App / 雲端 / 相簿）</span>
     </button>
     <button type="button" id="btnCopyImage" style="justify-content:flex-start;">
       ${renderIcon('content_copy', 18)}
       <span data-i18n="copyImage">複製圖片</span>
     </button>
-    <div class="share-sheet-section-label mobile-only-block">下載指定格式檔案</div>
+    <div class="share-sheet-section-label mobile-only-block" data-i18n="shareFormatSection">下載指定格式檔案</div>
     <div class="share-format-grid">
       <button type="button" id="btnDownloadPng" class="share-format-btn" style="justify-content:flex-start;">
         ${renderIcon('download', 18)}
@@ -88,13 +88,13 @@ export function renderEditorTemplate(): string {
   <div id="mobMoreBackdrop" class="sheet-backdrop hidden"></div>
   <div id="mobMoreSheet" class="mob-more-sheet hidden">
     <div class="sheet-header">
-      <span class="sheet-title">更多選項</span>
-      <button type="button" id="btnMobMoreClose" class="icon-btn sheet-close-btn" title="關閉">${renderIcon('close', 18)}</button>
+      <span class="sheet-title" data-i18n="moreOptions">更多選項</span>
+      <button type="button" id="btnMobMoreClose" class="icon-btn sheet-close-btn" data-i18n-title="close" title="關閉">${renderIcon('close', 18)}</button>
     </div>
     <div class="mob-more-row">
-      <span class="mob-more-label">${renderIcon('fit_screen', 18)}檢視比例</span>
+      <span class="mob-more-label">${renderIcon('fit_screen', 18)}<span data-i18n="viewZoom">檢視比例</span></span>
       <div class="mob-more-actions">
-        <button type="button" id="btnMobZoomFit" class="style-preview-btn">符合視窗</button>
+        <button type="button" id="btnMobZoomFit" class="style-preview-btn" data-i18n="zoomFit">符合視窗</button>
         <button type="button" id="btnMobZoom100" class="style-preview-btn">100%</button>
       </div>
     </div>
@@ -103,7 +103,7 @@ export function renderEditorTemplate(): string {
       <span data-i18n="clearAll">清空所有標註</span>
     </button>
     <div class="mob-more-row">
-      <span class="mob-more-label">${renderIcon('translate', 18)}語言</span>
+      <span class="mob-more-label">${renderIcon('translate', 18)}<span data-i18n="language">語言</span></span>
       <select id="mobLocaleSelect" class="ui-select">
         <option value="zh-Hant">繁體中文</option>
         <option value="en">English</option>
@@ -119,12 +119,12 @@ export function renderEditorTemplate(): string {
 
   <!-- 手機版：LINE 式底圖裁切專注頂列 -->
   <div id="mobCropTopBar" class="mob-crop-top-bar">
-    <button type="button" id="btnMobCropCancel" class="mob-crop-pill">${renderIcon('close', 18)}<span>取消</span></button>
+    <button type="button" id="btnMobCropCancel" class="mob-crop-pill">${renderIcon('close', 18)}<span data-i18n="cancel">取消</span></button>
     <div class="mob-crop-mid">
-      <button type="button" id="btnMobCropReset" class="mob-crop-icon-btn" title="還原原圖">${renderIcon('restart_alt', 20)}</button>
-      <button type="button" id="btnMobCropFit" class="mob-crop-icon-btn" title="符合視窗">${renderIcon('fit_screen', 20)}</button>
+      <button type="button" id="btnMobCropReset" class="mob-crop-icon-btn" data-i18n-title="cropReset" title="還原原圖">${renderIcon('restart_alt', 20)}</button>
+      <button type="button" id="btnMobCropFit" class="mob-crop-icon-btn" data-i18n-title="zoomFit" title="符合視窗">${renderIcon('fit_screen', 20)}</button>
     </div>
-    <button type="button" id="btnMobCropApply" class="mob-crop-pill primary">${renderIcon('check', 18)}<span>套用</span></button>
+    <button type="button" id="btnMobCropApply" class="mob-crop-pill primary">${renderIcon('check', 18)}<span data-i18n="applyShort">套用</span></button>
   </div>
 
   <!-- 桌面版右下懸浮島：縮放膠囊與 ? 輔助選單 -->
@@ -163,12 +163,12 @@ export function renderEditorTemplate(): string {
     <div id="layerOptions" class="group hidden" style="gap:4px;">
       <button type="button" id="btnLayerDuplicate" class="style-preview-btn" data-i18n-title="duplicate" title="複製 (Ctrl+D)">${renderIcon('content_copy', 15)}<span data-i18n="duplicate">複製</span></button>
       <div class="dropdown-wrap layer-order-wrap">
-        <button type="button" id="btnLayerOrder" class="style-preview-btn" title="圖層順序">${renderIcon('layers', 15)}<span>順序</span></button>
+        <button type="button" id="btnLayerOrder" class="style-preview-btn" data-i18n-title="layerOrderTitle" title="圖層順序">${renderIcon('layers', 15)}<span data-i18n="layerOrder">順序</span></button>
         <div id="layerOrderMenu" class="dropdown-menu upward-menu layer-order-menu hidden">
-          <button type="button" id="btnLayerTop" class="layer-menu-item" title="置頂">${renderIcon('vertical_align_top', 16)}<span>最上層</span></button>
-          <button type="button" id="btnLayerUp" class="layer-menu-item" title="上移一層 (Ctrl+])">${renderIcon('arrow_upward', 16)}<span>上一層</span></button>
-          <button type="button" id="btnLayerDown" class="layer-menu-item" title="下移一層 (Ctrl+[)">${renderIcon('arrow_downward', 16)}<span>下一層</span></button>
-          <button type="button" id="btnLayerBottom" class="layer-menu-item" title="置底">${renderIcon('vertical_align_bottom', 16)}<span>最下層</span></button>
+          <button type="button" id="btnLayerTop" class="layer-menu-item" title="置頂">${renderIcon('vertical_align_top', 16)}<span data-i18n="layerTopShort">最上層</span></button>
+          <button type="button" id="btnLayerUp" class="layer-menu-item" title="上移一層 (Ctrl+])">${renderIcon('arrow_upward', 16)}<span data-i18n="layerUpMenu">上一層</span></button>
+          <button type="button" id="btnLayerDown" class="layer-menu-item" title="下移一層 (Ctrl+[)">${renderIcon('arrow_downward', 16)}<span data-i18n="layerDownMenu">下一層</span></button>
+          <button type="button" id="btnLayerBottom" class="layer-menu-item" title="置底">${renderIcon('vertical_align_bottom', 16)}<span data-i18n="layerBottomShort">最下層</span></button>
         </div>
       </div>
     </div>
@@ -212,8 +212,9 @@ export function renderEditorTemplate(): string {
         <span id="shapeRadiusVal">18</span>
       </div>
       <button type="button" id="btnShapeDashed" class="style-preview-btn" data-i18n="dashed">虛線</button>
+      <button type="button" id="btnShapeFill" class="style-preview-btn" data-i18n-title="fillTitle" title="切換填色模式（無 → 半透明 → 實心便利貼）"><span id="shapeFillLabel" data-i18n="fillNone">無填色</span></button>
       <button type="button" id="btnShapeShadow" class="style-preview-btn active" data-i18n="shadow">陰影</button>
-      <button type="button" id="btnShapeSpotlight" class="style-preview-btn" title="將框線之外的畫面調暗（聚光燈）">
+      <button type="button" id="btnShapeSpotlight" class="style-preview-btn" data-i18n-title="spotlightTitle" title="將框線之外的畫面調暗（聚光燈）">
         ${renderIcon('highlight', 16)}<span data-i18n="spotlight">聚光燈</span>
       </button>
       <div id="spotlightOpacityWrap" class="slider-wrap hidden">
@@ -336,8 +337,8 @@ export function renderEditorTemplate(): string {
         <button type="button" class="style-preview-btn" data-ratio="16:9" style="font-size:12px; padding:3px 8px;">16:9</button>
         <button type="button" class="style-preview-btn" data-ratio="9:16" style="font-size:12px; padding:3px 8px;">9:16</button>
       </div>
-      <button type="button" id="btnRotateLeft" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" title="左轉 90°">${renderIcon('rotate_left', 16)}</button>
-      <button type="button" id="btnRotateRight" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" title="右轉 90°">${renderIcon('rotate_right', 16)}</button>
+      <button type="button" id="btnRotateLeft" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" data-i18n-title="rotateLeft" title="左轉 90°">${renderIcon('rotate_left', 16)}</button>
+      <button type="button" id="btnRotateRight" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" data-i18n-title="rotateRight" title="右轉 90°">${renderIcon('rotate_right', 16)}</button>
       <button type="button" id="btnAddBorder" class="style-preview-btn" data-i18n-title="addBorderTitle" title="四週延伸白邊（方便在圖片外圍寫字標註）" style="font-size:12px; padding:4px 8px;">${renderIcon('add', 16)}<span data-i18n="addBorder">加白邊</span></button>
       <button type="button" id="btnBgCropReset" class="style-preview-btn hidden" style="font-size:12px; padding:4px 8px;">${renderIcon('restart_alt', 15)}<span data-i18n="cropReset">還原原圖</span></button>
       <button type="button" id="btnBgCropApply" class="primary" style="padding:4px 10px; font-size:12px;">${renderIcon('check', 16)}<span data-i18n="applyCrop">套用裁切</span></button>
@@ -346,20 +347,20 @@ export function renderEditorTemplate(): string {
 
     <!-- 整合於動態次選單內的色票列（寬螢幕直接展開單一 #colorPopover、窄螢幕用 ⋯ 彈出） -->
     <div class="group color-dock-group hidden" id="colorGroup">
-      <div class="swatch active" data-color="#ef4444" style="background:#ef4444" title="紅色"></div>
-      <div class="swatch" data-color="#facc15" style="background:#facc15" title="黃色"></div>
-      <div class="swatch" data-color="#111827" style="background:#111827" title="黑色"></div>
+      <div class="swatch active" data-color="#ef4444" style="background:#ef4444" data-i18n-title="colorRed" title="紅色"></div>
+      <div class="swatch" data-color="#facc15" style="background:#facc15" data-i18n-title="colorYellow" title="黃色"></div>
+      <div class="swatch" data-color="#111827" style="background:#111827" data-i18n-title="colorBlack" title="黑色"></div>
       <div class="dropdown-wrap color-popover-wrap">
         <button type="button" id="btnMoreColors" class="color-more-btn" data-i18n-title="moreColors" title="更多顏色">${renderIcon('more_horiz', 18)}</button>
         <div id="colorPopover" class="color-popover hidden">
-          <div class="swatch" data-color="#f97316" style="background:#f97316" title="橘色"></div>
-          <div class="swatch" data-color="#22c55e" style="background:#22c55e" title="綠色"></div>
-          <div class="swatch" data-color="#3b82f6" style="background:#3b82f6" title="藍色"></div>
-          <div class="swatch" data-color="#a855f7" style="background:#a855f7" title="紫色"></div>
-          <div class="swatch" data-color="#ffffff" style="background:#ffffff" title="白色"></div>
-          <label class="custom-color-wrap" id="customColorWrap" title="自訂顏色">
+          <div class="swatch" data-color="#f97316" style="background:#f97316" data-i18n-title="colorOrange" title="橘色"></div>
+          <div class="swatch" data-color="#22c55e" style="background:#22c55e" data-i18n-title="colorGreen" title="綠色"></div>
+          <div class="swatch" data-color="#3b82f6" style="background:#3b82f6" data-i18n-title="colorBlue" title="藍色"></div>
+          <div class="swatch" data-color="#a855f7" style="background:#a855f7" data-i18n-title="colorPurple" title="紫色"></div>
+          <div class="swatch" data-color="#ffffff" style="background:#ffffff" data-i18n-title="colorWhite" title="白色"></div>
+          <label class="custom-color-wrap" id="customColorWrap" data-i18n-title="customColor" title="自訂顏色">
             ${renderIcon('palette', 15)}
-            <input type="color" id="colorPicker" value="#ef4444" title="自訂顏色" />
+            <input type="color" id="colorPicker" value="#ef4444" data-i18n-title="customColor" title="自訂顏色" />
           </label>
         </div>
       </div>
@@ -389,8 +390,8 @@ export function renderEditorTemplate(): string {
 
   <div class="canvas-wrap" id="canvasWrap">
     <div id="freehandCropBar" class="freehand-crop-bar hidden" role="toolbar">
-      <button type="button" id="btnFreehandBorder" class="freehand-crop-btn" aria-pressed="false" title="替不規則裁切邊緣加上白色貼紙外框">${renderIcon('sticker', 16)}<span data-i18n="stickerBorder">白邊</span></button>
-      <button type="button" id="btnFreehandShadow" class="freehand-crop-btn" aria-pressed="false" title="替不規則裁切邊緣加上立體陰影">${renderIcon('layers', 16)}<span data-i18n="shadow">陰影</span></button>
+      <button type="button" id="btnFreehandBorder" class="freehand-crop-btn" aria-pressed="false" data-i18n-title="stickerBorderTitle" title="替不規則裁切邊緣加上白色貼紙外框">${renderIcon('sticker', 16)}<span data-i18n="stickerBorder">白邊</span></button>
+      <button type="button" id="btnFreehandShadow" class="freehand-crop-btn" aria-pressed="false" data-i18n-title="stickerShadowTitle" title="替不規則裁切邊緣加上立體陰影">${renderIcon('layers', 16)}<span data-i18n="shadow">陰影</span></button>
       <div class="freehand-crop-sep" aria-hidden="true"></div>
       <button type="button" id="btnFreehandRedraw" class="freehand-crop-btn hidden">${renderIcon('restart_alt', 16)}<span data-i18n="redraw">重畫</span></button>
       <button type="button" id="btnFreehandCancel" class="freehand-crop-btn danger">${renderIcon('close', 16)}<span data-i18n="cancel">取消</span></button>
@@ -441,24 +442,24 @@ export function renderEditorTemplate(): string {
       <div class="modal-row">
         <span data-i18n="paperSizeLabel">畫紙尺寸</span>
         <select id="paperSizeSelect" class="ui-select">
-          <option value="920x520">預設畫布 (920 × 520)</option>
+          <option value="920x520" data-i18n="paperSizeDefault">預設畫布 (920 × 520)</option>
           <option value="750x1200" data-i18n="paperSizeMobile">手機直向 (750 × 1200)</option>
-          <option value="794x1123">A4 直式計算紙 (794 × 1123)</option>
-          <option value="1123x794">A4 橫式計算紙 (1123 × 794)</option>
-          <option value="1280x720">寬螢幕 16:9 (1280 × 720)</option>
+          <option value="794x1123" data-i18n="paperSizeA4P">A4 直式計算紙 (794 × 1123)</option>
+          <option value="1123x794" data-i18n="paperSizeA4L">A4 橫式計算紙 (1123 × 794)</option>
+          <option value="1280x720" data-i18n="paperSizeWide">寬螢幕 16:9 (1280 × 720)</option>
         </select>
       </div>
       <div class="modal-row">
         <span data-i18n="paperBgSpacingLabel">紙張底色 & 格距</span>
         <div style="display:flex; gap:8px; align-items:center;">
           <select id="paperBgSelect" class="ui-select" style="flex:1;">
-            <option value="#ffffff">純白 (#FFFFFF)</option>
-            <option value="#fefce8">護眼米黃 (#FEFCE8)</option>
+            <option value="#ffffff" data-i18n="paperBgWhite">純白 (#FFFFFF)</option>
+            <option value="#fefce8" data-i18n="paperBgCream">護眼米黃 (#FEFCE8)</option>
           </select>
           <select id="paperSpacingSelect" class="ui-select">
-            <option value="20">細格 (20px)</option>
-            <option value="28" selected>標準 (28px)</option>
-            <option value="36">大格 (36px)</option>
+            <option value="20" data-i18n="paperSpacingFine">細格 (20px)</option>
+            <option value="28" selected data-i18n="paperSpacingStd">標準 (28px)</option>
+            <option value="36" data-i18n="paperSpacingLarge">大格 (36px)</option>
           </select>
         </div>
       </div>
@@ -514,7 +515,7 @@ export function renderEditorTemplate(): string {
         </g>
       </svg>
       <h1 class="splash-title">GoodShot</h1>
-      <p class="splash-tagline">隨手註記，傳達你的想法</p>
+      <p class="splash-tagline" data-i18n="splashTagline">隨手註記，傳達你的想法</p>
     </div>
   </div>
 
@@ -522,54 +523,54 @@ export function renderEditorTemplate(): string {
   <div id="helpModal" class="modal-backdrop hidden">
     <div class="modal-card help-modal-card">
       <div class="help-modal-header">
-        <h3 class="modal-title">GoodShot 使用說明與關於</h3>
+        <h3 class="modal-title" data-i18n="helpModalTitleAbout">GoodShot 使用說明與關於</h3>
         <div class="help-tabs" role="tablist">
-          <button type="button" class="help-tab active" data-help-tab="guide" role="tab" aria-selected="true">快速上手</button>
-          <button type="button" class="help-tab" data-help-tab="shortcuts" role="tab" aria-selected="false">快捷鍵與手勢</button>
-          <button type="button" class="help-tab" data-help-tab="about" role="tab" aria-selected="false">關於</button>
+          <button type="button" class="help-tab active" data-help-tab="guide" role="tab" aria-selected="true" data-i18n="helpTabGuide">快速上手</button>
+          <button type="button" class="help-tab" data-help-tab="shortcuts" role="tab" aria-selected="false" data-i18n="helpTabShortcuts">快捷鍵與手勢</button>
+          <button type="button" class="help-tab" data-help-tab="about" role="tab" aria-selected="false" data-i18n="helpTabAbout">關於</button>
         </div>
       </div>
 
       <div class="help-tab-panel" data-help-panel="guide">
         <div class="help-tip-block">
-          <strong>匯入底圖與計算紙</strong>
-          <p>支援上傳照片、拖曳檔案、<code>Ctrl+V</code> 貼上截圖、相機拍照與螢幕擷取；也能開啟<strong>方格／點點計算紙</strong>，再貼上題目截圖當作可移動貼圖解題。</p>
+          <strong data-i18n="helpGuide1Title">匯入底圖與計算紙</strong>
+          <p data-i18n-html="helpGuide1Body">支援上傳照片、拖曳檔案、<code>Ctrl+V</code> 貼上截圖、相機拍照與螢幕擷取；也能開啟<strong>方格／點點計算紙</strong>，再貼上題目截圖當作可移動貼圖解題。</p>
         </div>
         <div class="help-tip-block">
-          <strong>標註小技巧</strong>
-          <p>文字與 Emoji 皆支援左下角<strong>旋轉把手（±5° 自動吸附水平）</strong>與雙指扭轉；中文字型內建<strong>芫荽注音字體（Bpmf Iansui）</strong>。矩形預設圓角（調至 0 為直角），可開啟<strong>聚光燈</strong>調暗周圍畫面；畫筆與螢光筆按住 <code>Shift</code> 可畫直線。</p>
+          <strong data-i18n="helpGuide2Title">標註小技巧</strong>
+          <p data-i18n-html="helpGuide2Body">文字與 Emoji 皆支援左下角<strong>旋轉把手（±5° 自動吸附水平）</strong>與雙指扭轉；中文字型內建<strong>芫荽注音字體（Bpmf Iansui）</strong>。矩形可切換圓角、<strong>填色（便利貼模式）</strong>與<strong>聚光燈</strong>；畫筆支援一般、鋼筆、鉛筆與螢光筆。</p>
         </div>
         <div class="help-tip-block">
-          <strong>裁切底圖</strong>
-          <p>支援比例矩形裁切、<strong>不規則圈選裁切（含 2.2× 放大鏡）</strong>、左右旋轉 90° 與四週加白邊。</p>
+          <strong data-i18n="helpGuide3Title">裁切底圖</strong>
+          <p data-i18n-html="helpGuide3Body">支援比例矩形裁切、<strong>不規則圈選裁切（含 2.2× 放大鏡、白邊與陰影）</strong>、左右旋轉 90° 與四週加白邊。</p>
         </div>
         <div class="help-tip-block">
-          <strong>手機操作小技巧</strong>
-          <p>使用畫筆／箭頭／圖形時，上下滑動<strong>左側邊緣滑桿</strong>可即時調整粗細（中央 1:1 圓點預覽）。拖曳物件至底部垃圾桶可刪除，長按物件可叫出複製／順序／刪除選單。</p>
+          <strong data-i18n="helpGuide4Title">手機操作小技巧</strong>
+          <p data-i18n-html="helpGuide4Body">使用畫筆／箭頭／圖形時，上下滑動<strong>左側邊緣滑桿</strong>可即時調整粗細（中央 1:1 圓點預覽）。拖曳物件至底部垃圾桶可刪除，長按物件可叫出複製／順序／刪除選單。</p>
         </div>
         <div class="help-tip-block">
-          <strong>匯出與分享</strong>
-          <p>支援複製圖片、下載 <strong>PNG / JPG / WebP / PDF</strong>、儲存可再編輯的 <strong>.goodshot 專案檔</strong>；手機與 <strong>Chromebook</strong> 支援一鍵系統原生分享。</p>
+          <strong data-i18n="helpGuide5Title">匯出與分享</strong>
+          <p data-i18n-html="helpGuide5Body">支援複製圖片、下載 <strong>PNG / JPG / WebP / PDF</strong>、儲存可再編輯的 <strong>.goodshot 專案檔</strong>；手機與 <strong>Chromebook</strong> 支援一鍵系統原生分享。</p>
         </div>
       </div>
 
       <div class="help-tab-panel hidden" data-help-panel="shortcuts">
-        <strong style="color:var(--text); font-size:13px;">桌機常用快捷鍵</strong>
+        <strong style="color:var(--text); font-size:13px;" data-i18n="helpDesktopShortcuts">桌機常用快捷鍵</strong>
         <div class="shortcut-grid">
-          <div class="shortcut-item"><span>選取 / 移動</span><span class="kbd">V</span></div>
-          <div class="shortcut-item"><span>套索多選</span><span class="kbd">Q</span></div>
-          <div class="shortcut-item"><span>箭頭</span><span class="kbd">A</span></div>
-          <div class="shortcut-item"><span>矩形 / 圓 / 直線</span><span class="kbd">R / O / L</span></div>
-          <div class="shortcut-item"><span>文字 / 編號 / 畫筆</span><span class="kbd">T / N / P</span></div>
-          <div class="shortcut-item"><span>遮蔽 / 橡皮擦</span><span class="kbd">M / E</span></div>
-          <div class="shortcut-item"><span>復原 / 重做</span><span class="kbd">Ctrl+Z / Y</span></div>
-          <div class="shortcut-item"><span>複製 / 圖層</span><span class="kbd">Ctrl+D / ] [</span></div>
-          <div class="shortcut-item"><span>平移畫布</span><span class="kbd">Space + Drag</span></div>
-          <div class="shortcut-item"><span>縮放畫布</span><span class="kbd">Ctrl + Wheel</span></div>
+          <div class="shortcut-item"><span data-i18n="scSelect">選取 / 移動</span><span class="kbd">V</span></div>
+          <div class="shortcut-item"><span data-i18n="scLasso">套索多選</span><span class="kbd">Q</span></div>
+          <div class="shortcut-item"><span data-i18n="scArrow">箭頭</span><span class="kbd">A</span></div>
+          <div class="shortcut-item"><span data-i18n="scShape">矩形 / 圓 / 直線</span><span class="kbd">R / O / L</span></div>
+          <div class="shortcut-item"><span data-i18n="scTextStepPen">文字 / 編號 / 畫筆</span><span class="kbd">T / N / P</span></div>
+          <div class="shortcut-item"><span data-i18n="scMaskEraser">遮蔽 / 橡皮擦</span><span class="kbd">M / E</span></div>
+          <div class="shortcut-item"><span data-i18n="scUndoRedo">復原 / 重做</span><span class="kbd">Ctrl+Z / Y</span></div>
+          <div class="shortcut-item"><span data-i18n="scDupLayer">複製 / 圖層</span><span class="kbd">Ctrl+D / ] [</span></div>
+          <div class="shortcut-item"><span data-i18n="scPan">平移畫布</span><span class="kbd">Space + Drag</span></div>
+          <div class="shortcut-item"><span data-i18n="scZoom">縮放畫布</span><span class="kbd">Ctrl + Wheel</span></div>
         </div>
         <div class="help-tip-block" style="margin-top:8px;">
-          <strong>手機手勢</strong>
-          <p>雙指捏合：縮放畫布或物件｜雙指扭轉：旋轉圖片／文字／Emoji｜長按物件：快速選單</p>
+          <strong data-i18n="helpMobileGesturesTitle">手機手勢</strong>
+          <p data-i18n="helpMobileGesturesBody">雙指捏合：縮放畫布或物件｜雙指扭轉：旋轉圖片／文字／Emoji｜長按物件：快速選單</p>
         </div>
       </div>
 
@@ -578,38 +579,38 @@ export function renderEditorTemplate(): string {
           <img src="./icon.svg" alt="GoodShot" class="about-logo" />
           <div>
             <div class="about-app-name">GoodShot <span class="about-version">v1.0</span></div>
-            <div class="about-app-tagline">隨手註記，傳達你的想法</div>
+            <div class="about-app-tagline" data-i18n="splashTagline">隨手註記，傳達你的想法</div>
           </div>
         </div>
         <div class="help-tip-block">
-          <strong>隱私與安全承諾</strong>
-          <p><strong>100% 本機處理</strong>，所有照片、截圖與標註資料都不會上傳到任何伺服器；支援 PWA 安裝與離線使用。</p>
+          <strong data-i18n="aboutPrivacyTitle">隱私與安全承諾</strong>
+          <p data-i18n-html="aboutPrivacyBody"><strong>100% 本機處理</strong>，所有照片、截圖與標註資料都不會上傳到任何伺服器；支援 PWA 安裝與離線使用。</p>
         </div>
         <div class="about-author-card">
-          <div class="about-author-label">作者</div>
+          <div class="about-author-label" data-i18n="aboutAuthorLabel">作者</div>
           <div class="about-author-name">蔡欣翰 Hsin-Han Tsai (Charlie)</div>
           <div class="about-author-role">Google Certified Trainer</div>
-          <p class="about-author-desc">專為老師與學生打造的免費圖片標註與計算紙工具，讓教學講解、作業批改與想法分享更直覺。本工具與 Google Antigravity 協作開發。</p>
+          <p class="about-author-desc" data-i18n="aboutAuthorDesc">專為老師與學生打造的免費圖片標註與計算紙工具，讓教學講解、作業批改與想法分享更直覺。本工具與 Google Antigravity 協作開發。</p>
           <div class="about-links">
-            <a class="about-link-btn primary" href="mailto:shinhann@shinhann.com?subject=%5BGoodShot%20%E6%84%8F%E8%A6%8B%E5%9B%9E%E9%A5%8B%5D&body=%E4%BD%BF%E7%94%A8%E8%A3%9D%E7%BD%AE%EF%BC%88%E4%BE%8B%E5%A6%82%20iPhone%20%2F%20Chromebook%20%2F%20Windows%EF%BC%89%EF%BC%9A%0A%E5%9B%9E%E9%A5%8B%E9%A1%9E%E5%9E%8B%EF%BC%88%E5%95%8F%E9%A1%8C%20%2F%20%E5%BB%BA%E8%AD%B0%EF%BC%89%EF%BC%9A%0A%E5%85%A7%E5%AE%B9%E8%AA%AA%E6%98%8E%EF%BC%9A%0A">意見回饋（寄信）</a>
-            <a class="about-link-btn" href="https://github.com/shinhann/GoodShot" target="_blank" rel="noopener noreferrer">GitHub 專案</a>
+            <a id="aboutFeedbackLink" class="about-link-btn primary" href="mailto:shinhann@shinhann.com" data-i18n="aboutFeedbackBtn">意見回饋（寄信）</a>
+            <a class="about-link-btn" href="https://github.com/shinhann/GoodShot" target="_blank" rel="noopener noreferrer" data-i18n="aboutGithubBtn">GitHub 專案</a>
           </div>
         </div>
         <div class="about-license">
           <div>© 2026 蔡欣翰 Hsin-Han Tsai (Charlie)</div>
-          <div>本工具之設計與內容採 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hant" target="_blank" rel="noopener noreferrer">創用 CC BY-NC-SA 4.0 國際授權條款</a>（姓名標示－非商業性－相同方式分享）。</div>
-          <div class="about-license-note">使用者以 GoodShot 標註與匯出之圖片，其著作權仍歸原創作者所有。</div>
+          <div data-i18n-html="aboutLicenseHtml">本工具之設計與內容採 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hant" target="_blank" rel="noopener noreferrer">創用 CC BY-NC-SA 4.0 國際授權條款</a>（姓名標示－非商業性－相同方式分享）。</div>
+          <div class="about-license-note" data-i18n="aboutLicenseNote">使用者以 GoodShot 標註與匯出之圖片，其著作權仍歸原創作者所有。</div>
         </div>
         <details class="about-credits">
-          <summary>開源軟體與字型誌謝</summary>
+          <summary data-i18n="aboutCreditsTitle">開源軟體與字型誌謝</summary>
           <ul class="about-credits-list">
-            <li><strong>Material Design Icons (@mdi/js)</strong> — Apache-2.0（介面圖示）</li>
-            <li><strong>emoji-picker-element</strong> — Apache-2.0（完整 Emoji 選擇器）</li>
-            <li><strong>jsPDF</strong> — MIT（PDF 匯出）</li>
-            <li><strong>芫荽體 / 注音芫荽 (Iansui / Bpmf Iansui)</strong> — ButTaiwan（SIL OFL 1.1）</li>
-            <li><strong>粉圓體 (Huninn)</strong> — justfont（SIL OFL 1.1）</li>
-            <li><strong>Noto Sans / Serif (TC・JP・KR) 及其他多語字型</strong> — Google Fonts（SIL OFL 1.1）</li>
-            <li><strong>Vite、TypeScript、vite-plugin-pwa、Vitest</strong> — 開發建置與測試工具</li>
+            <li><strong>Material Design Icons (@mdi/js)</strong> <span data-i18n="aboutCreditMdi">— Apache-2.0（介面圖示）</span></li>
+            <li><strong>emoji-picker-element</strong> <span data-i18n="aboutCreditEmoji">— Apache-2.0（完整 Emoji 選擇器）</span></li>
+            <li><strong>jsPDF</strong> <span data-i18n="aboutCreditJspdf">— MIT（PDF 匯出）</span></li>
+            <li><strong>Iansui / Bpmf Iansui</strong> — ButTaiwan（SIL OFL 1.1）</li>
+            <li><strong>Huninn</strong> — justfont（SIL OFL 1.1）</li>
+            <li><strong>Noto Sans / Serif (TC・JP・KR)</strong> — Google Fonts（SIL OFL 1.1）</li>
+            <li><strong>Vite, TypeScript, vite-plugin-pwa, Vitest</strong> — <span data-i18n="aboutCreditFonts">開發建置與測試工具</span></li>
           </ul>
         </details>
       </div>
@@ -635,7 +636,7 @@ export function renderEditorTemplate(): string {
   <div id="emojiPopover" class="emoji-popover hidden">
     <div class="sheet-header mobile-only-flex">
       <span class="sheet-title" data-i18n="moreEmojiTitle">更多表情符號</span>
-      <button type="button" id="btnEmojiPopoverClose" class="icon-btn sheet-close-btn" title="關閉">${renderIcon('close', 18)}</button>
+      <button type="button" id="btnEmojiPopoverClose" class="icon-btn sheet-close-btn" data-i18n-title="close" title="關閉">${renderIcon('close', 18)}</button>
     </div>
     <div id="moreEmojiGrid" class="emoji-picker-host"></div>
   </div>

@@ -1,5 +1,6 @@
 import { deserializeProject, type GoodShotProjectFile } from './ProjectStorage';
 import { downscaleImageIfNeeded } from './ViewportMath';
+import type { TranslationKey } from '../i18n/locales';
 
 export interface FileLoaderDeps {
   canvasWrap: HTMLElement;
@@ -9,6 +10,7 @@ export interface FileLoaderDeps {
   applyRestoredProject: (restored: Awaited<ReturnType<typeof deserializeProject>>) => void;
   insertImageObject: (img: HTMLImageElement) => void;
   onPasteAnnotation?: () => void;
+  t: (key: TranslationKey) => string;
   showToast: (msg: string) => void;
 }
 
@@ -30,7 +32,7 @@ export function initFileLoader(deps: FileLoaderDeps): {
   async function loadProjectJson(project: GoodShotProjectFile): Promise<void> {
     const restored = await deserializeProject(project);
     deps.applyRestoredProject(restored);
-    deps.showToast('已載入專案檔，可繼續編輯！');
+    deps.showToast(deps.t('toastProjectLoaded'));
   }
 
   function loadBgOrProjectFile(file: File | undefined): void {
@@ -42,7 +44,7 @@ export function initFileLoader(deps: FileLoaderDeps): {
           const json = JSON.parse(ev.target?.result as string) as GoodShotProjectFile;
           await loadProjectJson(json);
         } catch {
-          deps.showToast('無法讀取 .goodshot 專案檔');
+          deps.showToast(deps.t('toastProjectReadFailed'));
         }
       };
       reader.readAsText(file);

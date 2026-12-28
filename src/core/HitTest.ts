@@ -275,8 +275,10 @@ export function hitTest(
       const pad = Math.max(10 * hitScale, o.strokeWidth);
       const nearOuter =
         pos.x >= b.x - pad && pos.x <= b.x + b.w + pad && pos.y >= b.y - pad && pos.y <= b.y + b.h + pad;
+      const isFilled = Boolean(o.fillMode && o.fillMode !== 'none');
       const insideInner =
         !o.spotlight &&
+        !isFilled &&
         b.w > pad * 2.5 &&
         b.h > pad * 2.5 &&
         pos.x > b.x + pad &&

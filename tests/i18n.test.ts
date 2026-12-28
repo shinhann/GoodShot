@@ -21,6 +21,12 @@ describe('i18n completeness & locale detection', () => {
   it('detects browser locales accurately', () => {
     expect(detectLocale('zh-TW')).toBe('zh-Hant');
     expect(detectLocale('zh-HK')).toBe('zh-Hant');
+    expect(detectLocale('zh-MO')).toBe('zh-Hant');
+    expect(detectLocale('zh-Hant')).toBe('zh-Hant');
+    expect(detectLocale('zh-CN')).toBe('en');
+    expect(detectLocale('zh-SG')).toBe('en');
+    expect(detectLocale('zh-Hans')).toBe('en');
+    expect(detectLocale('zh')).toBe('en');
     expect(detectLocale('ja-JP')).toBe('ja');
     expect(detectLocale('ko-KR')).toBe('ko');
     expect(detectLocale('en-US')).toBe('en');

@@ -6,8 +6,15 @@ export function detectLocale(navLang?: string): Locale {
   const lang = (navLang ?? (typeof navigator !== 'undefined' ? navigator.language : 'zh-Hant')).toLowerCase();
   if (lang.startsWith('ja')) return 'ja';
   if (lang.startsWith('ko')) return 'ko';
-  if (lang.startsWith('zh-hant') || lang.startsWith('zh-tw') || lang.startsWith('zh-hk')) return 'zh-Hant';
-  if (lang.startsWith('zh')) return 'zh-Hant';
+  if (
+    lang.startsWith('zh-hant') ||
+    lang.startsWith('zh-tw') ||
+    lang.startsWith('zh-hk') ||
+    lang.startsWith('zh-mo')
+  ) {
+    return 'zh-Hant';
+  }
+  // Simplified Chinese (zh-CN / zh-SG / zh-Hans / bare zh) and all other languages default to English
   return 'en';
 }
 

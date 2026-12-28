@@ -46,10 +46,10 @@ export function createStartScreen(
         </div>
 
         <div class="start-screen-body">
-          <div class="start-privacy-badge">100% 本機處理・所有照片與資料都不會上傳伺服器</div>
+          <div class="start-privacy-badge" data-ss-i18n="startPrivacyBadge">${t('startPrivacyBadge')}</div>
           <div id="ssDraftBanner" class="start-draft-banner hidden">
             <span data-ss-i18n="draftFound">${t('draftFound')}</span>
-            <button type="button" id="ssBtnRestoreDraft" class="primary">${t('draftRestore')}</button>
+            <button type="button" id="ssBtnRestoreDraft" class="primary" data-ss-i18n="draftRestore">${t('draftRestore')}</button>
           </div>
 
           <div class="start-primary-grid">
@@ -63,8 +63,8 @@ export function createStartScreen(
               isMobile
                 ? `<button type="button" id="ssBtnPaste" class="start-action-card">
                     ${renderIcon('content_paste', 32)}
-                    <span class="start-card-title">貼上剪貼簿圖片</span>
-                    <span class="start-card-desc">直接貼上剛複製的截圖</span>
+                    <span class="start-card-title" data-ss-i18n="startPasteTitle">${t('startPasteTitle')}</span>
+                    <span class="start-card-desc" data-ss-i18n="startPasteDesc">${t('startPasteDesc')}</span>
                   </button>`
                 : ''
             }
@@ -90,7 +90,7 @@ export function createStartScreen(
             }
           </div>
 
-          <div class="start-section-label">或快速建立空白計算紙</div>
+          <div class="start-section-label" data-ss-i18n="startPaperSectionShort">${t('startPaperSectionShort')}</div>
           <div class="start-paper-grid start-paper-grid-3">
             <button type="button" class="start-paper-btn" data-ss-paper="grid">
               <span class="paper-thumb paper-thumb-grid"></span>

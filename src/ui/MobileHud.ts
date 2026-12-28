@@ -174,10 +174,10 @@ export function createMobileHud(
       <!-- Bottom-Center: Dynamic Summary / Selection Action Capsule -->
       <div class="mob-bottom-center">
         <div id="mobLayerMenu" class="mob-layer-menu hidden">
-          <button type="button" data-mob-layer="top">${renderIcon('vertical_align_top', 16)}<span>最上層</span></button>
-          <button type="button" data-mob-layer="up">${renderIcon('arrow_upward', 16)}<span>上一層</span></button>
-          <button type="button" data-mob-layer="down">${renderIcon('arrow_downward', 16)}<span>下一層</span></button>
-          <button type="button" data-mob-layer="bottom">${renderIcon('vertical_align_bottom', 16)}<span>最下層</span></button>
+          <button type="button" data-mob-layer="top">${renderIcon('vertical_align_top', 16)}<span data-mob-i18n="layerTopShort">${t('layerTopShort')}</span></button>
+          <button type="button" data-mob-layer="up">${renderIcon('arrow_upward', 16)}<span data-mob-i18n="layerUpMenu">${t('layerUpMenu')}</span></button>
+          <button type="button" data-mob-layer="down">${renderIcon('arrow_downward', 16)}<span data-mob-i18n="layerDownMenu">${t('layerDownMenu')}</span></button>
+          <button type="button" data-mob-layer="bottom">${renderIcon('vertical_align_bottom', 16)}<span data-mob-i18n="layerBottomShort">${t('layerBottomShort')}</span></button>
         </div>
         <div id="mobCenterCapsule" class="mob-center-capsule hidden"></div>
       </div>
@@ -232,6 +232,7 @@ export function createMobileHud(
   let isEmbed = false;
   let lastState: MobileStripState | null = null;
   let isDraggingWidth = false;
+  let currentT = t;
 
   const closePopovers = () => {
     colorDrawer.classList.add('hidden');
@@ -471,10 +472,10 @@ export function createMobileHud(
     if (state.hasSelection) {
       centerCapsule.classList.remove('hidden');
       centerCapsule.innerHTML = `
-        <button type="button" class="mob-cap-btn danger" data-cap-action="delete" title="${t('deleteShort')}">${renderIcon('delete', 18)}</button>
-        <button type="button" class="mob-cap-btn" data-cap-action="duplicate" title="${t('duplicate')}">${renderIcon('content_copy', 16)}<span>複製</span></button>
-        <button type="button" class="mob-cap-btn" data-cap-action="layer" title="圖層順序">${renderIcon('layers', 16)}<span>順序</span></button>
-        <button type="button" class="mob-cap-btn accent" data-cap-action="tune" title="${t('mobTune')}">${renderIcon('tune', 18)}</button>
+        <button type="button" class="mob-cap-btn danger" data-cap-action="delete" title="${currentT('deleteShort')}">${renderIcon('delete', 18)}</button>
+        <button type="button" class="mob-cap-btn" data-cap-action="duplicate" title="${currentT('duplicate')}">${renderIcon('content_copy', 16)}<span>${currentT('duplicate')}</span></button>
+        <button type="button" class="mob-cap-btn" data-cap-action="layer" title="${currentT('layerOrderTitle')}">${renderIcon('layers', 16)}<span>${currentT('layerOrder')}</span></button>
+        <button type="button" class="mob-cap-btn accent" data-cap-action="tune" title="${currentT('mobTune')}">${renderIcon('tune', 18)}</button>
       `;
       centerCapsule.querySelector('[data-cap-action="delete"]')?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -511,7 +512,7 @@ export function createMobileHud(
 
     if (state.tool === 'eraser') {
       centerCapsule.classList.remove('hidden');
-      centerCapsule.innerHTML = `<span class="mob-cap-hint">滑過物件即可擦除</span>`;
+      centerCapsule.innerHTML = `<span class="mob-cap-hint">${currentT('eraserHint')}</span>`;
       return;
     }
 
@@ -602,11 +603,13 @@ export function createMobileHud(
     updateStrip,
     closePopovers,
     updateTranslations: (tr) => {
+      currentT = tr;
       host.querySelectorAll<HTMLElement>('[data-mob-i18n]').forEach((el) => {
         const key = el.dataset.mobI18n as TranslationKey;
         if (key) el.textContent = tr(key);
       });
       shareLabel.textContent = tr(isEmbed ? 'mobEmbedSave' : 'mobShare');
+      if (lastState) updateCenterCapsule(lastState);
     }
   };
 }

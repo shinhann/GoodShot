@@ -8,6 +8,7 @@ import type {
   MaskType,
   PenMode,
   Point,
+  ShapeFillMode,
   ShapeKind,
   StepStyle,
   TextStyle,
@@ -74,6 +75,7 @@ export interface CanvasControllerDeps {
   getCurrentShapeKind: () => ShapeKind;
   getCurrentShapeDashed: () => boolean;
   getCurrentShapeShadow: () => boolean;
+  getCurrentShapeFillMode: () => ShapeFillMode;
   getCurrentShapeSpotlight: () => boolean;
   getCurrentTextStyle: () => TextStyle;
   getCurrentFontFamily: () => string;
@@ -620,6 +622,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         dashed: deps.getCurrentShapeDashed(),
         borderRadius: Number(deps.shapeRadiusInput.value),
         shadow: deps.getCurrentShapeShadow(),
+        fillMode: shapeKind !== 'line' ? deps.getCurrentShapeFillMode() : 'none',
         spotlight: shapeKind !== 'line' && deps.getCurrentShapeSpotlight(),
         spotlightOpacity: Number(deps.spotlightOpacityInput.value) / 100
       };

@@ -12,6 +12,7 @@ export type ToolType =
 
 export type ArrowStyle = 'tapered' | 'rounded';
 export type ShapeKind = 'rect' | 'roundRect' | 'ellipse' | 'line';
+export type ShapeFillMode = 'none' | 'soft' | 'solid';
 export type TextStyle = 'capsule' | 'outline';
 export type StepStyle = 'circle' | 'circled';
 export type MaskType = 'mosaic' | 'blur';
@@ -72,6 +73,7 @@ export interface ShapeObject {
   dashed: boolean;
   borderRadius: number;
   shadow: boolean;
+  fillMode?: ShapeFillMode;
   spotlight: boolean;
   spotlightOpacity: number;
 }

@@ -65,7 +65,21 @@ export function drawShape(c: CanvasRenderingContext2D, obj: ShapeObject): void {
   } else {
     c.rect(x, y, w, h);
   }
-  c.stroke();
+  const fillMode = obj.fillMode ?? 'none';
+  if (fillMode === 'soft' || fillMode === 'solid') {
+    c.save();
+    c.fillStyle = obj.color;
+    c.globalAlpha = fillMode === 'soft' ? 0.22 : 1;
+    c.fill();
+    c.restore();
+    if (fillMode === 'solid') {
+      // Remove outer drop shadow duplication on stroke when solid fill already cast it
+      c.shadowColor = 'transparent';
+    }
+  }
+  if (fillMode !== 'solid' || obj.dashed) {
+    c.stroke();
+  }
   c.restore();
 }
 

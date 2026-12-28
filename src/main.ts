@@ -10,6 +10,7 @@ import type {
   MaskType,
   PenMode,
   Point,
+  ShapeFillMode,
   ShapeKind,
   StepStyle,
   TextStyle,
@@ -18,6 +19,7 @@ import type {
 import { getContrastStroke, getContrastText, uid } from './core/colors';
 import { getObjectPenMode, penModeToBrush } from './core/Brushes';
 import { fitBgCropBoxToRatio } from './core/CropManager';
+import { buildDemoCanvas } from './core/DemoCanvas';
 import { renderFreehandCroppedCanvas } from './core/FreehandCrop';
 import { buildExportCanvas, exportCanvasDataUrl } from './core/Exporter';
 import { HistoryManager } from './core/HistoryManager';
@@ -133,6 +135,8 @@ const shapeRadiusWrap = document.getElementById('shapeRadiusWrap') as HTMLDivEle
 const shapeRadiusInput = document.getElementById('shapeRadius') as HTMLInputElement;
 const shapeRadiusVal = document.getElementById('shapeRadiusVal') as HTMLSpanElement;
 const btnShapeDashed = document.getElementById('btnShapeDashed') as HTMLButtonElement;
+const btnShapeFill = document.getElementById('btnShapeFill') as HTMLButtonElement;
+const shapeFillLabel = document.getElementById('shapeFillLabel') as HTMLSpanElement;
 const btnShapeShadow = document.getElementById('btnShapeShadow') as HTMLButtonElement;
 const btnShapeSpotlight = document.getElementById('btnShapeSpotlight') as HTMLButtonElement;
 const spotlightOpacityWrap = document.getElementById('spotlightOpacityWrap') as HTMLDivElement;
@@ -214,7 +218,9 @@ let currentShapeKind: ShapeKind = 'roundRect';
 let deskSubbarDismissed = false;
 let lastSelectedIdForSubbar: string | null = null;
 let currentShapeDashed = false;
+let currentShapeFillMode: ShapeFillMode = 'none';
 let currentShapeShadow = true;
+let isShowingDemo = false;
 let currentShapeSpotlight = false;
 let currentTextStyle: TextStyle = 'capsule';
 let currentTextShadow = true;
@@ -323,7 +329,7 @@ function applyZoom(): void {
     canvasStage.classList.remove('zoomed');
     canvas.style.width = '';
     canvas.style.height = '';
-    zoomLabelText.textContent = '符合視窗';
+    zoomLabelText.textContent = t('zoomFit');
   } else {
     canvas.classList.add('zoomed');
     canvasStage.classList.add('zoomed');
@@ -433,7 +439,7 @@ function restoreUndo(): void {
   updateSubbar();
   render();
   scheduleAutoDraft();
-  showToast('已復原');
+  showToast(t('toastUndo'));
 }
 
 function restoreRedo(): void {
@@ -457,7 +463,7 @@ function restoreRedo(): void {
   updateSubbar();
   render();
   scheduleAutoDraft();
-  showToast('已重做');
+  showToast(t('toastRedo'));
 }
 
 function shouldShowDeleteHandle(): boolean {
@@ -649,9 +655,14 @@ function updateSubbar(): void {
     });
     shapeRadiusWrap.classList.toggle('hidden', sk === 'line');
     const dashed = sel && sel.type === 'shape' ? sel.dashed : currentShapeDashed;
+    const fillMode: ShapeFillMode = sel && sel.type === 'shape' ? (sel.fillMode ?? 'none') : currentShapeFillMode;
     const shadow = sel && sel.type === 'shape' ? sel.shadow : currentShapeShadow;
     const spotlight = sel && sel.type === 'shape' ? sel.spotlight : currentShapeSpotlight;
     btnShapeDashed.classList.toggle('active', dashed);
+    btnShapeFill.classList.toggle('hidden', sk === 'line');
+    btnShapeFill.classList.toggle('active', fillMode !== 'none');
+    shapeFillLabel.textContent =
+      fillMode === 'solid' ? t('fillSolid') : fillMode === 'soft' ? t('fillSoft') : t('fillNone');
     btnShapeShadow.classList.toggle('active', shadow);
     btnShapeSpotlight.classList.toggle('hidden', sk === 'line');
     btnShapeSpotlight.classList.toggle('active', spotlight);
@@ -885,7 +896,7 @@ function applyImageCrop(): void {
     cropPoints = [];
     updateSubbar();
     render();
-    showToast('圖片裁切完成');
+    showToast(t('toastImgCropDone'));
   };
   newImg.src = croppedDataUrl;
 }
@@ -1092,6 +1103,19 @@ btnShapeDashed.addEventListener('click', () => {
   if (sel && sel.type === 'shape') {
     saveHistory();
     sel.dashed = !sel.dashed;
+    render();
+  }
+  updateSubbar();
+});
+btnShapeFill.addEventListener('click', () => {
+  const order: ShapeFillMode[] = ['none', 'soft', 'solid'];
+  const sel = objects.find((o) => o.id === selectedId && o.type === 'shape');
+  const cur: ShapeFillMode = sel && sel.type === 'shape' ? (sel.fillMode ?? 'none') : currentShapeFillMode;
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  currentShapeFillMode = next;
+  if (sel && sel.type === 'shape' && sel.shape !== 'line') {
+    saveHistory();
+    sel.fillMode = next;
     render();
   }
   updateSubbar();
@@ -1363,7 +1387,7 @@ btnCropReset.addEventListener('click', () => {
     imageCropMode = null;
     updateSubbar();
     render();
-    showToast('已還原貼圖原圖');
+    showToast(t('toastStickerReset'));
   }
 });
 btnImgRotateLeft.addEventListener('click', () => {
@@ -1372,7 +1396,7 @@ btnImgRotateLeft.addEventListener('click', () => {
   saveHistory();
   sel.rotation = (sel.rotation || 0) - Math.PI / 2;
   render();
-  showToast('已將圖片向左旋轉 90°');
+  showToast(t('toastImgRotLeft'));
 });
 btnImgRotateRight.addEventListener('click', () => {
   const sel = objects.find((o): o is ImageObject => o.id === selectedId && o.type === 'image');
@@ -1380,7 +1404,7 @@ btnImgRotateRight.addEventListener('click', () => {
   saveHistory();
   sel.rotation = (sel.rotation || 0) + Math.PI / 2;
   render();
-  showToast('已將圖片向右旋轉 90°');
+  showToast(t('toastImgRotRight'));
 });
 
 // Paper Modal & Live Preview
@@ -1397,6 +1421,7 @@ const paperModalController = initPaperModal({
     bgImage = img;
     origBgImage = img;
     paperMode = true;
+    isShowingDemo = false;
     isBgCropping = false;
     btnBgCrop.classList.remove('active');
     canvas.width = width;
@@ -1413,7 +1438,7 @@ const paperModalController = initPaperModal({
     selectColor('#111827');
     setTool('pen');
     notifyChange({ zoom: true, subbar: true, render: true, draft: true });
-    showToast('已建立空白計算紙（預設黑色畫筆，Ctrl+V 可貼上題目）');
+    showToast(t('toastPaperCreatedBlack'));
   }
 });
 btnNewPaper.addEventListener('click', paperModalController.open);
@@ -1595,7 +1620,7 @@ btnBgCropReset.addEventListener('click', () => {
   applyZoom();
   updateSubbar();
   render();
-  showToast('已還原底圖原圖');
+  showToast(t('toastBgReset'));
 });
 function applyBgCrop(): void {
   if (!bgImage) return;
@@ -1611,17 +1636,17 @@ function applyBgCrop(): void {
   } else if (bgCropMode === 'free') {
     const freeRect = computeFreeCropRect(bgCropFreePoints, canvas.width, canvas.height);
     if (!freeRect) {
-      showToast('請先圈選裁切範圍');
+      showToast(t('toastCropSelectFirst'));
       return;
     }
     ({ cx, cy, cw, ch } = freeRect);
   } else {
-    showToast('請先圈選裁切範圍');
+    showToast(t('toastCropSelectFirst'));
     return;
   }
 
   if (cw < 20 || ch < 20) {
-    showToast('裁切範圍太小');
+    showToast(t('toastCropTooSmall'));
     return;
   }
 
@@ -1669,7 +1694,7 @@ function applyBgCrop(): void {
     bgCropFreePoints = [];
     btnBgCrop.classList.remove('active');
     notifyChange({ zoom: true, subbar: true, render: true });
-    showToast('底圖裁切完成');
+    showToast(t('toastBgCropDone'));
   };
   newImg.src = croppedDataUrl;
 }
@@ -1708,7 +1733,7 @@ function rotateBgImage(dir: -1 | 1): void {
     }
 
     notifyChange({ zoom: true, subbar: true, render: true });
-    showToast(dir === 1 ? '已向右旋轉 90°' : '已向左旋轉 90°');
+    showToast(t(dir === 1 ? 'toastRotRight' : 'toastRotLeft'));
   };
   newImg.src = off.toDataURL('image/png');
 }
@@ -1759,6 +1784,7 @@ const exportController = initExportController({
   }),
   isEmbedMode,
   onEmbedSave: () => btnEmbedSave.click(),
+  t: (k) => t(k),
   showToast
 });
 
@@ -1770,7 +1796,7 @@ btnClear.addEventListener('click', () => {
   selectedIds = [];
   updateSubbar();
   render();
-  showToast('已清空所有標註');
+  showToast(t('toastCleared'));
 });
 
 document.addEventListener('click', () => {
@@ -1789,6 +1815,7 @@ const fileLoader = initFileLoader({
     bgImage = restored.bgImage;
     origBgImage = restored.origBgImage;
     paperMode = restored.paperMode;
+    isShowingDemo = false;
     canvas.width = restored.canvasWidth;
     canvas.height = restored.canvasHeight;
     objects = restored.objects;
@@ -1803,6 +1830,7 @@ const fileLoader = initFileLoader({
     bgImage = finalImg;
     origBgImage = finalImg;
     paperMode = false;
+    isShowingDemo = false;
     isBgCropping = false;
     btnBgCrop.classList.remove('active');
     canvas.width = finalImg.width;
@@ -1816,7 +1844,7 @@ const fileLoader = initFileLoader({
     zoomScale = null;
     notifyChange({ zoom: true, subbar: true, render: true, draft: true });
     startScreen?.hide();
-    showToast('圖片已載入');
+    showToast(t('toastImgLoaded'));
   },
   insertImageObject: (img) => {
     saveHistory();
@@ -1841,7 +1869,7 @@ const fileLoader = initFileLoader({
     selectedId = obj.id;
     selectedIds = [obj.id];
     setTool('select');
-    showToast(paperMode ? '已貼上題目截圖，下方可直接計算！' : '已插入圖片');
+    showToast(t(paperMode ? 'toastQuestionPasted' : 'toastStickerInserted'));
   },
   onPasteAnnotation: () => {
     if (!clipboardObj) return;
@@ -1852,8 +1880,9 @@ const fileLoader = initFileLoader({
     selectedIds = [copy.id];
     clipboardObj = copy;
     notifyChange({ subbar: true, render: true });
-    showToast('已貼上物件');
+    showToast(t('toastObjPasted'));
   },
+  t: (k) => t(k),
   showToast
 });
 
@@ -1865,10 +1894,20 @@ function applyTranslations(): void {
     const key = el.dataset.i18n as TranslationKey;
     if (key) el.textContent = t(key);
   });
+  document.querySelectorAll<HTMLElement>('[data-i18n-html]').forEach((el) => {
+    const key = el.dataset.i18nHtml as TranslationKey;
+    if (key) el.innerHTML = t(key);
+  });
   document.querySelectorAll<HTMLElement>('[data-i18n-title]').forEach((el) => {
     const key = el.dataset.i18nTitle as TranslationKey;
     if (key) el.title = t(key);
   });
+  const feedbackLink = document.getElementById('aboutFeedbackLink') as HTMLAnchorElement | null;
+  if (feedbackLink) {
+    const subj = encodeURIComponent(t('mailSubject'));
+    const body = encodeURIComponent(t('mailBody'));
+    feedbackLink.href = `mailto:shinhann@shinhann.com?subject=${subj}&body=${body}`;
+  }
   const titleMap: Array<[string, TranslationKey]> = [
     ['btnUpload', 'uploadTitle'],
     ['btnNewPaper', 'newPaperTitle'],
@@ -1911,11 +1950,15 @@ function applyTranslations(): void {
   startScreen?.updateTranslations(t);
   mobileHud?.updateTranslations(t);
   objContextMenu?.updateTranslations(t);
+  updateSubbar();
   populateFontSelect(currentLocale);
   ensureLocaleFontsLoaded(currentLocale, () => {
     render();
     updatePreviews();
   });
+  if (isShowingDemo && objects.length === 0) {
+    renderDemoCanvas();
+  }
 }
 
 function populateFontSelect(locale: Locale): void {
@@ -2005,7 +2048,7 @@ window.addEventListener('keydown', (e) => {
       const sel = objects.find((o) => o.id === selectedId);
       if (sel) {
         clipboardObj = sel;
-        showToast('已複製選取物件');
+        showToast(t('toastObjDuplicated'));
       }
     } else {
       e.preventDefault();
@@ -2022,7 +2065,7 @@ window.addEventListener('keydown', (e) => {
       selectedIds = [copy.id];
       updateSubbar();
       render();
-      showToast('已複製物件');
+      showToast(t('toastObjDuplicated'));
     }
   } else if (ctrl && e.key === ']' && selectedId) {
     e.preventDefault();
@@ -2049,7 +2092,7 @@ btnRestoreDraft.addEventListener('click', async () => {
   try {
     await fileLoader.loadProjectJson(pendingDraft);
   } catch {
-    showToast('草稿恢復失敗');
+    showToast(t('toastDraftFailed'));
   }
   pendingDraft = null;
   draftBanner.classList.add('hidden');
@@ -2059,32 +2102,12 @@ btnDismissDraft.addEventListener('click', () => {
   draftBanner.classList.add('hidden');
 });
 
-function initDemo(): void {
-  const off = document.createElement('canvas');
-  off.width = 920;
-  off.height = 520;
-  const octx = off.getContext('2d')!;
-  const g = octx.createLinearGradient(0, 0, off.width, off.height);
-  g.addColorStop(0, '#f8fafc');
-  g.addColorStop(1, '#e2e8f0');
-  octx.fillStyle = g;
-  octx.fillRect(0, 0, off.width, off.height);
-  octx.fillStyle = '#1e293b';
-  octx.fillRect(60, 60, 800, 44);
-  octx.fillStyle = '#fff';
-  octx.fillRect(60, 104, 800, 356);
-  octx.fillStyle = '#cbd5e1';
-  octx.font = 'bold 15px sans-serif';
-  octx.fillText('示範畫布（可上傳圖片、開啟空白方格計算紙，或按 Ctrl+V 貼上截圖）', 84, 87);
-  octx.fillStyle = '#334155';
-  octx.font = 'bold 24px sans-serif';
-  octx.fillText('GoodShot 圖片標註與計算紙編輯器', 96, 165);
-  octx.fillStyle = '#64748b';
-  octx.font = '16px sans-serif';
-  octx.fillText('新功能：矩形/圓角/圓/直線＋聚光燈、方格/點點計算紙、.goodshot 專案檔、PNG/JPG/WebP/PDF 匯出！', 96, 205);
-
+function renderDemoCanvas(): void {
+  const isPortrait = isMobileLayout() && window.innerHeight > window.innerWidth;
+  const off = buildDemoCanvas((k) => t(k), isPortrait);
   const img = new Image();
   img.onload = () => {
+    isShowingDemo = true;
     bgImage = img;
     origBgImage = img;
     paperMode = false;
@@ -2097,6 +2120,10 @@ function initDemo(): void {
     render();
   };
   img.src = off.toDataURL('image/png');
+}
+
+function initDemo(): void {
+  renderDemoCanvas();
 
   loadAutoDraft()
     .then((draft) => {
@@ -2172,6 +2199,7 @@ canvasController = initCanvasController({
   getCurrentArrowShadow: () => currentArrowShadow,
   getCurrentShapeKind: () => currentShapeKind,
   getCurrentShapeDashed: () => currentShapeDashed,
+  getCurrentShapeFillMode: () => currentShapeFillMode,
   getCurrentShapeShadow: () => currentShapeShadow,
   getCurrentShapeSpotlight: () => currentShapeSpotlight,
   getCurrentTextStyle: () => currentTextStyle,
@@ -2238,6 +2266,7 @@ async function applyLoadedImage(img: HTMLImageElement, toastMsg: string): Promis
   bgImage = finalImg;
   origBgImage = finalImg;
   paperMode = false;
+  isShowingDemo = false;
   isBgCropping = false;
   btnBgCrop.classList.remove('active');
   canvas.width = finalImg.width;
@@ -2333,13 +2362,13 @@ document.getElementById('btnMobZoomFit')?.addEventListener('click', () => {
   zoomScale = null;
   applyZoom();
   closeMobMoreSheet();
-  showToast('已切換為符合視窗');
+  showToast(t('toastZoomFit'));
 });
 document.getElementById('btnMobZoom100')?.addEventListener('click', () => {
   zoomScale = 1;
   applyZoom();
   closeMobMoreSheet();
-  showToast('已切換為 100%');
+  showToast(t('toastZoom100'));
 });
 document.getElementById('btnMobClearAll')?.addEventListener('click', () => {
   closeMobMoreSheet();
@@ -2390,12 +2419,12 @@ const startScreen = createStartScreen(
               return;
             }
           }
-          showToast('剪貼簿中沒有圖片');
+          showToast(t('toastClipboardEmpty'));
         } else {
-          showToast('此瀏覽器不支援按鈕貼上，請在畫面長按貼上或改選相簿');
+          showToast(t('toastClipboardUnsupported'));
         }
       } catch {
-        showToast('無法讀取剪貼簿（請確認權限，或改從相簿匯入）');
+        showToast(t('toastClipboardFailed'));
       }
     },
     onWebcam: handleWebcamCapture,
@@ -2414,6 +2443,7 @@ const startScreen = createStartScreen(
       bgImage = img;
       origBgImage = img;
       paperMode = true;
+      isShowingDemo = false;
       isBgCropping = false;
       btnBgCrop.classList.remove('active');
       canvas.width = width;
@@ -2433,7 +2463,7 @@ const startScreen = createStartScreen(
       updateSubbar();
       render();
       scheduleAutoDraft();
-      showToast('已建立空白計算紙（預設黑色畫筆，Ctrl+V 可貼上題目）');
+      showToast(t('toastPaperCreatedBlack'));
     },
     onOpenPaperModal: () => btnNewPaper.click(),
     onDemo: () => {},
@@ -2506,40 +2536,40 @@ function getMobileSummaryText(): string {
     const pm = sel?.type === 'pen' ? getObjectPenMode(sel) : currentPenMode;
     const label =
       pm === 'highlighter'
-        ? '螢光筆'
+        ? t('summaryPenHighlighter')
         : pm === 'fountain'
-          ? '鋼筆'
+          ? t('summaryPenFountain')
           : pm === 'pencil'
-            ? '鉛筆'
-            : '畫筆';
+            ? t('summaryPenPencil')
+            : t('summaryPenNormal');
     return `${label}・${penWidthInput.value}px`;
   }
   if (currentTool === 'arrow' || sel?.type === 'arrow') {
     const st = sel?.type === 'arrow' ? sel.style : currentArrowStyle;
-    const label = st === 'rounded' ? '圓潤' : '漸粗';
+    const label = st === 'rounded' ? t('arrowRounded') : t('arrowTapered');
     return `${label}・${arrowWidthInput.value}px`;
   }
   if (currentTool === 'shape' || sel?.type === 'shape') {
     const sk = sel?.type === 'shape' ? sel.shape : currentShapeKind;
-    const label = sk === 'ellipse' ? '圓形' : sk === 'line' ? '直線' : '矩形';
+    const label = sk === 'ellipse' ? t('summaryShapeEllipse') : sk === 'line' ? t('summaryShapeLine') : t('summaryShapeRect');
     return `${label}・${shapeStrokeWidthInput.value}px`;
   }
   if (currentTool === 'text' || sel?.type === 'text') {
     const st = sel?.type === 'text' ? sel.style : currentTextStyle;
-    return `${st === 'outline' ? '描邊' : '膠囊'}・${fontSizeInput.value}`;
+    return `${st === 'outline' ? t('summaryTextOutline') : t('summaryTextCapsule')}・${fontSizeInput.value}`;
   }
   if (currentTool === 'step' || sel?.type === 'step') {
     const st = sel?.type === 'step' ? sel.style : currentStepStyle;
-    return `${st === 'circled' ? '帶圈' : '實心'}・${stepSizeInput.value}`;
+    return `${st === 'circled' ? t('summaryStepCircled') : t('summaryStepCircle')}・${stepSizeInput.value}`;
   }
   if (currentTool === 'mask' || sel?.type === 'mosaic' || sel?.type === 'blur') {
     const mt = sel?.type === 'mosaic' || sel?.type === 'blur' ? sel.type : currentMaskType;
-    return `${mt === 'blur' ? '模糊' : '馬賽克'}・${maskStrengthInput.value}`;
+    return `${mt === 'blur' ? t('maskBlur') : t('maskMosaic')}・${maskStrengthInput.value}`;
   }
   if (currentTool === 'emoji' || sel?.type === 'emoji') {
     return `${emojiSizeInput.value}px`;
   }
-  return '設定';
+  return t('summarySettings');
 }
 
 function syncMobileStrip(): void {
@@ -2600,6 +2630,7 @@ if (isEmbedMode()) {
       bgImage = img;
       origBgImage = img;
       paperMode = false;
+      isShowingDemo = false;
       canvas.width = img.width;
       canvas.height = img.height;
       objects = [];
@@ -2611,7 +2642,7 @@ if (isEmbedMode()) {
       applyZoom();
       updateSubbar();
       render();
-      showToast('已載入外部圖片');
+      showToast(t('toastExternalLoaded'));
     };
     img.src = dataUrl;
   });
@@ -2621,7 +2652,7 @@ btnEmbedSave.addEventListener('click', () => {
   const out = getExportCanvas();
   const dataUrl = exportCanvasDataUrl(out, 'png');
   const sent = sendEmbedSave(dataUrl);
-  showToast(sent ? '已回傳編輯後的圖片！' : '找不到外部主視窗（請由系統彈窗開啟）');
+  showToast(t(sent ? 'toastEmbedSent' : 'toastEmbedMissing'));
 });
 
 function playSplashOnce(): void {
