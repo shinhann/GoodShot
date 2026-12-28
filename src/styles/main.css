@@ -2368,12 +2368,16 @@ select.ui-select {
 /* 3-Tab Help & About Modal */
 .help-modal-card {
   max-width: 520px;
+  height: min(640px, calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: hidden;
 }
 
 .help-modal-header {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .help-tabs {
@@ -2405,6 +2409,11 @@ select.ui-select {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
   font-size: 13.5px;
   line-height: 1.55;
   color: var(--muted);
