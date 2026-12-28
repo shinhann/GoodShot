@@ -553,6 +553,7 @@ export function renderEditorTemplate(): string {
         <div class="help-tabs" role="tablist">
           <button type="button" class="help-tab active" data-help-tab="guide" role="tab" aria-selected="true" data-i18n="helpTabGuide">快速上手</button>
           <button type="button" class="help-tab" data-help-tab="shortcuts" role="tab" aria-selected="false" data-i18n="helpTabShortcuts">快捷鍵與手勢</button>
+          <button type="button" class="help-tab" data-help-tab="install" role="tab" aria-selected="false" data-i18n="helpTabInstall">安裝</button>
           <button type="button" class="help-tab" data-help-tab="about" role="tab" aria-selected="false" data-i18n="helpTabAbout">關於</button>
         </div>
       </div>
@@ -598,6 +599,31 @@ export function renderEditorTemplate(): string {
           <strong data-i18n="helpMobileGesturesTitle">手機手勢</strong>
           <p data-i18n="helpMobileGesturesBody">雙指捏合：縮放畫布或物件｜雙指扭轉：旋轉圖片／文字／Emoji｜長按物件：快速選單</p>
         </div>
+      </div>
+
+      <div class="help-tab-panel hidden" data-help-panel="install">
+        <p class="pwa-install-intro" data-i18n="pwaInstallIntro">將 GoodShot 安裝到主畫面或桌面後，開啟就是全螢幕無網址列，課堂與離線時也能隨時使用。</p>
+        <div id="pwaInstalledBanner" class="pwa-installed-badge hidden">
+          ${renderIcon('check', 16)}
+          <span data-i18n="pwaInstalledBadge">目前已在 App 模式執行，可離線使用。</span>
+        </div>
+        <button type="button" id="btnHelpPwaInstall" class="primary pwa-install-now-btn hidden">
+          ${renderIcon('download', 18)}
+          <span data-i18n="pwaInstallNowBtn">一鍵安裝 GoodShot</span>
+        </button>
+        <div class="help-tip-block">
+          <strong data-i18n="pwaInstallIosTitle">iPhone / iPad（Safari）</strong>
+          <p data-i18n-html="pwaInstallIosBody">請使用 <strong>Safari</strong> 開啟本頁，點選工具列的「<strong>分享</strong>」圖示 → 向下滑找到「<strong>加入主畫面</strong>」→ 按右上角「<strong>新增</strong>」。</p>
+        </div>
+        <div class="help-tip-block">
+          <strong data-i18n="pwaInstallAndroidTitle">Android（Chrome）</strong>
+          <p data-i18n-html="pwaInstallAndroidBody">點選右上角「<strong>⋮</strong>」選單 → 選擇「<strong>安裝應用程式</strong>」或「<strong>加到主畫面</strong>」，確認後即可完成。</p>
+        </div>
+        <div class="help-tip-block">
+          <strong data-i18n="pwaInstallDesktopTitle">電腦 / Chromebook（Chrome / Edge）</strong>
+          <p data-i18n-html="pwaInstallDesktopBody">點選網址列右側的「<strong>安裝</strong>」圖示，或從瀏覽器選單選擇「<strong>安裝 GoodShot</strong>」。</p>
+        </div>
+        <p class="pwa-install-note" data-i18n="pwaInstallNote">提醒：若從 LINE、Facebook 等內建瀏覽器開啟，請先點「在瀏覽器開啟」再進行安裝。</p>
       </div>
 
       <div class="help-tab-panel hidden" data-help-panel="about">

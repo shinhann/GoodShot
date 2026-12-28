@@ -1,9 +1,10 @@
 /**
- * 初始化操作說明 / 快捷鍵 / 關於 Modal（含 3 個分頁切換與背景點擊關閉）。
+ * 初始化操作說明 / 快捷鍵 / 安裝 / 關於 Modal（含 4 個分頁切換與背景點擊關閉）。
  */
 export function initHelpModal(triggerBtn: HTMLButtonElement | null): {
-  open: () => void;
+  open: (tab?: 'guide' | 'shortcuts' | 'install' | 'about') => void;
   close: () => void;
+  switchTab: (name: 'guide' | 'shortcuts' | 'install' | 'about') => void;
 } {
   const helpModal = document.getElementById('helpModal') as HTMLDivElement | null;
   const btnHelpClose = document.getElementById('btnHelpClose') as HTMLButtonElement | null;
@@ -27,18 +28,19 @@ export function initHelpModal(triggerBtn: HTMLButtonElement | null): {
     });
   });
 
-  const open = () => {
+  const open = (tab?: 'guide' | 'shortcuts' | 'install' | 'about') => {
+    if (tab) switchTab(tab);
     helpModal?.classList.remove('hidden');
   };
   const close = () => {
     helpModal?.classList.add('hidden');
   };
 
-  triggerBtn?.addEventListener('click', open);
+  triggerBtn?.addEventListener('click', () => open());
   btnHelpClose?.addEventListener('click', close);
   helpModal?.addEventListener('click', (e) => {
     if (e.target === helpModal) close();
   });
 
-  return { open, close };
+  return { open, close, switchTab };
 }

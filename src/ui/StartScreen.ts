@@ -13,12 +13,15 @@ export interface StartScreenCallbacks {
   onOpenPaperModal: () => void;
   onDemo: () => void;
   onRestoreDraft: () => void;
+  onInstallClick?: () => void;
+  onInstallDismiss?: () => void;
 }
 
 export interface StartScreenController {
   show: () => void;
   hide: () => void;
   setDraftVisible: (visible: boolean) => void;
+  setInstallHintVisible: (visible: boolean) => void;
   updateTranslations: (t: (key: TranslationKey) => string) => void;
 }
 
@@ -116,6 +119,16 @@ export function createStartScreen(
             </button>
           </div>
           <div class="start-tip" data-ss-i18n="startPasteTip">${t('startPasteTip')}</div>
+          <div id="ssInstallHint" class="start-install-hint hidden">
+            <button type="button" id="ssBtnInstall" class="start-install-btn">
+              ${renderIcon('download', 14)}
+              <span data-ss-i18n="pwaHintText">${t('pwaHintText')}</span>
+              <span class="start-install-action" data-ss-i18n="pwaHintAction">${t('pwaHintAction')}</span>
+            </button>
+            <button type="button" id="ssBtnInstallDismiss" class="start-install-dismiss" data-ss-i18n-title="pwaHintDismissTitle" title="${t('pwaHintDismissTitle')}" aria-label="${t('pwaHintDismissTitle')}">
+              ${renderIcon('close', 14)}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -123,6 +136,7 @@ export function createStartScreen(
 
   const overlay = host.querySelector('#startScreenOverlay') as HTMLDivElement;
   const draftBanner = host.querySelector('#ssDraftBanner') as HTMLDivElement;
+  const installHint = host.querySelector('#ssInstallHint') as HTMLDivElement;
 
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) {
@@ -155,6 +169,13 @@ export function createStartScreen(
     overlay.classList.add('hidden');
     callbacks.onDemo();
   });
+  host.querySelector('#ssBtnInstall')?.addEventListener('click', () => {
+    callbacks.onInstallClick?.();
+  });
+  host.querySelector('#ssBtnInstallDismiss')?.addEventListener('click', () => {
+    installHint.classList.add('hidden');
+    callbacks.onInstallDismiss?.();
+  });
   host.querySelectorAll<HTMLButtonElement>('[data-ss-paper]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const pattern = btn.dataset.ssPaper as PaperPattern;
@@ -167,10 +188,19 @@ export function createStartScreen(
     show: () => overlay.classList.remove('hidden'),
     hide: () => overlay.classList.add('hidden'),
     setDraftVisible: (visible: boolean) => draftBanner.classList.toggle('hidden', !visible),
+    setInstallHintVisible: (visible: boolean) => installHint.classList.toggle('hidden', !visible),
     updateTranslations: (tr) => {
       host.querySelectorAll<HTMLElement>('[data-ss-i18n]').forEach((el) => {
         const key = el.dataset.ssI18n as TranslationKey;
         if (key) el.textContent = tr(key);
+      });
+      host.querySelectorAll<HTMLElement>('[data-ss-i18n-title]').forEach((el) => {
+        const key = el.dataset.ssI18nTitle as TranslationKey;
+        if (key) {
+          const label = tr(key);
+          el.title = label;
+          el.setAttribute('aria-label', label);
+        }
       });
     }
   };

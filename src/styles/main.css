@@ -1212,6 +1212,63 @@ select.ui-select {
   text-align: center;
 }
 
+.start-install-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--chip-bg);
+  align-self: center;
+  max-width: 100%;
+}
+
+.start-install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.start-install-btn:hover {
+  color: var(--text);
+}
+
+.start-install-action {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.start-install-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.start-install-dismiss:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
 /* Mobile HUD (Hidden on Tablet/Desktop >= 768px) */
 .mobile-hud {
   display: none;
@@ -2382,19 +2439,26 @@ select.ui-select {
 
 .help-tabs {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   padding: 4px;
   border-radius: 12px;
   background: var(--chip-bg);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.help-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .help-tab {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 36px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
   color: var(--muted);
   background: transparent;
 }
@@ -2442,6 +2506,42 @@ select.ui-select {
   background: var(--panel-2);
   color: var(--text);
   font-size: 12px;
+}
+
+.pwa-install-intro {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.pwa-installed-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ade80;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pwa-install-now-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pwa-install-note {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
 }
 
 .about-hero {

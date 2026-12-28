@@ -69,6 +69,15 @@ import { createObjectContextMenu } from './ui/ObjectContextMenu';
 import { renderEditorTemplate } from './ui/EditorTemplate';
 import { initHelpModal } from './ui/HelpModal';
 import { initPaperModal } from './ui/PaperModal';
+import {
+  canPromptInstall,
+  dismissInstallHint,
+  initPwaInstall,
+  isStandalonePwa,
+  promptPwaInstall,
+  shouldShowStartInstallHint,
+  subscribePwaInstall
+} from './core/PwaInstall';
 
 let currentLocale: Locale = getSavedLocale();
 let t = createTranslator(currentLocale);
@@ -77,7 +86,8 @@ const app = document.getElementById('app');
 if (!app) throw new Error('Missing #app container');
 
 app.innerHTML = renderEditorTemplate();
-initHelpModal(document.getElementById('btnHelp') as HTMLButtonElement | null);
+const helpModal = initHelpModal(document.getElementById('btnHelp') as HTMLButtonElement | null);
+initPwaInstall();
 
 // DOM References
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -2641,10 +2651,40 @@ const startScreen = createStartScreen(
     onRestoreDraft: () => {
       startScreen.hide();
       btnRestoreDraft.click();
+    },
+    onInstallClick: async () => {
+      if (canPromptInstall()) {
+        const result = await promptPwaInstall();
+        if (result === 'accepted') {
+          showToast(t('toastPwaInstalled'));
+          return;
+        }
+        if (result === 'dismissed') return;
+      }
+      helpModal.open('install');
+    },
+    onInstallDismiss: () => {
+      dismissInstallHint();
     }
   },
   t
 );
+
+const btnHelpPwaInstall = document.getElementById('btnHelpPwaInstall') as HTMLButtonElement | null;
+const pwaInstalledBanner = document.getElementById('pwaInstalledBanner') as HTMLDivElement | null;
+const syncPwaInstallUi = () => {
+  startScreen.setInstallHintVisible(shouldShowStartInstallHint());
+  btnHelpPwaInstall?.classList.toggle('hidden', !canPromptInstall());
+  pwaInstalledBanner?.classList.toggle('hidden', !isStandalonePwa());
+};
+btnHelpPwaInstall?.addEventListener('click', async () => {
+  const result = await promptPwaInstall();
+  if (result === 'accepted') {
+    showToast(t('toastPwaInstalled'));
+  }
+});
+subscribePwaInstall(syncPwaInstallUi);
+syncPwaInstallUi();
 
 const mobileHud = createMobileHud(
   mobileHudHost,
