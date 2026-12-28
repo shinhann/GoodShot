@@ -633,7 +633,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
       isDrawing = true;
       const penMode = deps.getCurrentPenMode();
       const isHL = penMode === 'highlighter';
-      const hasHwPressure = !isHL && e.pointerType === 'pen' && e.pressure > 0;
+      const hasHwPressure = e.pointerType === 'pen' && e.pressure > 0;
       const initP = hasHwPressure ? e.pressure : 0.55;
       activeObj = {
         id: uid(),
@@ -1023,14 +1023,24 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
           const prev = pts[pts.length - 1];
           const now = performance.now();
           if (activeObj.isHighlighter) {
+            const p =
+              e.pointerType === 'pen' && e.pressure > 0
+                ? Math.max(0.1, Math.min(1, e.pressure))
+                : (() => {
+                    const dt = Math.max(1, now - (prev.t || now));
+                    const dist = Math.hypot(pos.x - prev.x, pos.y - prev.y);
+                    const velocity = dist / dt;
+                    const targetP = Math.max(0.25, Math.min(0.9, 0.78 - velocity * 0.25));
+                    return (prev.p ?? 0.55) * 0.75 + targetP * 0.25;
+                  })();
             if (e.shiftKey && pts.length >= 1) {
               const start = pts[0];
               const dx = Math.abs(pos.x - start.x);
               const dy = Math.abs(pos.y - start.y);
-              const linePt = dx >= dy ? { x: pos.x, y: start.y } : { x: start.x, y: pos.y };
+              const linePt = dx >= dy ? { x: pos.x, y: start.y, p, t: now } : { x: start.x, y: pos.y, p, t: now };
               activeObj.points = [start, linePt];
             } else {
-              pts.push({ x: pos.x, y: pos.y });
+              pts.push({ x: pos.x, y: pos.y, p, t: now });
             }
           } else {
             const dt = Math.max(1, now - (prev.t || now));

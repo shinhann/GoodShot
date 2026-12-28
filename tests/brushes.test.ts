@@ -129,4 +129,25 @@ describe('Brushes helpers and rendering', () => {
     expect(Math.max(...heavyWidths)).toBeGreaterThan(Math.max(...lightWidths) * 1.8);
     expect(Math.max(...heavyAlphas)).toBeGreaterThan(Math.max(...lightAlphas) * 1.8);
   });
+
+  it('renders highlighter with 35-degree chisel ribbon filled once using multiply & nonzero rule', () => {
+    const hlCtx = createMockCtx();
+    const hlObj: PenObject = {
+      id: 'h1',
+      type: 'pen',
+      color: '#facc15',
+      isHighlighter: true,
+      width: 24,
+      points: [
+        { x: 10, y: 50, p: 0.3 },
+        { x: 120, y: 50, p: 0.85 }
+      ]
+    };
+    drawPenStroke(hlCtx, hlObj);
+    expect(hlCtx.globalCompositeOperation).toBe('multiply');
+    expect(hlCtx.globalAlpha).toBeCloseTo(0.42, 2);
+    expect(hlCtx.fill).toHaveBeenCalledTimes(1);
+    expect(hlCtx.fill).toHaveBeenCalledWith('nonzero');
+    expect(hlCtx.stroke).not.toHaveBeenCalled();
+  });
 });

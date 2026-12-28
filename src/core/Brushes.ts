@@ -153,20 +153,78 @@ export function smoothStrokePoints(rawPoints: Point[]): Point[] {
   return out;
 }
 
+const HIGHLIGHTER_CHISEL_RAD = (35 * Math.PI) / 180;
+const HIGHLIGHTER_NIB_X = Math.sin(HIGHLIGHTER_CHISEL_RAD);
+const HIGHLIGHTER_NIB_Y = -Math.cos(HIGHLIGHTER_CHISEL_RAD);
+const HIGHLIGHTER_NIB_SCALE = 1 / Math.cos(HIGHLIGHTER_CHISEL_RAD);
+
+/**
+ * 螢光筆筆刷：35° 實體斜平頭（Chisel Tip）＋克制微壓感（0.85×～1.12×），
+ * 以單一 Path 合併所有四邊形並一次 fill()，確保整筆透明度完全均勻無接縫。
+ */
 function drawHighlighterStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
+  const baseW = Math.max(4, obj.width || 22);
+  const pts = obj.points.length >= 3 ? smoothStrokePoints(obj.points) : obj.points;
+
   c.globalCompositeOperation = 'multiply';
   c.globalAlpha = 0.42;
-  c.lineWidth = obj.width || 22;
-  c.beginPath();
-  c.moveTo(obj.points[0].x, obj.points[0].y);
-  if (obj.points.length === 1) {
-    c.lineTo(obj.points[0].x + 0.1, obj.points[0].y);
-  } else {
-    for (let i = 1; i < obj.points.length; i++) {
-      c.lineTo(obj.points[i].x, obj.points[i].y);
-    }
+
+  const nibHalfLen = (p: number | undefined): number => {
+    const pr = Math.max(0, Math.min(1, p ?? 0.55));
+    const pressureScale = 0.85 + pr * 0.27;
+    return baseW * 0.5 * HIGHLIGHTER_NIB_SCALE * pressureScale;
+  };
+
+  if (pts.length === 1) {
+    const pt = pts[0];
+    const r = nibHalfLen(pt.p);
+    const thick = Math.max(2, baseW * 0.22);
+    const tx = HIGHLIGHTER_NIB_Y * thick;
+    const ty = -HIGHLIGHTER_NIB_X * thick;
+    c.beginPath();
+    c.moveTo(pt.x + HIGHLIGHTER_NIB_X * r + tx, pt.y + HIGHLIGHTER_NIB_Y * r + ty);
+    c.lineTo(pt.x + HIGHLIGHTER_NIB_X * r - tx, pt.y + HIGHLIGHTER_NIB_Y * r - ty);
+    c.lineTo(pt.x - HIGHLIGHTER_NIB_X * r - tx, pt.y - HIGHLIGHTER_NIB_Y * r - ty);
+    c.lineTo(pt.x - HIGHLIGHTER_NIB_X * r + tx, pt.y - HIGHLIGHTER_NIB_Y * r + ty);
+    c.closePath();
+    c.fill();
+    return;
   }
-  c.stroke();
+
+  // 所有筆段四邊形以一致的順/逆時針方向併入同一個 Path，再用 nonzero 一次填色，避免透明疊加產生深色節點
+  c.beginPath();
+  for (let i = 1; i < pts.length; i++) {
+    const p0 = pts[i - 1];
+    const p1 = pts[i];
+    const r0 = nibHalfLen(p0.p);
+    const r1 = nibHalfLen(p1.p);
+
+    const a0x = p0.x + HIGHLIGHTER_NIB_X * r0;
+    const a0y = p0.y + HIGHLIGHTER_NIB_Y * r0;
+    const b0x = p0.x - HIGHLIGHTER_NIB_X * r0;
+    const b0y = p0.y - HIGHLIGHTER_NIB_Y * r0;
+
+    const a1x = p1.x + HIGHLIGHTER_NIB_X * r1;
+    const a1y = p1.y + HIGHLIGHTER_NIB_Y * r1;
+    const b1x = p1.x - HIGHLIGHTER_NIB_X * r1;
+    const b1y = p1.y - HIGHLIGHTER_NIB_Y * r1;
+
+    // 確保四邊形繞向一致（cross product > 0），否則反轉頂點順序，防止 nonzero 互相抵消挖洞
+    const cross = (p1.x - p0.x) * (b0y - a0y) - (p1.y - p0.y) * (b0x - a0x);
+    if (cross >= 0) {
+      c.moveTo(a0x, a0y);
+      c.lineTo(a1x, a1y);
+      c.lineTo(b1x, b1y);
+      c.lineTo(b0x, b0y);
+    } else {
+      c.moveTo(b0x, b0y);
+      c.lineTo(b1x, b1y);
+      c.lineTo(a1x, a1y);
+      c.lineTo(a0x, a0y);
+    }
+    c.closePath();
+  }
+  c.fill('nonzero');
 }
 
 function drawNormalPenStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
