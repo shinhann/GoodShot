@@ -430,7 +430,10 @@ export function createMobileHud(
 
   function updateFabAppearance(state: MobileStripState): void {
     if (state.tool === 'emoji') {
-      toolFabIcon.innerHTML = `<span class="mob-fab-emoji">${state.emoji || '✅'}</span>`;
+      const span = document.createElement('span');
+      span.className = 'mob-fab-emoji';
+      span.textContent = state.emoji || '✅';
+      toolFabIcon.replaceChildren(span);
       return;
     }
     if (state.tool === 'step') {
@@ -513,11 +516,15 @@ export function createMobileHud(
     if (state.tool === 'emoji') {
       centerCapsule.innerHTML = `
         <button type="button" class="mob-cap-summary" data-cap-action="emoji">
-          <span style="font-size:16px;">${state.emoji || '✅'}</span>
-          <span>${state.summaryText}</span>
+          <span data-cap-emoji style="font-size:16px;"></span>
+          <span data-cap-summary-text></span>
           ${renderIcon('tune', 15)}
         </button>
       `;
+      const emSpan = centerCapsule.querySelector('[data-cap-emoji]');
+      if (emSpan) emSpan.textContent = state.emoji || '✅';
+      const txtSpan = centerCapsule.querySelector('[data-cap-summary-text]');
+      if (txtSpan) txtSpan.textContent = state.summaryText;
       centerCapsule.querySelector('[data-cap-action="emoji"]')?.addEventListener('click', (e) => {
         e.stopPropagation();
         colorDrawer.classList.add('hidden');
@@ -531,9 +538,11 @@ export function createMobileHud(
     centerCapsule.innerHTML = `
       <button type="button" class="mob-cap-summary" data-cap-action="tune">
         ${renderIcon('tune', 16)}
-        <span>${state.summaryText}</span>
+        <span data-cap-summary-text></span>
       </button>
     `;
+    const txtSpan = centerCapsule.querySelector('[data-cap-summary-text]');
+    if (txtSpan) txtSpan.textContent = state.summaryText;
     centerCapsule.querySelector('[data-cap-action="tune"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       closePopovers();

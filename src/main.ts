@@ -2532,8 +2532,37 @@ btnEmbedSave.addEventListener('click', () => {
   showToast(sent ? '已回傳編輯後的圖片！' : '找不到外部主視窗（請由系統彈窗開啟）');
 });
 
+function playSplashOnce(): void {
+  const splash = document.getElementById('splashScreen');
+  if (!splash) return;
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let seen = false;
+  try {
+    seen = sessionStorage.getItem('goodshot_splash_seen') === '1';
+  } catch {
+    seen = false;
+  }
+  if (isEmbedMode() || reducedMotion || seen) {
+    splash.remove();
+    return;
+  }
+  try {
+    sessionStorage.setItem('goodshot_splash_seen', '1');
+  } catch {
+    // Ignore storage errors in restricted browsing modes
+  }
+  splash.classList.remove('hidden');
+  window.setTimeout(() => {
+    splash.classList.add('fade-out');
+    window.setTimeout(() => splash.remove(), 360);
+  }, 850);
+}
+
 applyTranslations();
 initDemo();
 if (!isEmbedMode()) {
   startScreen.show();
 }
+playSplashOnce();

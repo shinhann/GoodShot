@@ -464,32 +464,94 @@ export function renderEditorTemplate(): string {
     </div>
   </div>
 
-  <!-- 操作說明 Modal -->
+  <!-- HTML5 開場過場動畫（同分頁僅播一次，?mode=embed 與減少動態設定自動略過） -->
+  <div id="splashScreen" class="splash-screen hidden" aria-hidden="true">
+    <div class="splash-inner">
+      <img src="./icon.svg" alt="GoodShot" class="splash-logo" />
+      <h1 class="splash-title">GoodShot</h1>
+      <p class="splash-tagline">隨手註記，傳達你的想法</p>
+    </div>
+  </div>
+
+  <!-- 操作說明 / 快捷鍵 / 關於 Modal -->
   <div id="helpModal" class="modal-backdrop hidden">
-    <div class="modal-card" style="max-width:500px;">
-      <h3 class="modal-title" data-i18n="helpModalTitle">GoodShot 操作說明與快捷鍵</h3>
-      <div class="modal-row" style="gap:4px;">
-        <strong style="color:var(--text);" data-i18n="helpQuickStartTitle">快速上手</strong>
-        <span data-i18n="helpQuickStart1"></span>
-        <span data-i18n="helpQuickStart2"></span>
-        <span data-i18n="helpQuickStart3"></span>
-      </div>
-      <div class="modal-row">
-        <strong style="color:var(--text);" data-i18n="helpShortcutsTitle">常用快捷鍵</strong>
-        <div class="shortcut-grid">
-          <div class="shortcut-item"><span>Select / Move</span><span class="kbd">V</span></div>
-          <div class="shortcut-item"><span>Lasso</span><span class="kbd">Q</span></div>
-          <div class="shortcut-item"><span>Arrow</span><span class="kbd">A</span></div>
-          <div class="shortcut-item"><span>Rect / Circle / Line</span><span class="kbd">R / O / L</span></div>
-          <div class="shortcut-item"><span>Text / Step / Pen</span><span class="kbd">T / N / P</span></div>
-          <div class="shortcut-item"><span>Mask / Eraser</span><span class="kbd">M / E</span></div>
-          <div class="shortcut-item"><span>Undo / Redo</span><span class="kbd">Ctrl+Z / Y</span></div>
-          <div class="shortcut-item"><span>Duplicate / Layer</span><span class="kbd">Ctrl+D / ] [</span></div>
-          <div class="shortcut-item"><span>Pan Canvas</span><span class="kbd">Space + Drag</span></div>
-          <div class="shortcut-item"><span>Zoom</span><span class="kbd">Ctrl + Wheel</span></div>
+    <div class="modal-card help-modal-card">
+      <div class="help-modal-header">
+        <h3 class="modal-title">GoodShot 使用說明與關於</h3>
+        <div class="help-tabs" role="tablist">
+          <button type="button" class="help-tab active" data-help-tab="guide" role="tab" aria-selected="true">快速上手</button>
+          <button type="button" class="help-tab" data-help-tab="shortcuts" role="tab" aria-selected="false">快捷鍵與手勢</button>
+          <button type="button" class="help-tab" data-help-tab="about" role="tab" aria-selected="false">關於</button>
         </div>
-        <span style="font-size:11px; margin-top:4px;" data-i18n="helpShortcutsTip"></span>
       </div>
+
+      <div class="help-tab-panel" data-help-panel="guide">
+        <div class="help-tip-block">
+          <strong>匯入底圖與計算紙</strong>
+          <p>支援上傳照片、拖曳檔案、<code>Ctrl+V</code> 貼上截圖、相機拍照與螢幕擷取；也能開啟<strong>方格／點點計算紙</strong>，再貼上題目截圖當作可移動貼圖解題。</p>
+        </div>
+        <div class="help-tip-block">
+          <strong>標註小技巧</strong>
+          <p>文字與 Emoji 皆支援左下角<strong>旋轉把手（±5° 自動吸附水平）</strong>與雙指扭轉；中文字型內建<strong>芫荽注音字體（Bpmf Iansui）</strong>。矩形預設圓角（調至 0 為直角），可開啟<strong>聚光燈</strong>調暗周圍畫面；畫筆與螢光筆按住 <code>Shift</code> 可畫直線。</p>
+        </div>
+        <div class="help-tip-block">
+          <strong>裁切底圖</strong>
+          <p>支援比例矩形裁切、<strong>不規則圈選裁切（含 2.2× 放大鏡）</strong>、左右旋轉 90° 與四週加白邊。</p>
+        </div>
+        <div class="help-tip-block">
+          <strong>手機操作小技巧</strong>
+          <p>使用畫筆／箭頭／圖形時，上下滑動<strong>左側邊緣滑桿</strong>可即時調整粗細（中央 1:1 圓點預覽）。拖曳物件至底部垃圾桶可刪除，長按物件可叫出複製／順序／刪除選單。</p>
+        </div>
+        <div class="help-tip-block">
+          <strong>匯出與分享</strong>
+          <p>支援複製圖片、下載 <strong>PNG / JPG / WebP / PDF</strong>、儲存可再編輯的 <strong>.goodshot 專案檔</strong>；手機與 <strong>Chromebook</strong> 支援一鍵系統原生分享。</p>
+        </div>
+      </div>
+
+      <div class="help-tab-panel hidden" data-help-panel="shortcuts">
+        <strong style="color:var(--text); font-size:13px;">桌機常用快捷鍵</strong>
+        <div class="shortcut-grid">
+          <div class="shortcut-item"><span>選取 / 移動</span><span class="kbd">V</span></div>
+          <div class="shortcut-item"><span>套索多選</span><span class="kbd">Q</span></div>
+          <div class="shortcut-item"><span>箭頭</span><span class="kbd">A</span></div>
+          <div class="shortcut-item"><span>矩形 / 圓 / 直線</span><span class="kbd">R / O / L</span></div>
+          <div class="shortcut-item"><span>文字 / 編號 / 畫筆</span><span class="kbd">T / N / P</span></div>
+          <div class="shortcut-item"><span>遮蔽 / 橡皮擦</span><span class="kbd">M / E</span></div>
+          <div class="shortcut-item"><span>復原 / 重做</span><span class="kbd">Ctrl+Z / Y</span></div>
+          <div class="shortcut-item"><span>複製 / 圖層</span><span class="kbd">Ctrl+D / ] [</span></div>
+          <div class="shortcut-item"><span>平移畫布</span><span class="kbd">Space + Drag</span></div>
+          <div class="shortcut-item"><span>縮放畫布</span><span class="kbd">Ctrl + Wheel</span></div>
+        </div>
+        <div class="help-tip-block" style="margin-top:8px;">
+          <strong>手機手勢</strong>
+          <p>雙指捏合：縮放畫布或物件｜雙指扭轉：旋轉圖片／文字／Emoji｜長按物件：快速選單</p>
+        </div>
+      </div>
+
+      <div class="help-tab-panel hidden" data-help-panel="about">
+        <div class="about-hero">
+          <img src="./icon.svg" alt="GoodShot" class="about-logo" />
+          <div>
+            <div class="about-app-name">GoodShot <span class="about-version">v1.0</span></div>
+            <div class="about-app-tagline">隨手註記，傳達你的想法</div>
+          </div>
+        </div>
+        <div class="help-tip-block">
+          <strong>隱私與安全承諾</strong>
+          <p><strong>100% 本機處理</strong>，所有照片、截圖與標註資料都不會上傳到任何伺服器；支援 PWA 安裝與離線使用。</p>
+        </div>
+        <div class="about-author-card">
+          <div class="about-author-label">作者</div>
+          <div class="about-author-name">蔡欣翰 Hsin-Han Tsai (Charlie)</div>
+          <div class="about-author-role">Google Certified Trainer</div>
+          <p class="about-author-desc">專為老師與學生打造的免費圖片標註與計算紙工具，讓教學講解、作業批改與想法分享更直覺。</p>
+          <div class="about-links">
+            <a class="about-link-btn primary" href="mailto:shinhann@shinhann.com?subject=%5BGoodShot%20%E6%84%8F%E8%A6%8B%E5%9B%9E%E9%A5%8B%5D&body=%E4%BD%BF%E7%94%A8%E8%A3%9D%E7%BD%AE%EF%BC%88%E4%BE%8B%E5%A6%82%20iPhone%20%2F%20Chromebook%20%2F%20Windows%EF%BC%89%EF%BC%9A%0A%E5%9B%9E%E9%A5%8B%E9%A1%9E%E5%9E%8B%EF%BC%88%E5%95%8F%E9%A1%8C%20%2F%20%E5%BB%BA%E8%AD%B0%EF%BC%89%EF%BC%9A%0A%E5%85%A7%E5%AE%B9%E8%AA%AA%E6%98%8E%EF%BC%9A%0A">意見回饋（寄信）</a>
+            <a class="about-link-btn" href="https://github.com/shinhann/GoodShot" target="_blank" rel="noopener noreferrer">GitHub 專案</a>
+          </div>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button type="button" id="btnHelpClose" class="primary" data-i18n="close">關閉</button>
       </div>
