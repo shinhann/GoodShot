@@ -46,6 +46,7 @@ export function createStartScreen(
         </div>
 
         <div class="start-screen-body">
+          <div class="start-privacy-badge">100% 本機處理・所有照片與資料都不會上傳伺服器</div>
           <div id="ssDraftBanner" class="start-draft-banner hidden">
             <span data-ss-i18n="draftFound">${t('draftFound')}</span>
             <button type="button" id="ssBtnRestoreDraft" class="primary">${t('draftRestore')}</button>

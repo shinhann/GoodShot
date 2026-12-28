@@ -1090,6 +1090,20 @@ select.ui-select {
   gap: 14px;
 }
 
+.start-privacy-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .start-screen-title {
   margin: 0;
   font-size: 22px;
@@ -2472,6 +2486,29 @@ select.ui-select {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+}
+
+.about-license {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--chip-bg);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.about-license a {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.about-license-note {
+  font-size: 11.5px;
+  opacity: 0.9;
 }
 
 /* Fullscreen Webcam Capture Modal */

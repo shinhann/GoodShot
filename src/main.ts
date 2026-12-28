@@ -1340,7 +1340,7 @@ const notifyChange = createChangeNotifier({
 });
 
 const paperModalController = initPaperModal({
-  onCreatePaper: ({ img, width, height, pattern }) => {
+  onCreatePaper: ({ img, width, height }) => {
     bgImage = img;
     origBgImage = img;
     paperMode = true;
@@ -1355,12 +1355,12 @@ const paperModalController = initPaperModal({
     selectedIds = [];
     updateHistoryButtons();
     zoomScale = null;
+    currentPenMode = 'pen';
+    applyPenModeRangeAndPreset();
+    selectColor('#3b82f6');
+    setTool('pen');
     notifyChange({ zoom: true, subbar: true, render: true, draft: true });
-    if (pattern === 'transparent') {
-      selectColor('#111827');
-      setTool('pen');
-    }
-    showToast('已建立空白計算紙（Ctrl+V 可貼上題目截圖）');
+    showToast('已建立空白計算紙（預設藍色畫筆，Ctrl+V 可貼上題目）');
   }
 });
 btnNewPaper.addEventListener('click', paperModalController.open);
@@ -2347,11 +2347,15 @@ const startScreen = createStartScreen(
       selectedIds = [];
       updateHistoryButtons();
       zoomScale = null;
+      currentPenMode = 'pen';
+      applyPenModeRangeAndPreset();
+      selectColor('#3b82f6');
+      setTool('pen');
       applyZoom();
       updateSubbar();
       render();
       scheduleAutoDraft();
-      showToast(t('toastPaperCreated'));
+      showToast('已建立空白計算紙（預設藍色畫筆，Ctrl+V 可貼上題目）');
     },
     onOpenPaperModal: () => btnNewPaper.click(),
     onDemo: () => {},

@@ -550,6 +550,11 @@ export function renderEditorTemplate(): string {
             <a class="about-link-btn" href="https://github.com/shinhann/GoodShot" target="_blank" rel="noopener noreferrer">GitHub 專案</a>
           </div>
         </div>
+        <div class="about-license">
+          <div>© 2026 蔡欣翰 Hsin-Han Tsai (Charlie)</div>
+          <div>本工具之設計與內容採 <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hant" target="_blank" rel="noopener noreferrer">創用 CC BY-NC-ND 4.0 國際授權條款</a>（姓名標示－非商業性－禁止改作）。</div>
+          <div class="about-license-note">使用者以 GoodShot 標註與匯出之圖片，其著作權仍歸原創作者所有。</div>
+        </div>
       </div>
 
       <div class="modal-actions">
