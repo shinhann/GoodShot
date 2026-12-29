@@ -371,7 +371,7 @@ export function drawStep(c: CanvasRenderingContext2D, obj: StepObject): void {
     c.shadowBlur = 6;
     c.fillStyle = obj.color;
     c.strokeStyle = getContrastStroke(obj.color);
-    c.lineWidth = Math.max(4, Math.round(obj.size * 0.1));
+    c.lineWidth = Math.max(3, Math.round(obj.size * 0.07));
     c.beginPath();
     c.arc(0, 0, r, 0, Math.PI * 2);
     c.fill();

@@ -63,3 +63,12 @@ export function recordRecentColor(color: string): string[] {
   }
   return next;
 }
+
+export function resetRecentColors(): string[] {
+  try {
+    localStorage.removeItem(RECENT_STORAGE_KEY);
+  } catch {
+    // 隱私模式忽略
+  }
+  return [...DEFAULT_QUICK_COLORS];
+}

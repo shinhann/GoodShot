@@ -1,6 +1,6 @@
 import { renderIcon, type IconName } from './icons';
 import { getContrastStroke } from '../core/colors';
-import { getRecentColors, PALETTE_36 } from '../core/ColorPalette';
+import { getRecentColors, PALETTE_36, resetRecentColors } from '../core/ColorPalette';
 import type { ToolType } from '../types/editor';
 import type { TranslationKey } from '../i18n/locales';
 
@@ -147,22 +147,34 @@ export function createMobileHud(
         <button type="button" id="mobBtnMoreEmoji" class="mob-emoji-btn mob-emoji-more" title="${t('moreEmojiTitle')}">${renderIcon('add', 20)}</button>
       </div>
 
-      <!-- Bottom-Left: Color Ball + Upward 36-Color Palette Drawer -->
+      <!-- Bottom-Left: Color Ball + 2-Layer Quick Row / Expandable 36-Color Drawer -->
       <div class="mob-bottom-left">
         <div id="mobColorDrawer" class="mob-color-drawer hidden">
-          <div class="palette-section-label" data-mob-i18n="paletteRecent">${t('paletteRecent')}</div>
-          <div id="mobRecentRow" class="mob-recent-row"></div>
-          <div class="palette-section-label" data-mob-i18n="paletteColors36">${t('paletteColors36')}</div>
-          <div class="palette-36-grid">
-            ${PALETTE_36.map(
-              (c) => `<button type="button" class="mob-swatch" data-mob-color="${c}" style="background:${c};" aria-label="${c}"></button>`
-            ).join('')}
+          <div id="mobColorQuickBar" class="mob-color-quick-bar">
+            <div id="mobRecentRow" class="mob-recent-row"></div>
+            <button type="button" id="mobBtnExpandPalette" class="mob-swatch mob-swatch-more" title="${t('moreColors')}" aria-label="${t('moreColors')}">
+              ${renderIcon('palette', 18)}
+            </button>
           </div>
-          <label class="palette-custom-btn" title="${t('customColor')}">
-            ${renderIcon('palette', 15)}
-            <span data-mob-i18n="customColor">${t('customColor')}</span>
-            <input type="color" id="mobColorPicker" value="#ef4444" />
-          </label>
+          <div id="mobPaletteExpanded" class="mob-palette-expanded hidden">
+            <div class="palette-section-label" data-mob-i18n="paletteColors36">${t('paletteColors36')}</div>
+            <div class="palette-36-grid">
+              ${PALETTE_36.map(
+                (c) => `<button type="button" class="mob-swatch" data-mob-color="${c}" style="background:${c};" aria-label="${c}"></button>`
+              ).join('')}
+            </div>
+            <div class="palette-footer">
+              <label class="palette-custom-btn" title="${t('customColor')}">
+                ${renderIcon('palette', 15)}
+                <span data-mob-i18n="customColor">${t('customColor')}</span>
+                <input type="color" id="mobColorPicker" value="#ef4444" />
+              </label>
+              <button type="button" id="mobBtnResetPalette" class="palette-reset-btn" title="${t('paletteReset')}">
+                ${renderIcon('restart_alt', 15)}
+                <span data-mob-i18n="paletteReset">${t('paletteReset')}</span>
+              </button>
+            </div>
+          </div>
         </div>
         <button type="button" id="mobColorBall" class="mob-color-ball" title="${t('mobColor')}" style="background:#ef4444;"></button>
       </div>
@@ -271,6 +283,10 @@ export function createMobileHud(
   });
 
   const mobRecentRow = host.querySelector('#mobRecentRow') as HTMLDivElement;
+  const mobBtnExpandPalette = host.querySelector('#mobBtnExpandPalette') as HTMLButtonElement;
+  const mobPaletteExpanded = host.querySelector('#mobPaletteExpanded') as HTMLDivElement;
+  const mobBtnResetPalette = host.querySelector('#mobBtnResetPalette') as HTMLButtonElement;
+
   const renderMobRecent = () => {
     const recent = getRecentColors();
     mobRecentRow.innerHTML = recent
@@ -284,9 +300,24 @@ export function createMobileHud(
         const c = btn.dataset.mobColor || '#ef4444';
         callbacks.onSelectColor(c);
         colorDrawer.classList.add('hidden');
+        mobPaletteExpanded.classList.add('hidden');
+        mobBtnExpandPalette.classList.remove('active');
       });
     });
   };
+
+  mobBtnExpandPalette.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = mobPaletteExpanded.classList.contains('hidden');
+    mobPaletteExpanded.classList.toggle('hidden', !willOpen);
+    mobBtnExpandPalette.classList.toggle('active', willOpen);
+  });
+
+  mobBtnResetPalette.addEventListener('click', (e) => {
+    e.stopPropagation();
+    resetRecentColors();
+    renderMobRecent();
+  });
 
   colorBall.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -295,15 +326,19 @@ export function createMobileHud(
     layerMenu.classList.add('hidden');
     callbacks.onCloseSubbar();
     renderMobRecent();
+    mobPaletteExpanded.classList.add('hidden');
+    mobBtnExpandPalette.classList.remove('active');
     colorDrawer.classList.toggle('hidden');
   });
 
-  colorDrawer.querySelectorAll<HTMLButtonElement>('[data-mob-color]').forEach((btn) => {
+  mobPaletteExpanded.querySelectorAll<HTMLButtonElement>('[data-mob-color]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const c = btn.dataset.mobColor || '#ef4444';
       callbacks.onSelectColor(c);
       colorDrawer.classList.add('hidden');
+      mobPaletteExpanded.classList.add('hidden');
+      mobBtnExpandPalette.classList.remove('active');
     });
   });
 

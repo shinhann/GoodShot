@@ -391,6 +391,10 @@ export function renderEditorTemplate(): string {
               <span data-i18n="customColor">自訂顏色</span>
               <input type="color" id="colorPicker" value="#ef4444" data-i18n-title="customColor" title="自訂顏色" />
             </label>
+            <button type="button" id="btnResetPalette" class="palette-reset-btn" data-i18n-title="paletteReset" title="還原預設">
+              ${renderIcon('restart_alt', 15)}
+              <span data-i18n="paletteReset">還原預設</span>
+            </button>
           </div>
         </div>
       </div>

@@ -69,7 +69,7 @@ import { createObjectContextMenu } from './ui/ObjectContextMenu';
 import { renderEditorTemplate } from './ui/EditorTemplate';
 import { initHelpModal } from './ui/HelpModal';
 import { initPaperModal } from './ui/PaperModal';
-import { getRecentColors, PALETTE_36, recordRecentColor } from './core/ColorPalette';
+import { getRecentColors, PALETTE_36, recordRecentColor, resetRecentColors } from './core/ColorPalette';
 import {
   canPromptInstall,
   initPwaInstall,
@@ -567,7 +567,7 @@ function updatePreviews(): void {
 
   stepPreviewCircle.style.background = currentColor;
   stepPreviewCircle.style.color = textCol;
-  stepPreviewCircle.style.border = `2.5px solid ${stroke}`;
+  stepPreviewCircle.style.border = `2px solid ${stroke}`;
   stepPreviewCircled.style.color = currentColor;
   stepPreviewCircled.style.textShadow = `0 0 2px ${stroke}`;
 
@@ -1202,6 +1202,9 @@ colorPicker.addEventListener('input', () => {
 });
 colorPicker.addEventListener('change', () => {
   renderQuickColorRow(recordRecentColor(colorPicker.value));
+});
+document.getElementById('btnResetPalette')?.addEventListener('click', () => {
+  renderQuickColorRow(resetRecentColors());
 });
 
 arrowStyleButtons.forEach((b) =>
@@ -2539,6 +2542,7 @@ async function applyLoadedImage(img: HTMLImageElement, toastMsg: string): Promis
   selectedIds = [];
   updateHistoryButtons();
   zoomScale = null;
+  setTool('arrow');
   applyZoom();
   updateSubbar();
   render();
@@ -2552,6 +2556,11 @@ async function handleScreenCapture(): Promise<void> {
     const img = await captureScreenToImage();
     if (img) {
       await applyLoadedImage(img, t('toastScreenCaptured'));
+      if (!isBgCropping) {
+        bgCropMode = 'rect';
+        bgCropRatio = 'free';
+        btnBgCrop.click();
+      }
     }
   } catch {
     showToast(t('toastScreenCaptureCanceled'));
