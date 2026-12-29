@@ -542,12 +542,14 @@ button:disabled {
 
 .mob-color-quick-bar {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 8px;
 }
 
 .mob-recent-row {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 8px;
 }
@@ -571,8 +573,8 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
 }
 
 .swatch {
@@ -2164,13 +2166,13 @@ select.ui-select {
 
   .mob-color-drawer {
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 10px 12px;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 10px;
     max-width: calc(100vw - 24px);
     width: max-content;
-    border-radius: 18px;
+    border-radius: 20px;
     background: var(--panel);
     backdrop-filter: blur(12px);
     border: 1px solid var(--border);
@@ -2400,10 +2402,21 @@ select.ui-select {
 
   .mob-color-drawer {
     flex-direction: row;
+    align-items: center;
     max-width: calc(100vw - 88px);
     overflow-x: auto;
     padding: 6px 10px;
     scrollbar-width: none;
+  }
+
+  .mob-color-quick-bar,
+  .mob-recent-row {
+    flex-direction: row;
+  }
+
+  .mob-palette-expanded {
+    padding-left: 10px;
+    padding-top: 0;
   }
 
   .mob-color-drawer::-webkit-scrollbar {

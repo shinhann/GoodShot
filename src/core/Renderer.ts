@@ -122,7 +122,8 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
   const len = Math.hypot(dx, dy);
   if (len < 6) return;
   const stroke = getContrastStroke(color);
-  const widthScale = (obj.width !== undefined ? obj.width : 8) / 8;
+  // 箭頭本體維持黃金比例；obj.width 滑桿改為專門控制外框粗細（0 = 無外框，100% 相容舊專案檔）
+  const borderWidth = Math.max(0, (obj.width !== undefined ? obj.width : 8) * 1.25);
 
   if (obj.cx !== undefined && obj.cy !== undefined) {
     const cx = obj.cx;
@@ -141,10 +142,10 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
     }
 
     if (style === 'tapered') {
-      const tailR = Math.max(1.8, len * 0.016 * widthScale);
-      const neckW = Math.max(6, len * 0.13 * widthScale);
-      const headL = Math.max(18, len * 0.34 * Math.max(0.75, widthScale));
-      const headW = Math.max(18, len * 0.34 * widthScale);
+      const tailR = Math.max(1.8, len * 0.016);
+      const neckW = Math.max(6, len * 0.13);
+      const headL = Math.max(18, len * 0.34);
+      const headW = Math.max(18, len * 0.34);
       const notch = headL * 0.32;
       const neckDist = Math.max(4, headL - notch);
       const neckTargetX = x2 - cosA * neckDist;
@@ -183,15 +184,17 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
       c.closePath();
 
       c.lineJoin = 'round';
-      c.strokeStyle = stroke;
-      c.lineWidth = Math.max(5, 10 * widthScale);
-      c.stroke();
+      if (borderWidth > 0) {
+        c.strokeStyle = stroke;
+        c.lineWidth = borderWidth;
+        c.stroke();
+      }
       c.shadowColor = 'transparent';
       c.fillStyle = color;
       c.fill();
     } else {
-      const sw = Math.max(2.5, len * 0.055 * widthScale);
-      const hl = Math.max(14, len * 0.28 * Math.max(0.75, widthScale));
+      const sw = Math.max(2.5, len * 0.055);
+      const hl = Math.max(14, len * 0.28);
       const wy = hl * 0.65;
       const baseX = x2 - cosA * hl;
       const baseY = y2 - sinA * hl;
@@ -208,10 +211,12 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
         c.lineTo(x2, y2);
         c.lineTo(baseX - perpX * wy, baseY - perpY * wy);
       };
-      path();
-      c.strokeStyle = stroke;
-      c.lineWidth = sw + Math.max(10, sw * 0.65);
-      c.stroke();
+      if (borderWidth > 0) {
+        path();
+        c.strokeStyle = stroke;
+        c.lineWidth = sw + borderWidth;
+        c.stroke();
+      }
       c.shadowColor = 'transparent';
       path();
       c.strokeStyle = color;
@@ -234,10 +239,10 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
   }
 
   if (style === 'tapered') {
-    const tailR = Math.max(1.8, len * 0.016 * widthScale);
-    const neckW = Math.max(6, len * 0.13 * widthScale);
-    const headL = Math.max(18, len * 0.34 * Math.max(0.75, widthScale));
-    const headW = Math.max(18, len * 0.34 * widthScale);
+    const tailR = Math.max(1.8, len * 0.016);
+    const neckW = Math.max(6, len * 0.13);
+    const headL = Math.max(18, len * 0.34);
+    const headW = Math.max(18, len * 0.34);
     const notch = headL * 0.32;
 
     c.beginPath();
@@ -250,15 +255,17 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
     c.closePath();
 
     c.lineJoin = 'round';
-    c.strokeStyle = stroke;
-    c.lineWidth = Math.max(5, 10 * widthScale);
-    c.stroke();
+    if (borderWidth > 0) {
+      c.strokeStyle = stroke;
+      c.lineWidth = borderWidth;
+      c.stroke();
+    }
     c.shadowColor = 'transparent';
     c.fillStyle = color;
     c.fill();
   } else {
-    const sw = Math.max(2.5, len * 0.055 * widthScale);
-    const hl = Math.max(14, len * 0.28 * Math.max(0.75, widthScale));
+    const sw = Math.max(2.5, len * 0.055);
+    const hl = Math.max(14, len * 0.28);
     const wy = hl * 0.65;
     c.lineCap = 'round';
     c.lineJoin = 'round';
@@ -271,10 +278,12 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
       c.lineTo(len, 0);
       c.lineTo(len - hl, wy);
     };
-    path();
-    c.strokeStyle = stroke;
-    c.lineWidth = sw + Math.max(10, sw * 0.65);
-    c.stroke();
+    if (borderWidth > 0) {
+      path();
+      c.strokeStyle = stroke;
+      c.lineWidth = sw + borderWidth;
+      c.stroke();
+    }
     c.shadowColor = 'transparent';
     path();
     c.strokeStyle = color;

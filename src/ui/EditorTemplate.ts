@@ -194,8 +194,8 @@ export function renderEditorTemplate(): string {
         <span data-i18n="arrowRounded">圓潤</span>
       </button>
       <div class="slider-wrap">
-        <span data-i18n="width">粗細</span>
-        <input type="range" id="arrowWidth" min="1" max="60" value="8" />
+        <span data-i18n="outlineWidth">描邊</span>
+        <input type="range" id="arrowWidth" min="0" max="48" value="8" />
         <span id="arrowWidthVal">8</span>
       </div>
       <button type="button" id="btnArrowShadow" class="style-preview-btn active" data-i18n="shadow" title="切換陰影">陰影</button>
