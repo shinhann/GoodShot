@@ -115,6 +115,10 @@ export function renderEditorTemplate(): string {
         <option value="ko">한국어</option>
       </select>
     </div>
+    <a href="./intro.html" target="_blank" rel="noopener noreferrer" class="mob-more-item intro-tour-link">
+      ${renderIcon('highlight', 20)}
+      <span data-i18n="featureTour">功能動畫導覽</span>
+    </a>
     <button type="button" id="btnMobHelp" class="mob-more-item">
       ${renderIcon('help', 20)}
       <span data-i18n="helpTitle">操作說明與手勢技巧</span>
@@ -143,6 +147,10 @@ export function renderEditorTemplate(): string {
     <div class="dropdown-wrap">
       <button type="button" id="btnHelpMenu" class="desk-island help-fab-btn" data-i18n-title="helpTitle" title="操作說明與語言">${renderIcon('help', 20)}</button>
       <div id="helpMenuPopover" class="dropdown-menu upward-menu hidden" style="min-width:200px;">
+        <a href="./intro.html" target="_blank" rel="noopener noreferrer" class="menu-link-item">
+          ${renderIcon('highlight', 18)}
+          <span data-i18n="featureTour">功能動畫導覽</span>
+        </a>
         <button type="button" id="btnHelp" style="justify-content:flex-start;">
           ${renderIcon('help', 18)}
           <span data-i18n="helpTitle">操作說明與快捷鍵</span>
@@ -652,7 +660,8 @@ export function renderEditorTemplate(): string {
           <div class="about-author-role">Google Certified Trainer</div>
           <p class="about-author-desc" data-i18n="aboutAuthorDesc">專為老師與學生打造的免費圖片標註與計算紙工具，讓教學講解、作業批改與想法分享更直覺。本工具與 Google Antigravity 協作開發。</p>
           <div class="about-links">
-            <a id="aboutFeedbackLink" class="about-link-btn primary" href="mailto:shinhann@shinhann.com" data-i18n="aboutFeedbackBtn">意見回饋（寄信）</a>
+            <a class="about-link-btn primary" href="./intro.html" target="_blank" rel="noopener noreferrer" data-i18n="featureTour">功能動畫導覽</a>
+            <a id="aboutFeedbackLink" class="about-link-btn" href="mailto:shinhann@shinhann.com" data-i18n="aboutFeedbackBtn">意見回饋（寄信）</a>
             <a class="about-link-btn" href="https://github.com/shinhann/GoodShot" target="_blank" rel="noopener noreferrer" data-i18n="aboutGithubBtn">GitHub 專案</a>
           </div>
         </div>

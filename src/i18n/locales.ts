@@ -363,7 +363,8 @@ export const zhHant = {
   copyObjPng: '複製透明 PNG',
   toastObjPngCopied: '已複製透明 PNG（可直接貼上到簡報或文件）',
   toastObjPngCopyFailed: '此瀏覽器不支援直接複製圖片，請改用「存透明 PNG」',
-  exportSelectionPng: '匯出選取物件（透明 PNG）'
+  exportSelectionPng: '匯出選取物件（透明 PNG）',
+  featureTour: '功能動畫導覽'
 } as const;
 
 export type TranslationKey = keyof typeof zhHant;
@@ -717,7 +718,8 @@ export const en: Record<TranslationKey, string> = {
   copyObjPng: 'Copy PNG',
   toastObjPngCopied: 'Transparent PNG copied (ready to paste)',
   toastObjPngCopyFailed: 'Image copy unsupported here — please use Save PNG',
-  exportSelectionPng: 'Export Selected (Transparent PNG)'
+  exportSelectionPng: 'Export Selected (Transparent PNG)',
+  featureTour: 'Feature Tour'
 };
 
 export const ja: Record<TranslationKey, string> = {
@@ -1069,7 +1071,8 @@ export const ja: Record<TranslationKey, string> = {
   copyObjPng: '透過PNGコピー',
   toastObjPngCopied: '透過 PNG をコピーしました（そのまま貼付可能）',
   toastObjPngCopyFailed: '画像コピー非対応です。「透過PNG保存」をご利用ください',
-  exportSelectionPng: '選択を書き出し（透過 PNG）'
+  exportSelectionPng: '選択を書き出し（透過 PNG）',
+  featureTour: '機能ツアー（アニメ）'
 };
 
 export const ko: Record<TranslationKey, string> = {
@@ -1421,7 +1424,8 @@ export const ko: Record<TranslationKey, string> = {
   copyObjPng: '투명 PNG 복사',
   toastObjPngCopied: '투명 PNG가 복사되었습니다 (바로 붙여넣기 가능)',
   toastObjPngCopyFailed: '이 브라우저는 이미지 복사를 지원하지 않습니다. 투명 PNG 저장을 사용하세요',
-  exportSelectionPng: '선택 개체 내보내기 (투명 PNG)'
+  exportSelectionPng: '선택 개체 내보내기 (투명 PNG)',
+  featureTour: '기능 애니메이션 투어'
 };
 
 export const TRANSLATIONS: Record<Locale, Record<TranslationKey, string>> = {

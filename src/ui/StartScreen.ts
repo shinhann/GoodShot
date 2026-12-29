@@ -119,6 +119,10 @@ export function createStartScreen(
               ${renderIcon('tune', 16)}
               <span data-ss-i18n="startMorePaper">${t('startMorePaper')}</span>
             </button>
+            <a href="./intro.html" target="_blank" rel="noopener noreferrer" class="style-preview-btn intro-tour-link">
+              ${renderIcon('highlight', 16)}
+              <span data-ss-i18n="featureTour">${t('featureTour')}</span>
+            </a>
             <button type="button" id="ssBtnDemo" class="style-preview-btn">
               <span data-ss-i18n="startDemo">${t('startDemo')}</span>
             </button>

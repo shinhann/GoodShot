@@ -233,6 +233,32 @@ button:hover:not(:disabled) {
   background: var(--hover-bg);
 }
 
+.intro-tour-link {
+  text-decoration: none;
+}
+
+.intro-tour-link:hover {
+  background: var(--hover-bg);
+}
+
+.menu-link-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+  transition: background-color 0.15s ease;
+}
+
+.menu-link-item:hover {
+  background: var(--hover-bg);
+}
+
 button.active {
   background: var(--accent-soft);
   border-color: rgba(59, 130, 246, 0.65);
