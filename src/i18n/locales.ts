@@ -356,6 +356,10 @@ export const zhHant = {
   eraserPartialTitle: '像橡皮擦一樣只擦掉鉛筆／鋼筆／畫筆／螢光筆的一小段',
   outlineWidth: '描邊',
   exportObjPng: '存透明 PNG',
+  pngMenuLabel: '透明 PNG',
+  copyObjPng: '複製透明 PNG',
+  toastObjPngCopied: '已複製透明 PNG（可直接貼上到簡報或文件）',
+  toastObjPngCopyFailed: '此瀏覽器不支援直接複製圖片，請改用「存透明 PNG」',
   exportSelectionPng: '匯出選取物件（透明 PNG）'
 } as const;
 
@@ -703,6 +707,10 @@ export const en: Record<TranslationKey, string> = {
   eraserPartialTitle: 'Erase only part of pen, fountain, pencil, or highlighter strokes',
   outlineWidth: 'Outline',
   exportObjPng: 'Save PNG',
+  pngMenuLabel: 'PNG',
+  copyObjPng: 'Copy PNG',
+  toastObjPngCopied: 'Transparent PNG copied (ready to paste)',
+  toastObjPngCopyFailed: 'Image copy unsupported here — please use Save PNG',
   exportSelectionPng: 'Export Selected (Transparent PNG)'
 };
 
@@ -1048,6 +1056,10 @@ export const ja: Record<TranslationKey, string> = {
   eraserPartialTitle: 'ペン・万年筆・鉛筆・蛍光ペンの一部だけを消去します',
   outlineWidth: '縁取り',
   exportObjPng: '透過PNG保存',
+  pngMenuLabel: '透過 PNG',
+  copyObjPng: '透過PNGコピー',
+  toastObjPngCopied: '透過 PNG をコピーしました（そのまま貼付可能）',
+  toastObjPngCopyFailed: '画像コピー非対応です。「透過PNG保存」をご利用ください',
   exportSelectionPng: '選択を書き出し（透過 PNG）'
 };
 
@@ -1393,6 +1405,10 @@ export const ko: Record<TranslationKey, string> = {
   eraserPartialTitle: '펜, 만년필, 연필, 형광펜의 일부만 지웁니다',
   outlineWidth: '외곽선',
   exportObjPng: '투명 PNG',
+  pngMenuLabel: '투명 PNG',
+  copyObjPng: '투명 PNG 복사',
+  toastObjPngCopied: '투명 PNG가 복사되었습니다 (바로 붙여넣기 가능)',
+  toastObjPngCopyFailed: '이 브라우저는 이미지 복사를 지원하지 않습니다. 투명 PNG 저장을 사용하세요',
   exportSelectionPng: '선택 개체 내보내기 (투명 PNG)'
 };
 

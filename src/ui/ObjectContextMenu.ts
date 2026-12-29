@@ -3,6 +3,7 @@ import type { TranslationKey } from '../i18n/locales';
 
 export interface ObjectContextMenuCallbacks {
   onDuplicate: () => void;
+  onCopyPng?: () => void;
   onExportPng?: () => void;
   onLayer: (dir: 'up' | 'down' | 'top') => void;
   onOpenSettings: () => void;
@@ -27,8 +28,12 @@ export function createObjectContextMenu(
         ${renderIcon('content_copy', 18)}
         <span data-ctx-i18n="duplicate">${t('duplicate')}</span>
       </button>
-      <button type="button" class="obj-ctx-btn" data-ctx="exportPng" title="${t('exportSelectionPng')}">
+      <button type="button" class="obj-ctx-btn" data-ctx="copyPng" title="${t('copyObjPng')}">
         ${renderIcon('sticker', 18)}
+        <span data-ctx-i18n="copyObjPng">${t('copyObjPng')}</span>
+      </button>
+      <button type="button" class="obj-ctx-btn" data-ctx="exportPng" title="${t('exportSelectionPng')}">
+        ${renderIcon('download', 18)}
         <span data-ctx-i18n="exportObjPng">${t('exportObjPng')}</span>
       </button>
       <button type="button" class="obj-ctx-btn" data-ctx="up" title="${t('layerUp')}">
@@ -84,6 +89,9 @@ export function createObjectContextMenu(
       if (action === 'duplicate') {
         hide();
         callbacks.onDuplicate();
+      } else if (action === 'copyPng') {
+        hide();
+        callbacks.onCopyPng?.();
       } else if (action === 'exportPng') {
         hide();
         callbacks.onExportPng?.();

@@ -126,6 +126,9 @@ const btnLayerTop = document.getElementById('btnLayerTop') as HTMLButtonElement;
 const btnLayerUp = document.getElementById('btnLayerUp') as HTMLButtonElement;
 const btnLayerDown = document.getElementById('btnLayerDown') as HTMLButtonElement;
 const btnLayerDuplicate = document.getElementById('btnLayerDuplicate') as HTMLButtonElement;
+const btnLayerPngMenu = document.getElementById('btnLayerPngMenu') as HTMLButtonElement | null;
+const layerPngMenu = document.getElementById('layerPngMenu') as HTMLDivElement | null;
+const btnLayerCopyPng = document.getElementById('btnLayerCopyPng') as HTMLButtonElement | null;
 const btnLayerExportPng = document.getElementById('btnLayerExportPng') as HTMLButtonElement;
 const btnLayerBottom = document.getElementById('btnLayerBottom') as HTMLButtonElement;
 
@@ -563,7 +566,7 @@ function updatePreviews(): void {
 
   stepPreviewCircle.style.background = currentColor;
   stepPreviewCircle.style.color = textCol;
-  stepPreviewCircle.style.border = `1.5px solid ${stroke}`;
+  stepPreviewCircle.style.border = `2.5px solid ${stroke}`;
   stepPreviewCircled.style.color = currentColor;
   stepPreviewCircled.style.textShadow = `0 0 2px ${stroke}`;
 
@@ -626,10 +629,12 @@ function updateSubbar(): void {
   if (selectedId !== lastSelectedIdForSubbar) {
     if (selectedId) deskSubbarDismissed = false;
     layerOrderMenu?.classList.add('hidden');
+    layerPngMenu?.classList.add('hidden');
     lastSelectedIdForSubbar = selectedId;
   }
   if (!sel || isBgCropping || isImageCropping) {
     layerOrderMenu?.classList.add('hidden');
+    layerPngMenu?.classList.add('hidden');
   }
 
   layerOptions.classList.toggle('hidden', !sel || isBgCropping || isImageCropping);
@@ -806,13 +811,34 @@ function updateSubbar(): void {
   syncMobileStrip();
 }
 
+function autoResizeTextOverlay(): void {
+  const rect = canvas.getBoundingClientRect();
+  const maxWidth = Math.max(180, Math.min(560, rect.width - 16, window.innerWidth - 24));
+  const maxHeight = Math.max(120, Math.min(360, window.innerHeight * 0.45));
+  textOverlay.style.width = 'auto';
+  textOverlay.style.height = 'auto';
+  const lines = (textOverlay.value || ' ').split('\n');
+  const longestLen = lines.reduce((m, l) => Math.max(m, l.length), 0);
+  const fs = parseFloat(textOverlay.style.fontSize) || 18;
+  const estWidth = Math.max(180, Math.min(maxWidth, longestLen * fs * 1.08 + 36));
+  textOverlay.style.width = `${Math.round(estWidth)}px`;
+  const targetHeight = Math.max(44, Math.min(maxHeight, textOverlay.scrollHeight + 4));
+  textOverlay.style.height = `${Math.round(targetHeight)}px`;
+  const curLeft = parseFloat(textOverlay.style.left) || 8;
+  const curTop = parseFloat(textOverlay.style.top) || 8;
+  const clampedLeft = Math.max(8, Math.min(Math.max(8, rect.width - estWidth - 8), curLeft));
+  const clampedTop = Math.max(8, Math.min(Math.max(8, rect.height - targetHeight - 8), curTop));
+  textOverlay.style.left = `${Math.round(clampedLeft)}px`;
+  textOverlay.style.top = `${Math.round(clampedTop)}px`;
+}
+
 function openTextEditor(obj: AnnotationObject & { type: 'text' }): void {
   editingTextId = obj.id;
   const rect = canvas.getBoundingClientRect();
   const scaleX = rect.width / canvas.width;
   const scaleY = rect.height / canvas.height;
   textOverlay.value = obj.text || '';
-  const maxLeft = Math.max(8, rect.width - 170);
+  const maxLeft = Math.max(8, rect.width - 188);
   const maxTop = Math.max(8, rect.height - 54);
   const clampedLeft = Math.max(8, Math.min(maxLeft, obj.x * scaleX));
   const clampedTop = Math.max(8, Math.min(maxTop, obj.y * scaleY));
@@ -821,11 +847,14 @@ function openTextEditor(obj: AnnotationObject & { type: 'text' }): void {
   textOverlay.style.fontSize = `${Math.max(16, obj.fontSize * scaleY)}px`;
   textOverlay.style.fontFamily = obj.fontFamily || currentFontFamily;
   textOverlay.classList.remove('hidden');
+  autoResizeTextOverlay();
   document.body.classList.add('mobile-text-editing');
   mobileHud?.closePopovers();
   document.body.classList.remove('mobile-subbar-open');
   textOverlay.focus();
 }
+
+textOverlay.addEventListener('input', autoResizeTextOverlay);
 
 function closeTextEditor(commit: boolean): void {
   if (!editingTextId) return;
@@ -1012,12 +1041,14 @@ layerOrderMenu?.addEventListener('click', (e) => e.stopPropagation());
 btnLayerTop.addEventListener('click', () => {
   applyLayerOrder('top');
   layerOrderMenu?.classList.add('hidden');
+  layerPngMenu?.classList.add('hidden');
 });
 btnLayerUp.addEventListener('click', () => applyLayerOrder('up'));
 btnLayerDown.addEventListener('click', () => applyLayerOrder('down'));
 btnLayerBottom.addEventListener('click', () => {
   applyLayerOrder('bottom');
   layerOrderMenu?.classList.add('hidden');
+  layerPngMenu?.classList.add('hidden');
 });
 
 function duplicateSelectedObject(): void {
@@ -1060,8 +1091,38 @@ function exportSelectedObjectPng(): void {
   showToast(t('toastDlPng'));
 }
 
+async function copySelectedObjectPng(): Promise<void> {
+  const out = getSelectedExportCanvas();
+  if (!out) return;
+  try {
+    if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+      throw new Error('ClipboardItem unsupported');
+    }
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      out.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png');
+    });
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    showToast(t('toastObjPngCopied'));
+  } catch {
+    showToast(t('toastObjPngCopyFailed'));
+  }
+}
+
 btnLayerDuplicate.addEventListener('click', duplicateSelectedObject);
-btnLayerExportPng.addEventListener('click', exportSelectedObjectPng);
+btnLayerPngMenu?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  layerOrderMenu?.classList.add('hidden');
+  layerPngMenu?.classList.toggle('hidden');
+});
+layerPngMenu?.addEventListener('click', (e) => e.stopPropagation());
+btnLayerCopyPng?.addEventListener('click', () => {
+  layerPngMenu?.classList.add('hidden');
+  void copySelectedObjectPng();
+});
+btnLayerExportPng.addEventListener('click', () => {
+  layerPngMenu?.classList.add('hidden');
+  exportSelectedObjectPng();
+});
 
 // Toolbar & Subbar Bindings
 toolButtons.forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool as ToolType)));
@@ -1678,6 +1739,7 @@ subbarEl.addEventListener('click', (e) => {
   if (!btn) return;
   if (
     btn.id === 'btnLayerOrder' ||
+    btn.id === 'btnLayerPngMenu' ||
     btn.id === 'btnLayerUp' ||
     btn.id === 'btnLayerDown'
   ) {
@@ -1980,6 +2042,7 @@ document.addEventListener('click', () => {
   colorPopover.classList.add('hidden');
   helpMenuPopover?.classList.add('hidden');
   layerOrderMenu?.classList.add('hidden');
+  layerPngMenu?.classList.add('hidden');
 });
 
 const fileLoader = initFileLoader({
@@ -2321,6 +2384,9 @@ const objContextMenu = createObjectContextMenu(
   objContextMenuHost,
   {
     onDuplicate: duplicateSelectedObject,
+    onCopyPng: () => {
+      void copySelectedObjectPng();
+    },
     onExportPng: exportSelectedObjectPng,
     onLayer: (dir) => applyLayerOrder(dir),
     onOpenSettings: () => {

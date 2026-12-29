@@ -166,7 +166,13 @@ export function renderEditorTemplate(): string {
     <!-- 選取物件時的複製與圖層順序（二階層） -->
     <div id="layerOptions" class="group hidden" style="gap:4px;">
       <button type="button" id="btnLayerDuplicate" class="style-preview-btn" data-i18n-title="duplicate" title="複製 (Ctrl+D)">${renderIcon('content_copy', 15)}<span data-i18n="duplicate">複製</span></button>
-      <button type="button" id="btnLayerExportPng" class="style-preview-btn" data-i18n-title="exportSelectionPng" title="匯出選取物件（透明 PNG）">${renderIcon('sticker', 15)}<span data-i18n="exportObjPng">存透明 PNG</span></button>
+      <div class="dropdown-wrap layer-order-wrap">
+        <button type="button" id="btnLayerPngMenu" class="style-preview-btn" data-i18n-title="exportSelectionPng" title="匯出選取物件（透明 PNG）">${renderIcon('sticker', 15)}<span data-i18n="pngMenuLabel">透明 PNG</span></button>
+        <div id="layerPngMenu" class="dropdown-menu upward-menu layer-order-menu hidden">
+          <button type="button" id="btnLayerCopyPng" class="layer-menu-item">${renderIcon('content_copy', 16)}<span data-i18n="copyObjPng">複製透明 PNG</span></button>
+          <button type="button" id="btnLayerExportPng" class="layer-menu-item">${renderIcon('download', 16)}<span data-i18n="exportObjPng">存透明 PNG</span></button>
+        </div>
+      </div>
       <div class="dropdown-wrap layer-order-wrap">
         <button type="button" id="btnLayerOrder" class="style-preview-btn" data-i18n-title="layerOrderTitle" title="圖層順序">${renderIcon('layers', 15)}<span data-i18n="layerOrder">順序</span></button>
         <div id="layerOrderMenu" class="dropdown-menu upward-menu layer-order-menu hidden">
