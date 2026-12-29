@@ -1,86 +1,116 @@
-# GoodShot — 截圖標註與計算紙編輯器 / Screenshot Annotator & Scratchpad
+# GoodShot — Screenshot Annotator & Scratchpad
 
-一款**完全免費、免登入、支援離線安裝（PWA）**的網頁截圖標註與數學／筆記計算紙工具，採用 **Vite + TypeScript** 模組化架構開發。
+**English** | [繁體中文](./README.zh-TW.md)
 
----
+> **Mark it up, share your thoughts.**  
+> A free, login-free, offline-ready (PWA) screenshot/photo annotator and grid/dot scratchpad built for teachers, students, and everyday visual communication — **100% client-side, zero server uploads**.
 
-## ✨ 主要功能 (Features)
-
-* **多種載入與計算紙模式**：
-  * 支援上傳圖片、拖曳檔案、`Ctrl+V` 貼上剪貼簿截圖。
-  * **空白計算紙模式**：可建立純白紙、方格紙、點點紙（支援 A4 直/橫式與 16:9），在計算紙上按 `Ctrl+V` 會將題目截圖以**可移動／縮放的貼圖**貼入，下方直接手寫算式。
-* **完整標註與遮蔽工具**：
-  * **箭頭**：漸粗／圓潤樣式、粗細調整、立體陰影。
-  * **幾何圖形**：矩形、圓角矩形、圓形／橢圓、直線（純框線、支援 `Shift` 鎖定、虛線、陰影與**聚光燈外部調暗**效果）。
-  * **文字與順序**：膠囊底色／描邊文字（皆含陰影）、4 款字型、實心圓／帶圈數字（①②③）自動遞增。
-  * **畫筆與螢光筆**：觸控筆感壓與滑鼠速度模擬筆鋒；螢光筆採正片疊底不遮蓋文字，按住 `Shift` 可畫直線。
-  * **遮蔽工具**：方形／圓形馬賽克與模糊遮蔽。
-  * **貼圖編輯**：支援矩形／不規則裁切、還原原圖、90° 旋轉與左下角自由旋轉（±5° 自動微吸附）。
-* **主流軟體操作邏輯**：
-  * 物件前後圖層順序（置頂／上移／下移／置底）、`Ctrl+C`/`V`/`D` 快速複製、套索群組縮放平移、Undo/Redo（含底圖裁切與旋轉）。
-  * `Space + 拖曳` 平移畫布、`Ctrl + 滾輪` 縮放、雙指觸控縮放。
-* **專案檔與多格式匯出**：
-  * 儲存／載入 `.goodshot` 非破壞性專案檔（含 `IndexedDB` 自動草稿暫存）。
-  * 支援一鍵複製圖片、**PNG / JPG / WebP / PDF** 匯出與 Base64 複製。
-* **多國語言（i18n）**：繁體中文、English、日本語、한국어。
+🌐 **Live App**: [https://goodshot.shinhann.com](https://goodshot.shinhann.com)  
+📐 **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) | [繁體中文](./ARCHITECTURE.zh-TW.md)
 
 ---
 
-## ⌨️ 快捷鍵一覽 (Shortcuts)
+## ✨ Features
 
-| 快捷鍵 | 功能 | 快捷鍵 | 功能 |
+### Flexible Input & Scratchpad Modes
+- **Multiple ways to start**: Upload files, drag & drop, paste from clipboard (`Ctrl+V`), **capture screen** (automatically enters crop mode right after capture), or snap a photo with your camera.
+- **Blank Scratchpad Mode**: Create plain, grid, or dot paper (A4 portrait/landscape and 16:9). Pasting screenshots onto paper inserts them as movable, resizable stickers so you can work directly underneath.
+- **Built-in Demo Canvas**: Jump straight into a curated 4-card example canvas (desktop 16:9 / mobile 9:16) to try out tools immediately.
+
+### Annotation, Drawing & Redaction Tools
+- **Arrow** *(default tool when loading an image)*: Tapered wedge or rounded styles, adjustable border width, and drop shadow.
+- **Shapes & Sticky Notes**: Rectangle, rounded rectangle, circle/ellipse, line, fill options, dashed strokes, `Shift` axis/aspect lock, drop shadow, and **spotlight dim**.
+- **Text & Step Numbers**: Pill-background or outlined text with drop shadow, adjustable outline width, **auto-resizing multiline edit box**, multiple fonts including Zhuyin (`Bpmf Iansui`), plus auto-incrementing filled/outlined step numbers (①②③).
+- **Brushes & Eraser**: Uniform normal pen, pressure/velocity-sensitive fountain nib, 35° chisel-tip highlighter (`Shift` for straight lines, multiply blend), and partial stroke eraser with a circular cursor.
+- **Emoji Stickers**: Quick emoji picks and a full emoji picker with rotation support.
+- **Privacy Redaction**: Rectangular and circular mosaic / blur masks.
+
+### Cropping, Selection & Color System
+- **Freehand & Rectangular Crop**: Scissors icon and cursor for freehand cropping with a 2.2× magnifier loupe. White sticker border and drop shadow are enabled by default after cropping and can be toggled off anytime.
+- **Rotation & Layering**: 90° rotate and free rotation handle with ±5° snapping, plus Bring to Front / Forward / Backward / Send to Back.
+- **Lasso Multi-Selection & Transparent PNG Export**: Select one or multiple objects and right-click to duplicate, **copy transparent PNG**, or **save transparent PNG** for stickers and reuse.
+- **36-Color Palette & Memory**: Shared 36-color swatch grid (9 hues × 4 lightness steps), balanced dark/light border contrast, automatic recent-color memory (up to 6 quick colors in `localStorage`), and a one-click reset to defaults. Mobile uses a clean 2-layer vertical color bar with an enlarged 6×6 touch grid.
+
+### Projects, Export, PWA & Languages
+- **Non-Destructive Projects**: Save/load `.goodshot` project files, with automatic `IndexedDB` draft recovery.
+- **Multi-Format Export**: One-click clipboard copy, **PNG / JPG / WebP / PDF** export, and Base64 copy.
+- **Offline PWA Install**: Installable on desktop and mobile browsers (see in-app **Help → Install as App** guide).
+- **i18n (4 Locales)**: Traditional Chinese (`zh-TW`), English (`en`), Japanese (`ja`), and Korean (`ko`).
+
+---
+
+## ⌨️ Keyboard Shortcuts
+
+| Shortcut | Action | Shortcut | Action |
 | :--- | :--- | :--- | :--- |
-| `V` | 選取 / 移動 | `P` | 畫筆 / 螢光筆 |
-| `Q` | 套索多選 | `M` | 馬賽克 / 模糊遮蔽 |
-| `A` | 箭頭 | `E` | 橡皮擦 |
-| `R` / `O` / `L` | 矩形 / 圓形 / 直線 | `Ctrl + Z` / `Y` | 復原 / 重做 |
-| `T` | 文字 | `Ctrl + D` | 快速複製選取物件 |
-| `N` | 號碼順序 | `Ctrl + ]` / `[` | 圖層上移 / 下移 |
-| `Space + 拖曳` | 平移畫布 | `Ctrl + 滾輪` | 縮放畫布 |
+| `V` | Select / Move | `P` | Pen / Highlighter |
+| `Q` | Lasso multi-select | `M` | Mosaic / Blur mask |
+| `A` | Arrow | `E` | Eraser |
+| `R` / `O` / `L` | Rectangle / Circle / Line | `Ctrl + Z` / `Y` | Undo / Redo |
+| `T` | Text | `Ctrl + D` | Duplicate selected object(s) |
+| `N` | Step number | `Ctrl + ]` / `[` | Bring forward / Send backward |
+| `Space + Drag` | Pan canvas | `Ctrl + Wheel` | Zoom canvas |
 
 ---
 
-## 🚀 本地開發與測試 (Development)
+## 🚀 Development & Testing
 
 ```bash
-npm install          # 安裝依賴
-npm run dev          # 啟動開發伺服器
-npm run typecheck    # TypeScript 型別檢查
-npm test             # 執行 Vitest 單元測試
-npm run build        # 建置正式版 (dist/)
+npm install          # Install dependencies
+npm run dev          # Start Vite dev server
+npm run typecheck    # TypeScript type check
+npm test             # Run Vitest unit tests
+npm run build        # Build production bundle (dist/)
 ```
 
 ---
 
-## 🌐 GitHub Pages 自動部署
+## 🌐 Deployment & Custom Domain
 
-本專案已內建 `.github/workflows/deploy.yml`：
-1. 將程式碼推送至 GitHub Repository 的 `main` 分支。
-2. 到 GitHub Repository 的 **Settings → Pages → Source** 選擇 **GitHub Actions**。
-3. 每次推送後即會自動完成型別檢查、單元測試與部署。
+The repository includes [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) for automated GitHub Pages deployment:
+
+1. Push changes to `main`.
+2. GitHub Actions runs `npm ci`, `npm run typecheck && npm test`, and `npm run build`.
+3. `dist/` is deployed via `actions/deploy-pages@v4`.
+4. [`public/CNAME`](./public/CNAME) configures the custom domain **`goodshot.shinhann.com`**, and Vite builds with `base: './'` so relative assets work seamlessly across domains.
+
+> **Note**: Because browser storage (`localStorage` and `IndexedDB`) is isolated per origin, drafts and recent colors do not transfer automatically between `shinhann.github.io` and `goodshot.shinhann.com`. Reinstall the PWA from `https://goodshot.shinhann.com`.
 
 ---
 
-## 🔌 Google Apps Script (GAS) 嵌入式串接範例 (`?mode=embed`)
+## 🔌 Embedding & GAS Integration (`?mode=embed`)
 
-外部系統（如 GAS 類 Padlet 專案）可透過 `iframe` 或 `window.open` 開啟 `?mode=embed`，並使用 `postMessage` 傳入 Base64 圖片、接收編輯完成結果（完全避開 Google Drive CORS 限制）：
+External apps (such as Google Apps Script projects) can open GoodShot via `iframe` or `window.open` with `?mode=embed` and exchange Base64 image Data URLs through `postMessage` (avoiding Google Drive CORS issues):
 
 ```html
 <script>
-  const editorWin = window.open('https://YOUR_DOMAIN/goodshot/?mode=embed', 'goodshot', 'width=1100,height=760');
+  const editorWin = window.open(
+    'https://goodshot.shinhann.com/?mode=embed&parentOrigin=' + encodeURIComponent(window.location.origin),
+    'goodshot',
+    'width=1100,height=760'
+  );
 
-  // 1. 編輯器開啟後，將 Google Drive 讀出的 Base64 Data URL 傳入
+  // 1. Send a Base64 image Data URL after the editor opens
   setTimeout(() => {
     editorWin.postMessage({ type: 'GOODSHOT_LOAD_IMAGE', dataUrl: 'data:image/png;base64,...' }, '*');
   }, 800);
 
-  // 2. 接收使用者按下「完成並回傳」後的 PNG Base64
+  // 2. Receive the annotated PNG Data URL when the user clicks Save & Return
   window.addEventListener('message', (event) => {
     if (event.data?.type === 'GOODSHOT_SAVE_IMAGE') {
       const editedDataUrl = event.data.dataUrl;
-      // 呼叫 GAS 後端儲存回 Google Drive
+      // Pass back to Google Apps Script backend to save to Google Drive
       google.script.run.saveEditedImage(editedDataUrl);
     }
   });
 </script>
 ```
+
+---
+
+## 👤 Author & License
+
+- **Author**: 蔡欣翰 Hsin-Han Tsai (Charlie) — Google Certified Trainer
+- **Email**: [shinhann@shinhann.com](mailto:shinhann@shinhann.com)
+- **License**: [Creative Commons BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+- **Credits**: Built in collaboration with **Google Antigravity**.
