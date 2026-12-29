@@ -13,7 +13,8 @@ export interface MobileHudCallbacks {
   onOpenMore: () => void;
   onToggleTune: () => void;
   onCloseSubbar: () => void;
-  onSelectColor: (color: string) => void;
+  onSelectColor: (color: string, commit?: boolean) => void;
+  onResetPalette?: () => void;
   onSelectTool: (tool: ToolType) => void;
   onSelectEmoji: (emoji: string) => void;
   onOpenEmojiPicker: () => void;
@@ -241,13 +242,32 @@ export function createMobileHud(
   let lastState: MobileStripState | null = null;
   let isDraggingWidth = false;
   let currentT = t;
+  let currentColor = '#ef4444';
+
+  const mobRecentRow = host.querySelector('#mobRecentRow') as HTMLDivElement;
+  const mobBtnExpandPalette = host.querySelector('#mobBtnExpandPalette') as HTMLButtonElement;
+  const mobPaletteExpanded = host.querySelector('#mobPaletteExpanded') as HTMLDivElement;
+  const mobBtnResetPalette = host.querySelector('#mobBtnResetPalette') as HTMLButtonElement;
+  const mobCustomColorLabel = host.querySelector('.palette-custom-btn') as HTMLLabelElement | null;
+
+  const collapsePalette = () => {
+    colorDrawer.classList.remove('is-expanded');
+    mobPaletteExpanded.classList.add('hidden');
+    mobBtnExpandPalette.classList.remove('active');
+  };
 
   const closePopovers = () => {
     colorDrawer.classList.add('hidden');
+    collapsePalette();
     toolGrid.classList.add('hidden');
     emojiTray.classList.add('hidden');
     layerMenu.classList.add('hidden');
   };
+
+  // Prevent clicks inside the drawer (especially the native <input type="color"> label/input)
+  // from bubbling to the document click handler and immediately hiding the drawer before iOS/Android
+  // can open the system color picker.
+  colorDrawer.addEventListener('click', (e) => e.stopPropagation());
 
   btnStart.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -282,27 +302,21 @@ export function createMobileHud(
     callbacks.onShare();
   });
 
-  const mobRecentRow = host.querySelector('#mobRecentRow') as HTMLDivElement;
-  const mobBtnExpandPalette = host.querySelector('#mobBtnExpandPalette') as HTMLButtonElement;
-  const mobPaletteExpanded = host.querySelector('#mobPaletteExpanded') as HTMLDivElement;
-  const mobBtnResetPalette = host.querySelector('#mobBtnResetPalette') as HTMLButtonElement;
-
   const renderMobRecent = () => {
     const recent = getRecentColors();
+    const cur = currentColor.toLowerCase();
     mobRecentRow.innerHTML = recent
       .map(
-        (c) => `<button type="button" class="mob-swatch" data-mob-color="${c}" style="background:${c};" aria-label="${c}"></button>`
+        (c) => `<button type="button" class="mob-swatch${c.toLowerCase() === cur ? ' active' : ''}" data-mob-color="${c}" style="background:${c};" aria-label="${c}"></button>`
       )
       .join('');
     mobRecentRow.querySelectorAll<HTMLButtonElement>('[data-mob-color]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const c = btn.dataset.mobColor || '#ef4444';
-        callbacks.onSelectColor(c);
+        callbacks.onSelectColor(c, true);
         colorDrawer.classList.add('hidden');
-        colorDrawer.classList.remove('is-expanded');
-        mobPaletteExpanded.classList.add('hidden');
-        mobBtnExpandPalette.classList.remove('active');
+        collapsePalette();
       });
     });
   };
@@ -317,7 +331,11 @@ export function createMobileHud(
 
   mobBtnResetPalette.addEventListener('click', (e) => {
     e.stopPropagation();
-    resetRecentColors();
+    if (callbacks.onResetPalette) {
+      callbacks.onResetPalette();
+    } else {
+      resetRecentColors();
+    }
     renderMobRecent();
   });
 
@@ -328,9 +346,7 @@ export function createMobileHud(
     layerMenu.classList.add('hidden');
     callbacks.onCloseSubbar();
     renderMobRecent();
-    colorDrawer.classList.remove('is-expanded');
-    mobPaletteExpanded.classList.add('hidden');
-    mobBtnExpandPalette.classList.remove('active');
+    collapsePalette();
     colorDrawer.classList.toggle('hidden');
   });
 
@@ -338,16 +354,17 @@ export function createMobileHud(
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const c = btn.dataset.mobColor || '#ef4444';
-      callbacks.onSelectColor(c);
+      callbacks.onSelectColor(c, true);
       colorDrawer.classList.add('hidden');
-      colorDrawer.classList.remove('is-expanded');
-      mobPaletteExpanded.classList.add('hidden');
-      mobBtnExpandPalette.classList.remove('active');
+      collapsePalette();
     });
   });
 
   colorPicker.addEventListener('input', () => {
-    callbacks.onSelectColor(colorPicker.value);
+    callbacks.onSelectColor(colorPicker.value, false);
+  });
+  colorPicker.addEventListener('change', () => {
+    callbacks.onSelectColor(colorPicker.value, true);
   });
 
   toolFab.addEventListener('click', (e) => {
@@ -621,10 +638,12 @@ export function createMobileHud(
       });
     },
     setColor: (color: string) => {
+      currentColor = color;
+      const cur = color.toLowerCase();
       colorBall.style.background = color;
       colorPicker.value = color;
       host.querySelectorAll<HTMLButtonElement>('[data-mob-color]').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.mobColor === color);
+        btn.classList.toggle('active', (btn.dataset.mobColor || '').toLowerCase() === cur);
       });
       if (lastState) {
         lastState = { ...lastState, color };
@@ -656,6 +675,10 @@ export function createMobileHud(
         const key = el.dataset.mobI18n as TranslationKey;
         if (key) el.textContent = tr(key);
       });
+      mobBtnExpandPalette.title = tr('moreColors');
+      mobBtnExpandPalette.setAttribute('aria-label', tr('moreColors'));
+      if (mobCustomColorLabel) mobCustomColorLabel.title = tr('customColor');
+      mobBtnResetPalette.title = tr('paletteReset');
       shareLabel.textContent = tr(isEmbed ? 'mobEmbedSave' : 'mobShare');
       if (lastState) updateCenterCapsule(lastState);
     }

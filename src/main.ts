@@ -1173,35 +1173,39 @@ function renderPalette36Grid(): void {
 renderQuickColorRow(getRecentColors());
 renderPalette36Grid();
 
-function selectColor(color: string): void {
+let colorPickerHistorySaved = false;
+
+function selectColor(color: string, commit = true): void {
   currentColor = color;
   colorPicker.value = currentColor;
-  const recent = recordRecentColor(currentColor);
-  renderQuickColorRow(recent);
-  syncSwatchActiveState();
+  if (commit) {
+    renderQuickColorRow(recordRecentColor(currentColor));
+  } else {
+    syncSwatchActiveState();
+  }
   const sel = objects.find((o) => o.id === selectedId);
   if (sel && 'color' in sel) {
-    saveHistory();
+    if (commit) {
+      if (!colorPickerHistorySaved && sel.color !== currentColor) saveHistory();
+      colorPickerHistorySaved = false;
+    } else if (!colorPickerHistorySaved && sel.color !== currentColor) {
+      saveHistory();
+      colorPickerHistorySaved = true;
+    }
     sel.color = currentColor;
     render();
+  } else if (commit) {
+    colorPickerHistorySaved = false;
   }
   updatePreviews();
   mobileHud?.setColor(currentColor);
 }
 
 colorPicker.addEventListener('input', () => {
-  currentColor = colorPicker.value;
-  syncSwatchActiveState();
-  const sel = objects.find((o) => o.id === selectedId);
-  if (sel && 'color' in sel) {
-    sel.color = currentColor;
-    render();
-  }
-  updatePreviews();
-  mobileHud?.setColor(currentColor);
+  selectColor(colorPicker.value, false);
 });
 colorPicker.addEventListener('change', () => {
-  renderQuickColorRow(recordRecentColor(colorPicker.value));
+  selectColor(colorPicker.value, true);
 });
 document.getElementById('btnResetPalette')?.addEventListener('click', () => {
   renderQuickColorRow(resetRecentColors());
@@ -2785,8 +2789,11 @@ const mobileHud = createMobileHud(
     onCloseSubbar: () => {
       document.body.classList.remove('mobile-subbar-open');
     },
-    onSelectColor: (color) => {
-      selectColor(color);
+    onSelectColor: (color, commit = true) => {
+      selectColor(color, commit);
+    },
+    onResetPalette: () => {
+      renderQuickColorRow(resetRecentColors());
     },
     onSelectTool: (tool) => setTool(tool),
     onSelectEmoji: (em) => {
