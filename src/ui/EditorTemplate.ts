@@ -349,7 +349,7 @@ export function renderEditorTemplate(): string {
 
     <div id="imageOptions" class="group hidden" style="border-right:none; gap:8px;">
       <button type="button" id="btnCropRect" class="style-preview-btn">${renderIcon('crop', 16)}<span data-i18n="cropRect">矩形裁切</span></button>
-      <button type="button" id="btnCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span data-i18n="cropFree">不規則裁切</span></button>
+      <button type="button" id="btnCropFree" class="style-preview-btn">${renderIcon('cut', 16)}<span data-i18n="cropFree">不規則裁切</span></button>
       <button type="button" id="btnImgBorder" class="style-preview-btn hidden" aria-pressed="false" data-i18n-title="stickerBorderTitle" title="替不規則裁切邊緣加上白色貼紙外框">${renderIcon('sticker', 16)}<span data-i18n="stickerBorder">白邊</span></button>
       <button type="button" id="btnImgShadow" class="style-preview-btn hidden" aria-pressed="false" data-i18n-title="stickerShadowTitle" title="替不規則裁切邊緣加上立體陰影">${renderIcon('layers', 16)}<span data-i18n="shadow">陰影</span></button>
       <button type="button" id="btnCropReset" class="style-preview-btn">${renderIcon('restart_alt', 16)}<span data-i18n="cropReset">還原原圖</span></button>
@@ -360,7 +360,7 @@ export function renderEditorTemplate(): string {
 
     <div id="bgCropOptions" class="group hidden bg-crop-row" style="border-right:none; gap:8px;">
       <button type="button" id="btnBgCropRect" class="style-preview-btn active">${renderIcon('crop', 16)}<span data-i18n="bgCropRect">矩形</span></button>
-      <button type="button" id="btnBgCropFree" class="style-preview-btn">${renderIcon('lasso_select', 16)}<span data-i18n="bgCropFree">不規則</span></button>
+      <button type="button" id="btnBgCropFree" class="style-preview-btn">${renderIcon('cut', 16)}<span data-i18n="bgCropFree">不規則</span></button>
       <div id="bgCropRatios" class="group ratio-scroll">
         <button type="button" class="style-preview-btn active" data-ratio="free" style="font-size:12px; padding:3px 8px;" data-i18n="ratioFree">自訂</button>
         <button type="button" class="style-preview-btn" data-ratio="1:1" style="font-size:12px; padding:3px 8px;">1:1</button>
@@ -404,11 +404,11 @@ export function renderEditorTemplate(): string {
   <!-- 雙層底部工具塢：下層常駐主工具列 -->
   <div class="toolbar">
     <div class="group" id="toolButtons" style="border-right:none; padding-right:0;">
-      <button class="icon-btn active" data-tool="select" title="選取 / 移動 (V)">${renderIcon('near_me')}</button>
+      <button class="icon-btn" data-tool="select" title="選取 / 移動 (V)">${renderIcon('near_me')}</button>
       <button class="icon-btn" data-tool="lasso" title="套索多選 (Q)">${renderIcon('lasso_select')}</button>
       <div class="dock-divider"></div>
       <button class="icon-btn" data-tool="pen" title="畫筆 (P)">${renderIcon('draw')}</button>
-      <button class="icon-btn" data-tool="arrow" title="箭頭 (A)">${renderIcon('north_east')}</button>
+      <button class="icon-btn active" data-tool="arrow" title="箭頭 (A)">${renderIcon('north_east')}</button>
       <button class="icon-btn" data-tool="shape" title="幾何圖形：矩形 / 圓 / 直線 (R/O/L)">${renderIcon('rounded_corner')}</button>
       <button class="icon-btn" data-tool="text" title="文字 (T)">${renderIcon('title')}</button>
       <button class="icon-btn" data-tool="step" title="號碼順序 (N)">${renderIcon('looks_one')}</button>

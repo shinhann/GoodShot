@@ -9,6 +9,7 @@ import {
   mdiClose,
   mdiCodeTags,
   mdiContentCopy,
+  mdiContentCut,
   mdiContentPaste,
   mdiContentSaveOutline,
   mdiCrop,
@@ -66,6 +67,7 @@ export type IconName =
   | 'upload'
   | 'note_add'
   | 'crop'
+  | 'cut'
   | 'near_me'
   | 'lasso_select'
   | 'layers'
@@ -126,6 +128,7 @@ const ICON_PATHS: Record<IconName, string> = {
   upload: mdiUpload,
   note_add: mdiNotePlusOutline,
   crop: mdiCrop,
+  cut: mdiContentCut,
   near_me: mdiCursorDefaultOutline,
   lasso_select: mdiLasso,
   layers: mdiLayersOutline,

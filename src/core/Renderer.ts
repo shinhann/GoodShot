@@ -184,7 +184,7 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
 
       c.lineJoin = 'round';
       c.strokeStyle = stroke;
-      c.lineWidth = Math.max(3, 6 * widthScale);
+      c.lineWidth = Math.max(5, 10 * widthScale);
       c.stroke();
       c.shadowColor = 'transparent';
       c.fillStyle = color;
@@ -210,7 +210,7 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
       };
       path();
       c.strokeStyle = stroke;
-      c.lineWidth = sw + Math.max(7, sw * 0.45);
+      c.lineWidth = sw + Math.max(10, sw * 0.65);
       c.stroke();
       c.shadowColor = 'transparent';
       path();
@@ -251,7 +251,7 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
 
     c.lineJoin = 'round';
     c.strokeStyle = stroke;
-    c.lineWidth = Math.max(3, 6 * widthScale);
+    c.lineWidth = Math.max(5, 10 * widthScale);
     c.stroke();
     c.shadowColor = 'transparent';
     c.fillStyle = color;
@@ -273,7 +273,7 @@ export function drawArrow(c: CanvasRenderingContext2D, obj: ArrowObject): void {
     };
     path();
     c.strokeStyle = stroke;
-    c.lineWidth = sw + Math.max(7, sw * 0.45);
+    c.lineWidth = sw + Math.max(10, sw * 0.65);
     c.stroke();
     c.shadowColor = 'transparent';
     path();

@@ -229,7 +229,7 @@ const btnRestoreDraft = document.getElementById('btnRestoreDraft') as HTMLButton
 const btnDismissDraft = document.getElementById('btnDismissDraft') as HTMLButtonElement;
 
 // State
-let currentTool: ToolType = 'select';
+let currentTool: ToolType = 'arrow';
 let currentColor = '#ef4444';
 let currentArrowStyle: ArrowStyle = 'tapered';
 const subbarEl = document.querySelector('.subbar') as HTMLDivElement;
@@ -2080,6 +2080,7 @@ const fileLoader = initFileLoader({
     selectedIds = [];
     updateHistoryButtons();
     zoomScale = null;
+    setTool('arrow');
     notifyChange({ zoom: true, subbar: true, render: true, draft: true });
     startScreen?.hide();
     showToast(t('toastImgLoaded'));
