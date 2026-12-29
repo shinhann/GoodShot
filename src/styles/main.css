@@ -572,9 +572,33 @@ button:disabled {
 .mob-palette-expanded {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.mob-color-drawer.is-expanded {
+  width: min(330px, calc(100vw - 24px)) !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  padding: 14px !important;
+  border-radius: 18px !important;
+}
+
+.mob-color-drawer.is-expanded .mob-color-quick-bar {
+  display: none;
+}
+
+.mob-color-drawer.is-expanded .palette-36-grid {
+  grid-template-columns: repeat(6, 1fr);
   gap: 8px;
-  padding-left: 10px;
-  border-left: 1px solid var(--border);
+}
+
+.mob-color-drawer.is-expanded .palette-36-grid .mob-swatch {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  min-height: 36px;
+  border-radius: 10px;
 }
 
 .swatch {

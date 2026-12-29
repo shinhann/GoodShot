@@ -300,6 +300,7 @@ export function createMobileHud(
         const c = btn.dataset.mobColor || '#ef4444';
         callbacks.onSelectColor(c);
         colorDrawer.classList.add('hidden');
+        colorDrawer.classList.remove('is-expanded');
         mobPaletteExpanded.classList.add('hidden');
         mobBtnExpandPalette.classList.remove('active');
       });
@@ -310,6 +311,7 @@ export function createMobileHud(
     e.stopPropagation();
     const willOpen = mobPaletteExpanded.classList.contains('hidden');
     mobPaletteExpanded.classList.toggle('hidden', !willOpen);
+    colorDrawer.classList.toggle('is-expanded', willOpen);
     mobBtnExpandPalette.classList.toggle('active', willOpen);
   });
 
@@ -326,6 +328,7 @@ export function createMobileHud(
     layerMenu.classList.add('hidden');
     callbacks.onCloseSubbar();
     renderMobRecent();
+    colorDrawer.classList.remove('is-expanded');
     mobPaletteExpanded.classList.add('hidden');
     mobBtnExpandPalette.classList.remove('active');
     colorDrawer.classList.toggle('hidden');
@@ -337,6 +340,7 @@ export function createMobileHud(
       const c = btn.dataset.mobColor || '#ef4444';
       callbacks.onSelectColor(c);
       colorDrawer.classList.add('hidden');
+      colorDrawer.classList.remove('is-expanded');
       mobPaletteExpanded.classList.add('hidden');
       mobBtnExpandPalette.classList.remove('active');
     });
