@@ -228,28 +228,24 @@ function drawHighlighterStroke(c: CanvasRenderingContext2D, obj: PenObject): voi
 }
 
 function drawNormalPenStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
+  const baseW = Math.max(1.2, obj.width);
   if (obj.points.length === 1) {
     const p = obj.points[0];
-    const r = Math.max(1, (obj.width * (p.p !== undefined ? p.p : 0.6)) / 2);
     c.beginPath();
-    c.arc(p.x, p.y, r, 0, Math.PI * 2);
+    c.arc(p.x, p.y, baseW / 2, 0, Math.PI * 2);
     c.fill();
     return;
   }
 
-  for (let i = 1; i < obj.points.length; i++) {
-    const prev = obj.points[i - 1];
-    const curr = obj.points[i];
-    const pPrev = prev.p !== undefined ? prev.p : 0.6;
-    const pCurr = curr.p !== undefined ? curr.p : 0.6;
-    const avgP = (pPrev + pCurr) / 2;
-
-    c.beginPath();
-    c.lineWidth = Math.max(1.2, obj.width * (0.28 + avgP * 1.15));
-    c.moveTo(prev.x, prev.y);
-    c.lineTo(curr.x, curr.y);
-    c.stroke();
+  // 穩定等粗（像原子筆 / 白板筆），與鋼筆、鉛筆明確區隔
+  const pts = obj.points.length >= 3 ? smoothStrokePoints(obj.points) : obj.points;
+  c.lineWidth = baseW;
+  c.beginPath();
+  c.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    c.lineTo(pts[i].x, pts[i].y);
   }
+  c.stroke();
 }
 
 /**
@@ -281,7 +277,7 @@ function drawFountainStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
   const entryLen = Math.min(baseW * 2.2, totalLen * 0.22);
   const exitLen = Math.min(baseW * 3.4, totalLen * 0.3);
   const tailP = pts[n - 1].p ?? 0.55;
-  const tipFloor = Math.max(0.08, Math.min(0.52, tailP * 0.62));
+  const tipFloor = Math.max(0.06, Math.min(0.42, tailP * 0.5));
 
   const left: Point[] = [];
   const right: Point[] = [];
@@ -300,11 +296,12 @@ function drawFountainStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
     const theta = Math.atan2(dy, dx);
 
     const p = Math.max(0.06, Math.min(1, pts[i].p ?? 0.55));
-    const pressureScale = 0.2 + Math.pow(p, 1.42) * 1.16;
-    const nibScale = 0.76 + 0.3 * Math.abs(Math.sin(theta + 0.7));
+    const pressureScale = 0.24 + Math.pow(p, 1.45) * 1.18;
+    // 強化 40° 斜尖反差（0.52～1.28，橫細豎粗），滑鼠與手指也能寫出明顯鋼筆筆鋒
+    const nibScale = 0.52 + 0.76 * Math.abs(Math.sin(theta + 0.7));
 
     const entryT = entryLen > 0.5 ? Math.min(1, cumLen[i] / entryLen) : 1;
-    const entryTaper = 0.42 + 0.58 * (1 - Math.pow(1 - entryT, 2));
+    const entryTaper = 0.32 + 0.68 * (1 - Math.pow(1 - entryT, 2));
 
     const remain = totalLen - cumLen[i];
     const exitT = exitLen > 0.5 ? Math.min(1, remain / exitLen) : 1;
