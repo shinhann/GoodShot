@@ -43,12 +43,20 @@ import { initCanvasController, type CanvasController } from './core/CanvasContro
 import { initExportController, triggerDownload } from './core/ExportController';
 import { initFileLoader } from './core/FileLoader';
 import {
+  deserializeProject,
   loadAutoDraft,
   saveAutoDraft,
   serializeProject,
   type GoodShotProjectFile
 } from './core/ProjectStorage';
-import { isEmbedMode, listenEmbedLoad, sendEmbedSave } from './core/EmbedBridge';
+import {
+  createThumbnailDataUrl,
+  isEmbedMode,
+  listenEmbedLoad,
+  sendEmbedReady,
+  sendEmbedSave,
+  type EmbedMeta
+} from './core/EmbedBridge';
 import { renderScene } from './core/Renderer';
 import {
   computeSizePresets,
@@ -2938,37 +2946,84 @@ function syncMobileStrip(): void {
 
 syncMobileStrip();
 
+let currentEmbedMeta: EmbedMeta | undefined;
+
+function loadEmbedDataUrl(dataUrl: string): void {
+  const img = new Image();
+  img.onload = () => {
+    bgImage = img;
+    origBgImage = img;
+    paperMode = false;
+    isShowingDemo = false;
+    canvas.width = img.width;
+    canvas.height = img.height;
+    objects = [];
+    historyManager.clear();
+    selectedId = null;
+    selectedIds = [];
+    updateHistoryButtons();
+    zoomScale = null;
+    applyZoom();
+    updateSubbar();
+    render();
+    showToast(t('toastExternalLoaded'));
+  };
+  img.src = dataUrl;
+}
+
 if (isEmbedMode()) {
   btnEmbedSave.classList.remove('hidden');
   mobileHud.setEmbedMode(true);
-  listenEmbedLoad((dataUrl) => {
-    const img = new Image();
-    img.onload = () => {
-      bgImage = img;
-      origBgImage = img;
-      paperMode = false;
-      isShowingDemo = false;
-      canvas.width = img.width;
-      canvas.height = img.height;
-      objects = [];
-      historyManager.clear();
-      selectedId = null;
-      selectedIds = [];
-      updateHistoryButtons();
-      zoomScale = null;
-      applyZoom();
-      updateSubbar();
-      render();
-      showToast(t('toastExternalLoaded'));
-    };
-    img.src = dataUrl;
+  listenEmbedLoad(async ({ dataUrl, project, meta }) => {
+    currentEmbedMeta = meta;
+    if (project) {
+      try {
+        const restored = await deserializeProject(project);
+        bgImage = restored.bgImage;
+        origBgImage = restored.origBgImage;
+        paperMode = restored.paperMode;
+        isShowingDemo = false;
+        canvas.width = restored.canvasWidth;
+        canvas.height = restored.canvasHeight;
+        objects = restored.objects;
+        historyManager.clear();
+        selectedId = null;
+        selectedIds = [];
+        updateHistoryButtons();
+        zoomScale = null;
+        applyZoom();
+        updateSubbar();
+        render();
+        showToast(t('toastExternalLoaded'));
+        return;
+      } catch {
+        // Fall back to flat dataUrl when project payload fails to restore
+      }
+    }
+    if (dataUrl) {
+      loadEmbedDataUrl(dataUrl);
+    }
   });
+  sendEmbedReady();
 }
 
 btnEmbedSave.addEventListener('click', () => {
   const out = getExportCanvas();
   const dataUrl = exportCanvasDataUrl(out, 'png');
-  const sent = sendEmbedSave(dataUrl);
+  const thumbnailDataUrl = createThumbnailDataUrl(out, 480, 0.8);
+  const project = serializeProject({
+    canvasWidth: canvas.width,
+    canvasHeight: canvas.height,
+    paperMode,
+    bgImage,
+    origBgImage,
+    objects
+  });
+  const sent = sendEmbedSave(dataUrl, {
+    thumbnailDataUrl,
+    project,
+    meta: currentEmbedMeta
+  });
   showToast(t(sent ? 'toastEmbedSent' : 'toastEmbedMissing'));
 });
 
