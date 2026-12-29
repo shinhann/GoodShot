@@ -377,23 +377,21 @@ export function renderEditorTemplate(): string {
       <button type="button" id="btnBgCropCancel" class="style-preview-btn" style="font-size:12px; padding:4px 8px;" data-i18n="cancel">取消</button>
     </div>
 
-    <!-- 整合於動態次選單內的色票列（寬螢幕直接展開單一 #colorPopover、窄螢幕用 ⋯ 彈出） -->
+    <!-- 整合於動態次選單內的色票列（最近使用 6 色＋點擊展開 36 色色階與廣域自訂色） -->
     <div class="group color-dock-group hidden" id="colorGroup">
-      <div class="swatch active" data-color="#ef4444" style="background:#ef4444" data-i18n-title="colorRed" title="紅色"></div>
-      <div class="swatch" data-color="#facc15" style="background:#facc15" data-i18n-title="colorYellow" title="黃色"></div>
-      <div class="swatch" data-color="#111827" style="background:#111827" data-i18n-title="colorBlack" title="黑色"></div>
+      <div id="quickColorRow" class="quick-color-row"></div>
       <div class="dropdown-wrap color-popover-wrap">
-        <button type="button" id="btnMoreColors" class="color-more-btn" data-i18n-title="moreColors" title="更多顏色">${renderIcon('more_horiz', 18)}</button>
+        <button type="button" id="btnMoreColors" class="color-more-btn" data-i18n-title="moreColors" title="更多顏色">${renderIcon('palette', 18)}</button>
         <div id="colorPopover" class="color-popover hidden">
-          <div class="swatch" data-color="#f97316" style="background:#f97316" data-i18n-title="colorOrange" title="橘色"></div>
-          <div class="swatch" data-color="#22c55e" style="background:#22c55e" data-i18n-title="colorGreen" title="綠色"></div>
-          <div class="swatch" data-color="#3b82f6" style="background:#3b82f6" data-i18n-title="colorBlue" title="藍色"></div>
-          <div class="swatch" data-color="#a855f7" style="background:#a855f7" data-i18n-title="colorPurple" title="紫色"></div>
-          <div class="swatch" data-color="#ffffff" style="background:#ffffff" data-i18n-title="colorWhite" title="白色"></div>
-          <label class="custom-color-wrap" id="customColorWrap" data-i18n-title="customColor" title="自訂顏色">
-            ${renderIcon('palette', 15)}
-            <input type="color" id="colorPicker" value="#ef4444" data-i18n-title="customColor" title="自訂顏色" />
-          </label>
+          <div class="palette-section-label" data-i18n="paletteColors36">36 色色階</div>
+          <div id="palette36Grid" class="palette-36-grid"></div>
+          <div class="palette-footer">
+            <label class="palette-custom-btn" id="customColorWrap" data-i18n-title="customColor" title="自訂顏色">
+              ${renderIcon('palette', 15)}
+              <span data-i18n="customColor">自訂顏色</span>
+              <input type="color" id="colorPicker" value="#ef4444" data-i18n-title="customColor" title="自訂顏色" />
+            </label>
+          </div>
         </div>
       </div>
     </div>

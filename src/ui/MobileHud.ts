@@ -1,5 +1,6 @@
 import { renderIcon, type IconName } from './icons';
 import { getContrastStroke } from '../core/colors';
+import { getRecentColors, PALETTE_36 } from '../core/ColorPalette';
 import type { ToolType } from '../types/editor';
 import type { TranslationKey } from '../i18n/locales';
 
@@ -58,17 +59,6 @@ export interface MobileHudController {
   closePopovers: () => void;
   updateTranslations: (t: (key: TranslationKey) => string) => void;
 }
-
-const MOBILE_COLORS = [
-  '#ef4444',
-  '#f97316',
-  '#facc15',
-  '#22c55e',
-  '#3b82f6',
-  '#a855f7',
-  '#ffffff',
-  '#111827'
-];
 
 const QUICK_EMOJIS = ['✅', '❌', '💯', '❤️', '🤣', '👍'];
 
@@ -157,14 +147,20 @@ export function createMobileHud(
         <button type="button" id="mobBtnMoreEmoji" class="mob-emoji-btn mob-emoji-more" title="${t('moreEmojiTitle')}">${renderIcon('add', 20)}</button>
       </div>
 
-      <!-- Bottom-Left: Color Ball + Upward Drawer -->
+      <!-- Bottom-Left: Color Ball + Upward 36-Color Palette Drawer -->
       <div class="mob-bottom-left">
         <div id="mobColorDrawer" class="mob-color-drawer hidden">
-          ${MOBILE_COLORS.map(
-            (c) => `<button type="button" class="mob-swatch" data-mob-color="${c}" style="background:${c};"></button>`
-          ).join('')}
-          <label class="mob-swatch mob-swatch-custom" title="${t('customColor')}">
-            ${renderIcon('palette', 16)}
+          <div class="palette-section-label" data-mob-i18n="paletteRecent">${t('paletteRecent')}</div>
+          <div id="mobRecentRow" class="mob-recent-row"></div>
+          <div class="palette-section-label" data-mob-i18n="paletteColors36">${t('paletteColors36')}</div>
+          <div class="palette-36-grid">
+            ${PALETTE_36.map(
+              (c) => `<button type="button" class="mob-swatch" data-mob-color="${c}" style="background:${c};" aria-label="${c}"></button>`
+            ).join('')}
+          </div>
+          <label class="palette-custom-btn" title="${t('customColor')}">
+            ${renderIcon('palette', 15)}
+            <span data-mob-i18n="customColor">${t('customColor')}</span>
             <input type="color" id="mobColorPicker" value="#ef4444" />
           </label>
         </div>
@@ -274,16 +270,35 @@ export function createMobileHud(
     callbacks.onShare();
   });
 
+  const mobRecentRow = host.querySelector('#mobRecentRow') as HTMLDivElement;
+  const renderMobRecent = () => {
+    const recent = getRecentColors();
+    mobRecentRow.innerHTML = recent
+      .map(
+        (c) => `<button type="button" class="mob-swatch" data-mob-color="${c}" style="background:${c};" aria-label="${c}"></button>`
+      )
+      .join('');
+    mobRecentRow.querySelectorAll<HTMLButtonElement>('[data-mob-color]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const c = btn.dataset.mobColor || '#ef4444';
+        callbacks.onSelectColor(c);
+        colorDrawer.classList.add('hidden');
+      });
+    });
+  };
+
   colorBall.addEventListener('click', (e) => {
     e.stopPropagation();
     toolGrid.classList.add('hidden');
     emojiTray.classList.add('hidden');
     layerMenu.classList.add('hidden');
     callbacks.onCloseSubbar();
+    renderMobRecent();
     colorDrawer.classList.toggle('hidden');
   });
 
-  host.querySelectorAll<HTMLButtonElement>('[data-mob-color]').forEach((btn) => {
+  colorDrawer.querySelectorAll<HTMLButtonElement>('[data-mob-color]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const c = btn.dataset.mobColor || '#ef4444';

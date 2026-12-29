@@ -69,6 +69,7 @@ import { createObjectContextMenu } from './ui/ObjectContextMenu';
 import { renderEditorTemplate } from './ui/EditorTemplate';
 import { initHelpModal } from './ui/HelpModal';
 import { initPaperModal } from './ui/PaperModal';
+import { getRecentColors, PALETTE_36, recordRecentColor } from './core/ColorPalette';
 import {
   canPromptInstall,
   initPwaInstall,
@@ -103,11 +104,11 @@ const btnRotateRight = document.getElementById('btnRotateRight') as HTMLButtonEl
 const btnAddBorder = document.getElementById('btnAddBorder') as HTMLButtonElement;
 const toolButtons = document.querySelectorAll<HTMLButtonElement>('#toolButtons button[data-tool]');
 
-const colorSwatches = document.querySelectorAll<HTMLElement>('.swatch');
+const quickColorRow = document.getElementById('quickColorRow') as HTMLDivElement;
+const palette36Grid = document.getElementById('palette36Grid') as HTMLDivElement;
 const btnMoreColors = document.getElementById('btnMoreColors') as HTMLButtonElement;
 const colorPopover = document.getElementById('colorPopover') as HTMLDivElement;
 const colorPicker = document.getElementById('colorPicker') as HTMLInputElement;
-const customColorWrap = document.getElementById('customColorWrap') as HTMLLabelElement;
 const btnUndo = document.getElementById('btnUndo') as HTMLButtonElement;
 const btnRedo = document.getElementById('btnRedo') as HTMLButtonElement;
 const btnDelete = document.getElementById('btnDelete') as HTMLButtonElement;
@@ -1133,29 +1134,51 @@ btnMoreColors.addEventListener('click', (e) => {
 });
 colorPopover.addEventListener('click', (e) => e.stopPropagation());
 
+function syncSwatchActiveState(): void {
+  const cur = currentColor.toLowerCase();
+  document.querySelectorAll<HTMLElement>('#quickColorRow .swatch, #palette36Grid .swatch').forEach((s) => {
+    s.classList.toggle('active', (s.dataset.color || '').toLowerCase() === cur);
+  });
+}
+
+function renderQuickColorRow(colors: string[]): void {
+  quickColorRow.innerHTML = colors
+    .map(
+      (c) =>
+        `<div class="swatch" data-color="${c}" style="background:${c}" title="${c}"></div>`
+    )
+    .join('');
+  quickColorRow.querySelectorAll<HTMLElement>('.swatch').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      selectColor(sw.dataset.color || '#ef4444');
+      colorPopover.classList.add('hidden');
+    });
+  });
+  syncSwatchActiveState();
+}
+
+function renderPalette36Grid(): void {
+  palette36Grid.innerHTML = PALETTE_36.map(
+    (c) => `<div class="swatch" data-color="${c}" style="background:${c}" title="${c}"></div>`
+  ).join('');
+  palette36Grid.querySelectorAll<HTMLElement>('.swatch').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      selectColor(sw.dataset.color || '#ef4444');
+      colorPopover.classList.add('hidden');
+    });
+  });
+  syncSwatchActiveState();
+}
+
+renderQuickColorRow(getRecentColors());
+renderPalette36Grid();
+
 function selectColor(color: string): void {
   currentColor = color;
   colorPicker.value = currentColor;
-  let inTopSwatches = false;
-  colorSwatches.forEach((s) => {
-    const match = s.dataset.color === currentColor;
-    s.classList.toggle('active', match);
-    if (match && !colorPopover.contains(s)) inTopSwatches = true;
-  });
-  const inMoreSwatches = Array.from(colorSwatches).some(
-    (s) => s.dataset.color === currentColor && colorPopover.contains(s)
-  );
-  btnMoreColors.classList.toggle('active', !inTopSwatches && inMoreSwatches);
-  if (inTopSwatches || inMoreSwatches) {
-    customColorWrap.classList.remove('active');
-    customColorWrap.style.background = 'transparent';
-    customColorWrap.style.color = '';
-  } else {
-    customColorWrap.classList.add('active');
-    customColorWrap.style.background = currentColor;
-    customColorWrap.style.color = getContrastText(currentColor);
-    btnMoreColors.classList.add('active');
-  }
+  const recent = recordRecentColor(currentColor);
+  renderQuickColorRow(recent);
+  syncSwatchActiveState();
   const sel = objects.find((o) => o.id === selectedId);
   if (sel && 'color' in sel) {
     saveHistory();
@@ -1166,20 +1189,9 @@ function selectColor(color: string): void {
   mobileHud?.setColor(currentColor);
 }
 
-colorSwatches.forEach((sw) =>
-  sw.addEventListener('click', () => {
-    selectColor(sw.dataset.color || '#ef4444');
-    colorPopover.classList.add('hidden');
-  })
-);
-
 colorPicker.addEventListener('input', () => {
   currentColor = colorPicker.value;
-  colorSwatches.forEach((s) => s.classList.remove('active'));
-  customColorWrap.classList.add('active');
-  customColorWrap.style.background = currentColor;
-  customColorWrap.style.color = getContrastText(currentColor);
-  btnMoreColors.classList.add('active');
+  syncSwatchActiveState();
   const sel = objects.find((o) => o.id === selectedId);
   if (sel && 'color' in sel) {
     sel.color = currentColor;
@@ -1187,6 +1199,9 @@ colorPicker.addEventListener('input', () => {
   }
   updatePreviews();
   mobileHud?.setColor(currentColor);
+});
+colorPicker.addEventListener('change', () => {
+  renderQuickColorRow(recordRecentColor(colorPicker.value));
 });
 
 arrowStyleButtons.forEach((b) =>
