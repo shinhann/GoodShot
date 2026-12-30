@@ -19,8 +19,10 @@ export function getObjectPenMode(obj: Pick<PenObject, 'isHighlighter' | 'brush'>
   return 'pen';
 }
 
-// 快取每個顏色對應的 64x64 石墨紙紋離屏貼圖（跨主畫布與匯出畫布皆可重用）
+// 快取每個顏色對應的 128x128 石墨紙紋離屏貼圖與純 Alpha 紙紋遮罩（跨主畫布與匯出畫布皆可重用）
 const pencilTileCache = new Map<string, HTMLCanvasElement>();
+let pencilMaskTileCache: HTMLCanvasElement | null = null;
+let pencilMaskCanvasCache: HTMLCanvasElement | null = null;
 
 function parseColorToRgb(color: string): [number, number, number] {
   const hex = color.trim();
@@ -66,13 +68,84 @@ function createDeterministicRng(seed = 0x51f15eed): () => number {
   };
 }
 
+function buildPencilGrainAlphaField(size: number): Uint8Array {
+  const rand = createDeterministicRng(0x676f6f64);
+  const coarseW = 32;
+  const coarse = new Float32Array(coarseW * coarseW);
+  for (let i = 0; i < coarse.length; i++) {
+    coarse[i] = rand();
+  }
+
+  const alphas = new Uint8Array(size * size);
+  const scale = coarseW / size;
+  for (let y = 0; y < size; y++) {
+    const gy = y * scale;
+    const y0 = Math.floor(gy) % coarseW;
+    const y1 = (y0 + 1) % coarseW;
+    const fy = gy - Math.floor(gy);
+    for (let x = 0; x < size; x++) {
+      const gx = x * scale;
+      const x0 = Math.floor(gx) % coarseW;
+      const x1 = (x0 + 1) % coarseW;
+      const fx = gx - Math.floor(gx);
+
+      // 雙線性插值產生平滑的紙張凹凸纖維，再混入細碎石墨顆粒
+      const v00 = coarse[y0 * coarseW + x0];
+      const v10 = coarse[y0 * coarseW + x1];
+      const v01 = coarse[y1 * coarseW + x0];
+      const v11 = coarse[y1 * coarseW + x1];
+      const fiber = (v00 * (1 - fx) + v10 * fx) * (1 - fy) + (v01 * (1 - fx) + v11 * fx) * fy;
+      const fine = rand();
+      const combined = fiber * 0.58 + fine * 0.42;
+
+      // 高對比孔隙：凹處真正留白透明，凸處明確附著石墨
+      let alpha: number;
+      if (combined < 0.36) {
+        alpha = Math.round(combined * 30);
+      } else if (combined < 0.52) {
+        alpha = Math.round(22 + ((combined - 0.36) / 0.16) * 120);
+      } else {
+        alpha = Math.round(142 + ((combined - 0.52) / 0.48) * 113);
+      }
+      alphas[y * size + x] = Math.max(0, Math.min(255, alpha));
+    }
+  }
+  return alphas;
+}
+
+function getPencilMaskTile(): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  if (pencilMaskTileCache) return pencilMaskTileCache;
+
+  const size = 128;
+  const tile = document.createElement('canvas');
+  tile.width = size;
+  tile.height = size;
+  const tctx = tile.getContext('2d');
+  if (!tctx || typeof tctx.createImageData !== 'function') return null;
+
+  const imgData = tctx.createImageData(size, size);
+  const data = imgData.data;
+  const alphas = buildPencilGrainAlphaField(size);
+  for (let i = 0; i < alphas.length; i++) {
+    const idx = i * 4;
+    data[idx] = 255;
+    data[idx + 1] = 255;
+    data[idx + 2] = 255;
+    data[idx + 3] = alphas[i];
+  }
+  tctx.putImageData(imgData, 0, 0);
+  pencilMaskTileCache = tile;
+  return tile;
+}
+
 function getPencilGrainTile(color: string): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const key = color.trim().toLowerCase();
   const cached = pencilTileCache.get(key);
   if (cached) return cached;
 
-  const size = 64;
+  const size = 128;
   const tile = document.createElement('canvas');
   tile.width = size;
   tile.height = size;
@@ -82,35 +155,14 @@ function getPencilGrainTile(color: string): HTMLCanvasElement | null {
   const [r, g, b] = parseColorToRgb(key);
   const imgData = tctx.createImageData(size, size);
   const data = imgData.data;
-  const rand = createDeterministicRng(0x676f6f64);
+  const alphas = buildPencilGrainAlphaField(size);
 
-  // 預先產生 32x32 粗紙張纖維凹凸基底，再疊加 1x1 微細石墨顆粒，兼顧高解析照片與一般畫布的紙紋辨識度
-  const coarseW = 32;
-  const coarse = new Float32Array(coarseW * coarseW);
-  for (let i = 0; i < coarse.length; i++) {
-    coarse[i] = rand();
-  }
-
-  for (let y = 0; y < size; y++) {
-    const cy = (y >> 1) * coarseW;
-    for (let x = 0; x < size; x++) {
-      const idx = (y * size + x) * 4;
-      const fiber = coarse[cy + (x >> 1)];
-      const fine = rand();
-      const combined = fiber * 0.55 + fine * 0.45;
-
-      // 模擬紙張凹處留白孔隙（低透明度）與凸處碳粉附著（高透明度）
-      let alpha: number;
-      if (combined < 0.3) {
-        alpha = Math.round(8 + combined * 75);
-      } else {
-        alpha = Math.round(125 + ((combined - 0.3) / 0.7) * 130);
-      }
-      data[idx] = r;
-      data[idx + 1] = g;
-      data[idx + 2] = b;
-      data[idx + 3] = Math.max(0, Math.min(255, alpha));
-    }
+  for (let i = 0; i < alphas.length; i++) {
+    const idx = i * 4;
+    data[idx] = r;
+    data[idx + 1] = g;
+    data[idx + 2] = b;
+    data[idx + 3] = alphas[i];
   }
 
   tctx.putImageData(imgData, 0, 0);
@@ -336,14 +388,146 @@ function drawFountainStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
 }
 
 /**
- * 鉛筆筆刷：逐段感壓控制「粗細＋石墨濃淡」，搭配固定種子紙紋 CanvasPattern 呈現輕描淡、重壓濃的鉛筆手感。
+ * 鉛筆筆刷（參考 MyPaint CC0 筆刷配方概念）：
+ * 以固定種子「印章式微點（Dab）＋微隨機抖動」繪製於單筆緊緻離屏圖層，
+ * 最後一次套用高對比 128x128 紙紋遮罩，確保重疊筆段不會填滿吃掉顆粒感。
  */
+function renderPencilOffscreen(
+  c: CanvasRenderingContext2D,
+  obj: PenObject,
+  pts: Point[],
+  baseW: number
+): boolean {
+  if (typeof document === 'undefined' || typeof c.drawImage !== 'function') return false;
+  const maskTile = getPencilMaskTile();
+  if (!maskTile) return false;
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const pt of pts) {
+    if (pt.x < minX) minX = pt.x;
+    if (pt.y < minY) minY = pt.y;
+    if (pt.x > maxX) maxX = pt.x;
+    if (pt.y > maxY) maxY = pt.y;
+  }
+
+  const pad = Math.ceil(baseW * 1.6 + 8);
+  const bx = Math.floor(minX - pad);
+  const by = Math.floor(minY - pad);
+  const bw = Math.ceil(maxX - minX + pad * 2);
+  const bh = Math.ceil(maxY - minY + pad * 2);
+
+  // 超大筆畫安全上限，避免極端情況消耗過多記憶體
+  if (bw <= 0 || bh <= 0 || bw > 2600 || bh > 2600) return false;
+
+  if (!pencilMaskCanvasCache) {
+    pencilMaskCanvasCache = document.createElement('canvas');
+  }
+  const off = pencilMaskCanvasCache;
+  if (off.width !== bw) off.width = bw;
+  if (off.height !== bh) off.height = bh;
+  const octx = off.getContext('2d');
+  if (!octx || typeof octx.createPattern !== 'function') return false;
+
+  const maskPattern = octx.createPattern(maskTile, 'repeat');
+  if (!maskPattern) return false;
+
+  octx.save();
+  octx.clearRect(0, 0, bw, bh);
+  octx.fillStyle = obj.color;
+  octx.strokeStyle = obj.color;
+  octx.lineCap = 'round';
+  octx.lineJoin = 'round';
+
+  // 由起點與點數衍生固定種子，確保畫面平移縮放與重繪時顆粒完全不閃爍
+  const seed =
+    ((Math.round(pts[0].x * 13) * 73856093) ^
+      (Math.round(pts[0].y * 17) * 19349663) ^
+      (pts.length * 83492791)) >>>
+    0;
+  const rand = createDeterministicRng(seed || 0x2b2b2b);
+
+  if (pts.length === 1) {
+    const p = Math.max(0.08, Math.min(1, pts[0].p ?? 0.55));
+    const r = Math.max(0.9, (baseW * (0.36 + Math.pow(p, 1.1) * 0.72)) / 2);
+    octx.globalAlpha = Math.max(0.24, Math.min(0.84, 0.22 + Math.pow(p, 1.05) * 0.62));
+    octx.beginPath();
+    octx.arc(pts[0].x - bx, pts[0].y - by, r, 0, Math.PI * 2);
+    octx.fill();
+  } else {
+    // 1) 核心柔和石墨筆芯（單一連續微淡層，確保來回疊塗才會自然變深）
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1];
+      const curr = pts[i];
+      const pPrev = Math.max(0.08, Math.min(1, prev.p ?? 0.55));
+      const pCurr = Math.max(0.08, Math.min(1, curr.p ?? 0.55));
+      const avgP = (pPrev + pCurr) / 2;
+      const dx = curr.x - prev.x;
+      const dy = curr.y - prev.y;
+      const dist = Math.hypot(dx, dy);
+
+      const coreR = Math.max(0.65, (baseW * (0.34 + Math.pow(avgP, 1.12) * 0.72)) / 2);
+      const step = Math.max(0.9, coreR * 0.42);
+      const count = Math.max(1, Math.ceil(dist / step));
+
+      // 依 MyPaint 配方概念：滑鼠/手指固定壓感時保持自然粉灰感，不死黑
+      const dabAlpha = Math.max(0.14, Math.min(0.46, 0.12 + Math.pow(avgP, 1.15) * 0.34));
+      const jitter = Math.max(0.35, coreR * 0.38);
+
+      for (let s = 0; s < count; s++) {
+        const t = count === 1 ? 1 : s / count;
+        const x = prev.x + dx * t - bx + (rand() - 0.5) * jitter;
+        const y = prev.y + dy * t - by + (rand() - 0.5) * jitter;
+        const rVar = coreR * (0.78 + rand() * 0.38);
+
+        octx.globalAlpha = dabAlpha * (0.72 + rand() * 0.52);
+        octx.beginPath();
+        octx.arc(x, y, rVar, 0, Math.PI * 2);
+        octx.fill();
+
+        // 偶發性乾擦碳粉微粒毛邊
+        if (rand() < 0.38) {
+          const sx = x + (rand() - 0.5) * coreR * 2.1;
+          const sy = y + (rand() - 0.5) * coreR * 2.1;
+          const sr = Math.max(0.45, coreR * (0.18 + rand() * 0.24));
+          octx.globalAlpha = Math.min(0.42, dabAlpha * 0.9);
+          octx.beginPath();
+          octx.arc(sx, sy, sr, 0, Math.PI * 2);
+          octx.fill();
+        }
+      }
+    }
+  }
+
+  // 2) 整筆畫一次性乘上高對比紙張纖維孔隙遮罩（畫再慢也不會把紙紋填平！）
+  octx.globalCompositeOperation = 'destination-in';
+  octx.globalAlpha = 1;
+  octx.fillStyle = maskPattern;
+  octx.fillRect(0, 0, bw, bh);
+  octx.restore();
+
+  // 3) 將處理好的石墨筆跡貼回主畫布
+  c.save();
+  c.globalAlpha = 0.92;
+  c.drawImage(off, bx, by);
+  c.restore();
+  return true;
+}
+
 function drawPencilStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
+  const baseW = Math.max(1.2, obj.width);
+  const pts = smoothStrokePoints(obj.points);
+
+  if (renderPencilOffscreen(c, obj, pts, baseW)) {
+    return;
+  }
+
+  // 安全備援路徑（如測試環境 Mock Canvas 或超大筆畫範圍）
   const tile = getPencilGrainTile(obj.color);
   const pattern = tile && typeof c.createPattern === 'function' ? c.createPattern(tile, 'repeat') : null;
   const paintStyle: string | CanvasPattern = pattern || obj.color;
-  const baseW = Math.max(1.2, obj.width);
-  const pts = smoothStrokePoints(obj.points);
 
   c.strokeStyle = paintStyle;
   c.fillStyle = paintStyle;
@@ -368,7 +552,6 @@ function drawPencilStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
     const coreW = Math.max(0.8, baseW * (0.28 + Math.pow(avgP, 1.15) * 0.68));
     const coreAlpha = Math.max(0.22, Math.min(0.96, 0.2 + Math.pow(avgP, 1.1) * 0.78));
 
-    // 下筆較重時才微微帶出乾擦碳粉毛邊，輕筆維持乾淨細緻
     if (avgP > 0.35) {
       c.globalAlpha = Math.min(0.2, 0.16 * avgP);
       c.lineWidth = coreW * 1.28;
@@ -378,7 +561,6 @@ function drawPencilStroke(c: CanvasRenderingContext2D, obj: PenObject): void {
       c.stroke();
     }
 
-    // 核心感壓石墨筆芯層
     c.globalAlpha = coreAlpha;
     c.lineWidth = coreW;
     c.beginPath();

@@ -676,6 +676,7 @@ export function renderEditorTemplate(): string {
             <li><strong>Material Design Icons (@mdi/js)</strong> <span data-i18n="aboutCreditMdi">— Apache-2.0（介面圖示）</span></li>
             <li><strong>emoji-picker-element</strong> <span data-i18n="aboutCreditEmoji">— Apache-2.0（完整 Emoji 選擇器）</span></li>
             <li><strong>jsPDF</strong> <span data-i18n="aboutCreditJspdf">— MIT（PDF 匯出）</span></li>
+            <li><strong>mypaint-brushes</strong> <span data-i18n="aboutCreditMypaint">— CC0 1.0（鉛筆筆刷動態配方靈感參考）</span></li>
             <li><strong>Iansui / Bpmf Iansui</strong> — ButTaiwan（SIL OFL 1.1）</li>
             <li><strong>Huninn</strong> — justfont（SIL OFL 1.1）</li>
             <li><strong>Noto Sans / Serif (TC・JP・KR)</strong> — Google Fonts（SIL OFL 1.1）</li>
