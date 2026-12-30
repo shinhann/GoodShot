@@ -799,7 +799,7 @@ function renderIntroApp(): void {
             <span>GoodShot — ${escapeHtml(tr.footerTagline)}</span>
           </div>
           <div class="footer-author">
-            © 2026 蔡欣翰 Hsin-Han Tsai (Charlie) · ${escapeHtml(tr.footerAuthorRole)}
+            © 2026 蔡欣翰 Hsin-Han Tsai (Charlie) · <a href="https://edudirectory.withgoogle.com/profiles/5927231143542784" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">${escapeHtml(tr.footerAuthorRole)}</a>
           </div>
           <div class="footer-license">${escapeHtml(tr.footerLicense)}</div>
         </div>

@@ -110,7 +110,7 @@ npm run build        # 建置正式版 (dist/)
 
 ## 👤 作者與授權
 
-- **作者**：蔡欣翰 Hsin-Han Tsai (Charlie)（Google Certified Trainer）
+- **作者**：蔡欣翰 Hsin-Han Tsai (Charlie)（[Google Certified Trainer](https://edudirectory.withgoogle.com/profiles/5927231143542784)）
 - **聯絡信箱**：[shinhann@shinhann.com](mailto:shinhann@shinhann.com)
 - **授權條款**：[創用 CC BY-NC-SA 4.0 國際授權條款](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh_TW)
 - **協作致謝**：本工具與 **Google Antigravity** 協作開發。

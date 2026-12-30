@@ -657,7 +657,9 @@ export function renderEditorTemplate(): string {
         <div class="about-author-card">
           <div class="about-author-label" data-i18n="aboutAuthorLabel">作者</div>
           <div class="about-author-name">蔡欣翰 Hsin-Han Tsai (Charlie)</div>
-          <div class="about-author-role">Google Certified Trainer</div>
+          <div class="about-author-role">
+            <a href="https://edudirectory.withgoogle.com/profiles/5927231143542784" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">Google Certified Trainer</a>
+          </div>
           <p class="about-author-desc" data-i18n="aboutAuthorDesc">專為老師與學生打造的免費圖片標註與計算紙工具，讓教學講解、作業批改與想法分享更直覺。本工具與 Google Antigravity 協作開發。</p>
           <div class="about-links">
             <a class="about-link-btn primary" href="./intro.html" target="_blank" rel="noopener noreferrer" data-i18n="featureTour">功能動畫導覽</a>

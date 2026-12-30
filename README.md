@@ -110,7 +110,7 @@ External apps (such as Google Apps Script projects) can open GoodShot via `ifram
 
 ## 👤 Author & License
 
-- **Author**: 蔡欣翰 Hsin-Han Tsai (Charlie) — Google Certified Trainer
+- **Author**: 蔡欣翰 Hsin-Han Tsai (Charlie) — [Google Certified Trainer](https://edudirectory.withgoogle.com/profiles/5927231143542784)
 - **Email**: [shinhann@shinhann.com](mailto:shinhann@shinhann.com)
 - **License**: [Creative Commons BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 - **Credits**: Built in collaboration with **Google Antigravity**.

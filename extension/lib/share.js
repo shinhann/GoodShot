@@ -1,17 +1,36 @@
 import { EDITOR_BASE_URL } from './storage.js';
 
 export const SHARE_URL = EDITOR_BASE_URL;
+// Fill in after Chrome Web Store approval to automatically include the extension install link.
+export const EXTENSION_STORE_URL = '';
 
 export function getShareText(locale) {
+  const extLine = EXTENSION_STORE_URL ? `\n` : '';
   switch (locale) {
     case 'en':
-      return 'I recommend GoodShot — a fast, free, privacy-first screenshot annotator and scratchpad! Arrows, sticky notes, mosaic, spotlight, and optional Google Drive re-editing.';
+      return (
+        'Hello! Sharing a super handy screenshot annotation tool I love — GoodShot!\n' +
+        `🌐 Web App: ${SHARE_URL}` +
+        (EXTENSION_STORE_URL ? `\n🧩 Chrome Extension: ${EXTENSION_STORE_URL}` : '')
+      );
     case 'ja':
-      return 'おすすめの無料スクリーンショット注釈ツール「GoodShot」です。矢印・付箋・モザイク・スポットライトをサッと追加でき、Google ドライブで再編集もできます。';
+      return (
+        'こんにちは！とても使いやすい注釈ツール「GoodShot」をシェアします。\n' +
+        `🌐 Webアプリ：${SHARE_URL}` +
+        (EXTENSION_STORE_URL ? `\n🧩 拡張機能：${EXTENSION_STORE_URL}` : '')
+      );
     case 'ko':
-      return '빠르고 무료인 스크린샷 주석 도구 GoodShot을 추천해요! 화살표, 스티커 메모, 모자이크, 스포트라이트와 Google 드라이브 재편집을 지원합니다.';
+      return (
+        '안녕하세요! 정말 쓰기 편한 스크린샷 주석 도구 GoodShot을 공유해요.\n' +
+        `🌐 웹사이트: ${SHARE_URL}` +
+        (EXTENSION_STORE_URL ? `\n🧩 확장 프로그램: ${EXTENSION_STORE_URL}` : '')
+      );
     default:
-      return '推薦你試試 GoodShot！免費、不追蹤、一鍵截圖就能拉箭頭、加便利貼、打馬賽克、聚光燈，還能選填同步到 Google 雲端硬碟隨時重複編輯。';
+      return (
+        'Hello，跟你分享一個很好用的標註畫記工具 GoodShot，超好用的！\n' +
+        `🌐 網站連結：${SHARE_URL}` +
+        (EXTENSION_STORE_URL ? `\n🧩 擴充功能連結：${EXTENSION_STORE_URL}` : extLine)
+      );
   }
 }
 
@@ -20,15 +39,13 @@ export function getShareText(locale) {
  * Returns: 'shared' | 'copied' | 'cancelled' | 'failed'
  */
 export async function shareGoodShot(locale) {
-  const text = getShareText(locale);
-  const fullText = `${text}\n${SHARE_URL}`;
+  const fullText = getShareText(locale);
 
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
       await navigator.share({
         title: 'GoodShot',
-        text,
-        url: SHARE_URL
+        text: fullText
       });
       return 'shared';
     } catch (err) {
