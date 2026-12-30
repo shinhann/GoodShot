@@ -1,4 +1,4 @@
-import { exportCanvasAsPdf, exportCanvasDataUrl } from './Exporter';
+import { exportCanvasAsPdf, exportCanvasBlob, type ExportImageFormat } from './Exporter';
 import { serializeProject } from './ProjectStorage';
 import { canUseNativeFileShare, isChromebook, isMobileLayout } from './ViewportMath';
 import type { AnnotationObject } from '../types/editor';
@@ -21,11 +21,30 @@ export interface ExportControllerDeps {
   showToast: (msg: string) => void;
 }
 
-export function triggerDownload(dataUrl: string, filename: string): void {
+function isIosDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return true;
+  // iPadOS 13+ may report Macintosh with multi-touch points
+  return /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+}
+
+export function triggerDownload(href: string, filename: string): void {
   const a = document.createElement('a');
   a.download = filename;
-  a.href = dataUrl;
+  a.href = href;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
+  document.body.removeChild(a);
+}
+
+export function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  triggerDownload(url, filename);
+  // 延遲釋放 Blob URL，避免手機瀏覽器（iOS Safari / Android Chrome）尚未開始讀取就被撤銷
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 /**
@@ -100,33 +119,56 @@ export function initExportController(deps: ExportControllerDeps): {
     }
   });
 
-  btnDownloadPng.addEventListener('click', () => {
-    const out = deps.getExportCanvas();
-    triggerDownload(exportCanvasDataUrl(out, 'png'), `goodshot_${Date.now()}.png`);
+  const downloadCanvasImage = async (
+    out: HTMLCanvasElement,
+    format: ExportImageFormat,
+    baseName: string,
+    toastKey: TranslationKey,
+    quality = 0.92
+  ): Promise<void> => {
     closeShareMenu();
-    deps.showToast(deps.t('toastDlPng'));
+    const result = await exportCanvasBlob(out, format, quality);
+    if (!result) {
+      deps.showToast(deps.t('toastGenFailed'));
+      return;
+    }
+    const filename = `${baseName}.${result.ext}`;
+
+    // 方案 A：iOS / iPadOS 直接跳出該格式的系統分享選單（可一鍵「儲存影像」進相簿或「儲存到檔案」）
+    if (isIosDevice() && canUseNativeFileShare()) {
+      try {
+        const file = new File([result.blob], filename, { type: result.mime });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'GoodShot' });
+          return;
+        }
+      } catch (err) {
+        // 使用者主動取消分享視窗時，不另外跳出下載或錯誤提示
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      }
+    }
+
+    // 桌機與 Android Chrome（以及 iOS 備援）：使用 Blob URL ＋ 掛載 DOM ＋ 延遲釋放網址
+    triggerBlobDownload(result.blob, filename);
+    deps.showToast(deps.t(toastKey));
+  };
+
+  btnDownloadPng.addEventListener('click', () => {
+    void downloadCanvasImage(deps.getExportCanvas(), 'png', `goodshot_${Date.now()}`, 'toastDlPng');
   });
 
   btnExportSelectionPng?.addEventListener('click', () => {
     const out = deps.getSelectedExportCanvas?.();
     if (!out) return;
-    triggerDownload(exportCanvasDataUrl(out, 'png'), `goodshot_sticker_${Date.now()}.png`);
-    closeShareMenu();
-    deps.showToast(deps.t('toastDlPng'));
+    void downloadCanvasImage(out, 'png', `goodshot_sticker_${Date.now()}`, 'toastDlPng');
   });
 
   btnDownloadJpg.addEventListener('click', () => {
-    const out = deps.getExportCanvas();
-    triggerDownload(exportCanvasDataUrl(out, 'jpeg', 0.92), `goodshot_${Date.now()}.jpg`);
-    closeShareMenu();
-    deps.showToast(deps.t('toastDlJpg'));
+    void downloadCanvasImage(deps.getExportCanvas(), 'jpeg', `goodshot_${Date.now()}`, 'toastDlJpg', 0.92);
   });
 
   btnDownloadWebp.addEventListener('click', () => {
-    const out = deps.getExportCanvas();
-    triggerDownload(exportCanvasDataUrl(out, 'webp', 0.92), `goodshot_${Date.now()}.webp`);
-    closeShareMenu();
-    deps.showToast(deps.t('toastDlWebp'));
+    void downloadCanvasImage(deps.getExportCanvas(), 'webp', `goodshot_${Date.now()}`, 'toastDlWebp', 0.92);
   });
 
   btnDownloadPdf.addEventListener('click', async () => {
@@ -141,9 +183,7 @@ export function initExportController(deps: ExportControllerDeps): {
     closeShareMenu();
     const project = serializeProject(deps.getProjectSnapshot());
     const blob = new Blob([JSON.stringify(project)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    triggerDownload(url, `goodshot_${Date.now()}.goodshot`);
-    URL.revokeObjectURL(url);
+    triggerBlobDownload(blob, `goodshot_${Date.now()}.goodshot`);
     deps.showToast(deps.t('toastProjectSaved'));
   });
 

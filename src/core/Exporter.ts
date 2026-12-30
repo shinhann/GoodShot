@@ -105,11 +105,10 @@ export function buildExportCanvas(
   return out;
 }
 
-export function exportCanvasDataUrl(
+function prepareCanvasForFormat(
   canvas: HTMLCanvasElement,
-  format: ExportImageFormat,
-  quality = 0.92
-): string {
+  format: ExportImageFormat
+): HTMLCanvasElement {
   if (format === 'jpeg') {
     const jpgCanvas = document.createElement('canvas');
     jpgCanvas.width = canvas.width;
@@ -119,11 +118,48 @@ export function exportCanvasDataUrl(
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, jpgCanvas.width, jpgCanvas.height);
       ctx.drawImage(canvas, 0, 0);
-      return jpgCanvas.toDataURL('image/jpeg', quality);
+      return jpgCanvas;
     }
   }
-  const mime = format === 'webp' ? 'image/webp' : 'image/png';
-  return canvas.toDataURL(mime, quality);
+  return canvas;
+}
+
+export function exportCanvasDataUrl(
+  canvas: HTMLCanvasElement,
+  format: ExportImageFormat,
+  quality = 0.92
+): string {
+  const target = prepareCanvasForFormat(canvas, format);
+  const mime = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
+  return target.toDataURL(mime, quality);
+}
+
+/**
+ * 將畫布匯出為二進位 Blob（供手機與桌機穩定下載，避免超大 Base64 Data URL 失敗）。
+ * 若瀏覽器不支援指定格式（如舊版 iOS 不支援 webp 而自動退回 png），會依實際 MIME 修正副檔名。
+ */
+export async function exportCanvasBlob(
+  canvas: HTMLCanvasElement,
+  format: ExportImageFormat,
+  quality = 0.92
+): Promise<{ blob: Blob; mime: string; ext: string } | null> {
+  const target = prepareCanvasForFormat(canvas, format);
+  const requestedMime =
+    format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
+
+  const blob = await new Promise<Blob | null>((resolve) => {
+    if (typeof target.toBlob !== 'function') {
+      resolve(null);
+      return;
+    }
+    target.toBlob((b) => resolve(b), requestedMime, quality);
+  });
+
+  if (!blob) return null;
+  const actualMime = blob.type || requestedMime;
+  const ext =
+    actualMime === 'image/jpeg' ? 'jpg' : actualMime === 'image/webp' ? 'webp' : 'png';
+  return { blob, mime: actualMime, ext };
 }
 
 export async function exportCanvasAsPdf(canvas: HTMLCanvasElement, filename: string): Promise<void> {
