@@ -99,7 +99,18 @@ const MOSAIC_SVG_TILES = buildMosaicRects();
 
 function renderHeroVisual(tr: IntroTranslations): string {
   return `
-    <svg viewBox="0 0 640 430" role="img" aria-label="GoodShot Preview">
+    <picture id="heroShotPicture" class="hero-shot-picture">
+      <!-- Future portrait mobile screenshot slot: add hero-mobile.png here when ready -->
+      <img
+        id="heroRealShot"
+        class="hero-shot-img"
+        src="./intro/hero-desktop.png"
+        alt="GoodShot — ${escapeHtml(tr.heroEyebrow)}"
+        loading="eager"
+        decoding="async"
+      />
+    </picture>
+    <svg id="heroFallbackSvg" class="hero-fallback-svg is-hidden" viewBox="0 0 640 430" role="img" aria-label="GoodShot Preview">
       <defs>
         <linearGradient id="heroSky" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="#e0f2fe" />
@@ -145,10 +156,12 @@ function renderHeroVisual(tr: IntroTranslations): string {
         <text x="0" y="5" text-anchor="middle" font-size="16" font-weight="800" fill="#ffffff">1</text>
       </g>
 
-      <!-- Sticky Note Card -->
-      <g class="hero-float-note" filter="url(#heroShadow)" transform="translate(76, 282) rotate(-2.5)">
-        <rect x="0" y="0" width="268" height="76" rx="14" fill="#fde047" stroke="#0f172a" stroke-width="2.5" />
-        <text x="18" y="44" font-size="17" font-weight="800" fill="#0f172a">${escapeHtml(tr.heroCardNote)}</text>
+      <!-- Sticky Note Card (outer group holds position/rotation; inner group floats safely) -->
+      <g filter="url(#heroShadow)" transform="translate(76, 282) rotate(-2.5)">
+        <g class="hero-float-note">
+          <rect x="0" y="0" width="276" height="74" rx="14" fill="#fde047" stroke="#0f172a" stroke-width="2.5" />
+          <text x="138" y="43" text-anchor="middle" font-size="16.5" font-weight="800" fill="#0f172a">${escapeHtml(tr.heroCardNote)}</text>
+        </g>
       </g>
 
       <!-- Signature GoodShot Tapered Red Arrow + Capsule Label -->
@@ -541,16 +554,16 @@ function renderStage5Scene(tr: IntroTranslations): string {
           <line x1="234" y1="134" x2="234" y2="308" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="6 5" />
           <!-- Right-angle square mark -->
           <polyline points="234,292 250,292 250,308" fill="none" stroke="#2563eb" stroke-width="2" />
-          <text x="216" y="336" font-size="16" font-weight="800" fill="#334155">b = 12 cm</text>
-          <text x="246" y="232" font-size="16" font-weight="800" fill="#2563eb">h = 8 cm</text>
+          <text x="222" y="338" text-anchor="middle" font-size="16" font-weight="800" fill="#334155">b = 12 cm</text>
+          <text x="190" y="246" text-anchor="middle" font-size="14.5" font-weight="800" fill="#2563eb">h = 8 cm</text>
         </g>
 
         <!-- Straight Chisel Highlighter Bar (under formula) -->
         <rect
           id="s5HighlighterBar"
-          x="356"
+          x="352"
           y="184"
-          width="224"
+          width="234"
           height="26"
           rx="4"
           fill="#fde047"
@@ -559,9 +572,9 @@ function renderStage5Scene(tr: IntroTranslations): string {
 
         <!-- Formula & Solution Note -->
         <g id="s5FormulaGroup">
-          <text x="364" y="203" font-size="19" font-weight="850" fill="#0f172a">${escapeHtml(tr.s5VisualFormulaNote)}</text>
-          <text x="364" y="246" font-size="20" font-weight="800" fill="#2563eb">= 12 × 8 ÷ 2 = 48 cm²</text>
-          <text x="536" y="248" font-size="28" fill="#16a34a" font-weight="900">✔</text>
+          <text x="360" y="203" font-size="18.5" font-weight="850" fill="#0f172a">${escapeHtml(tr.s5VisualFormulaNote)}</text>
+          <text x="360" y="246" font-size="18.5" font-weight="800" fill="#2563eb">= 12 × 8 ÷ 2 = 48 cm²</text>
+          <text x="572" y="246" font-size="22" fill="#16a34a" font-weight="900">✔</text>
         </g>
       </svg>
     </div>
@@ -1039,7 +1052,7 @@ function scrubStage5(p: number): void {
   const hl = document.getElementById('s5HighlighterBar');
   if (hl) {
     const hp = subProgress(p, 0.54, 0.86);
-    hl.setAttribute('width', String(Math.round(224 * hp)));
+    hl.setAttribute('width', String(Math.round(234 * hp)));
   }
 }
 
@@ -1110,6 +1123,14 @@ function updateAllScenesOnScroll(): void {
 }
 
 function bindControls(): void {
+  const heroRealShot = document.getElementById('heroRealShot') as HTMLImageElement | null;
+  const heroShotPicture = document.getElementById('heroShotPicture');
+  const heroFallbackSvg = document.getElementById('heroFallbackSvg');
+  heroRealShot?.addEventListener('error', () => {
+    heroShotPicture?.classList.add('is-hidden');
+    heroFallbackSvg?.classList.remove('is-hidden');
+  });
+
   const localeSelect = document.getElementById('introLocaleSelect') as HTMLSelectElement | null;
   localeSelect?.addEventListener('change', () => {
     currentLocale = localeSelect.value as Locale;

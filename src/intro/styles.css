@@ -176,6 +176,12 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
+body.is-theater .motion-toggle-btn {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(148, 163, 184, 0.42);
+  color: #f8fafc;
+}
+
 .motion-toggle-btn:hover,
 .motion-toggle-btn.is-active {
   color: var(--intro-ink);
@@ -234,12 +240,13 @@ body {
 .hero-section::before {
   content: "";
   position: absolute;
-  inset: -120px -10% auto;
-  height: 540px;
+  inset: 0;
   background:
-    radial-gradient(circle at 22% 28%, rgba(254, 240, 138, 0.42), transparent 52%),
-    radial-gradient(circle at 78% 24%, rgba(191, 219, 254, 0.48), transparent 54%),
-    radial-gradient(circle at 56% 70%, rgba(153, 246, 228, 0.28), transparent 50%);
+    radial-gradient(circle at 22% 24%, rgba(254, 240, 138, 0.4), transparent 48%),
+    radial-gradient(circle at 78% 22%, rgba(191, 219, 254, 0.45), transparent 50%),
+    radial-gradient(circle at 52% 62%, rgba(153, 246, 228, 0.24), transparent 48%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
   pointer-events: none;
   z-index: 0;
   transition: opacity 0.6s ease;
@@ -372,19 +379,37 @@ body.is-theater .btn-primary {
 /* Hero Floating Showcase Card */
 .hero-visual-card {
   position: relative;
-  border-radius: 26px;
+  border-radius: 24px;
   background: var(--intro-surface);
   border: 1px solid var(--intro-stage-ring);
   box-shadow: var(--intro-stage-shadow);
-  padding: 14px;
+  padding: 10px;
   overflow: hidden;
+}
+
+.hero-shot-picture {
+  display: block;
+  width: 100%;
+}
+
+.hero-shot-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .hero-visual-card svg {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 18px;
+  border-radius: 16px;
+}
+
+.hero-shot-picture.is-hidden,
+.hero-fallback-svg.is-hidden {
+  display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -398,19 +423,19 @@ body.is-theater .btn-primary {
 
 @keyframes heroArrowFloat {
   from {
-    transform: translate(0, 0);
+    translate: 0 0;
   }
   to {
-    transform: translate(4px, -4px);
+    translate: 4px -4px;
   }
 }
 
 @keyframes heroNoteFloat {
   from {
-    transform: rotate(-3deg) translateY(0);
+    translate: 0 0;
   }
   to {
-    transform: rotate(-1.5deg) translateY(-4px);
+    translate: 0 -5px;
   }
 }
 
@@ -624,11 +649,11 @@ body.is-theater .studio-deck {
   width: 100%;
   height: 100%;
   opacity: 0;
-  transform: translateY(10px) scale(0.99);
+  transform: translateY(8px) scale(0.992);
   pointer-events: none;
   transition:
-    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stage-scene.is-active {
@@ -668,7 +693,7 @@ body.reduced-motion .stage-scene {
 
 .eco-header {
   text-align: center;
-  max-width: 680px;
+  max-width: 740px;
   margin: 0 auto 44px;
 }
 

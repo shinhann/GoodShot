@@ -296,7 +296,7 @@ export const zhHant = {
   demoArrowTitle: '試試用箭頭指出龜山島山頂',
   demoArrowDesc: '拖曳即可畫出漸粗或圓潤箭頭，也能拖曳中點彎曲箭身',
   demoBadgeText: '文字 / 便利貼 T',
-  demoTextTitle: '加上文字、Emoji 或填色方框',
+  demoTextTitle: '加上文字、Emoji 或便利貼',
   demoTextDesc: '「描邊」調到 0 就是純文字，開圖形「填色」做便利貼',
   demoBadgePen: '筆刷 / 局部擦 P · E',
   demoPenTitle: '鋼筆、鉛筆與斜平頭螢光筆',

@@ -227,7 +227,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudBody:
       '有安裝擴充功能並經你本人授權同意時，才能與你自己的 Google 雲端硬碟聯動；不同意也完全不影響單機使用。',
     cardCloudPoint1: '一鍵擷取當前網頁畫面，直接送進 GoodShot 標註',
-    cardCloudPoint2: '自動存入雲端硬碟 Good Shot 資料夾（縮圖＋專案檔）',
+    cardCloudPoint2: '自動存入雲端硬碟 GoodShot 資料夾（縮圖＋專案檔）',
     cardCloudPoint3: '隨時重新開啟以前編輯過的畫面，繼續微調每一筆標註',
     cardCloudStatus: 'Chrome 擴充功能開發準備中（即將推出）',
 
@@ -259,7 +259,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     heroPillInstant: 'No Login · Opens in 1s',
 
     heroCardTitle: 'Field Trip Checklist',
-    heroCardNote: 'Don’t forget a water bottle & raincoat!',
+    heroCardNote: 'Bring water & a raincoat!',
     heroCardTag: 'New meeting spot here',
 
     s1Tag: '01 · Clear Direction',
@@ -467,7 +467,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudBody:
       '拡張機能をインストールし、ご本人が同意した場合のみ、ご自身のGoogleドライブと連携してプロジェクトを自動保存できます。',
     cardCloudPoint1: '表示中のタブをワンクリックで撮影してGoodShotへ',
-    cardCloudPoint2: 'マイドライブの Good Shot フォルダへサムネイルとプロジェクトを保存',
+    cardCloudPoint2: 'マイドライブの GoodShot フォルダへサムネイルとプロジェクトを保存',
     cardCloudPoint3: 'いつでも過去の編集を開き直して矢印や文字を再調整',
     cardCloudStatus: 'Chrome 拡張機能は現在準備中です（近日公開）',
 
@@ -587,7 +587,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudBody:
       '확장 프로그램을 설치하고 직접 동의한 경우에만 본인의 Google 드라이브와 연동되어 편집 프로젝트를 자동 보관합니다.',
     cardCloudPoint1: '현재 웹 화면을 원클릭 캡처해 바로 GoodShot에서 편집',
-    cardCloudPoint2: '내 드라이브 Good Shot 폴더에 썸네일과 프로젝트 자동 저장',
+    cardCloudPoint2: '내 드라이브 GoodShot 폴더에 썸네일과 프로젝트 자동 저장',
     cardCloudPoint3: '언제든 예전 작업을 다시 열어 화살표와 메모를 재수정',
     cardCloudStatus: 'Chrome 확장 프로그램 준비 중 (출시 예정)',
 
