@@ -30,6 +30,24 @@ async function openEditor(payload) {
   window.close();
 }
 
+async function startRegionCapture() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab || isRestrictedUrl(tab.url)) {
+    showToast(t('toastRestricted'));
+    return;
+  }
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['content/region-selector.js']
+    });
+    window.close();
+  } catch (err) {
+    console.warn('Region select inject failed, falling back to full visible capture:', err);
+    await captureVisibleTab();
+  }
+}
+
 async function captureVisibleTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab || isRestrictedUrl(tab.url)) {
@@ -146,6 +164,7 @@ async function init() {
     window.close();
   });
 
+  document.getElementById('btnCaptureRegion').addEventListener('click', startRegionCapture);
   document.getElementById('btnCaptureTab').addEventListener('click', captureVisibleTab);
   document.getElementById('btnClipboard').addEventListener('click', openFromClipboard);
   document.getElementById('btnCaptureWindow').addEventListener('click', captureOtherWindow);

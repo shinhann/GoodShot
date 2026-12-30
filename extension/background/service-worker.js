@@ -58,10 +58,30 @@ chrome.runtime.onStartup.addListener(async () => {
   await setupContextMenu();
 });
 
+async function startRegionSelect(tab) {
+  if (!tab || isRestrictedUrl(tab.url)) {
+    await openEditorHostWithPayload({
+      kind: 'blank',
+      title: buildAutoFilename(''),
+      noticeKey: 'toastRestricted'
+    });
+    return;
+  }
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['content/region-selector.js']
+    });
+  } catch (err) {
+    console.warn('Region selector injection failed, falling back to full visible capture:', err);
+    await captureActiveTabAndOpen(tab);
+  }
+}
+
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== 'capture-visible-tab') return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  await captureActiveTabAndOpen(tab);
+  await startRegionSelect(tab);
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -132,6 +152,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
       await openEditorHostWithPayload(message.payload);
       sendResponse({ ok: true });
+    })();
+    return true;
+  }
+  if (message?.type === 'REGION_SELECTED' && sender.tab && message.rect) {
+    (async () => {
+      try {
+        const dataUrl = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: 'png' });
+        await openEditorHostWithPayload({
+          kind: 'image',
+          dataUrl,
+          cropRect: message.rect,
+          title: buildAutoFilename(sender.tab.title)
+        });
+        sendResponse({ ok: true });
+      } catch (err) {
+        console.error('Region capture failed:', err);
+        sendResponse({ ok: false, error: err?.message });
+      }
     })();
     return true;
   }

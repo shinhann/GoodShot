@@ -36,6 +36,7 @@ All editing runs locally in your browser with no ads and no tracking. Connecting
 | Permission | Justification |
 | :--- | :--- |
 | `activeTab` | Captures the currently visible tab image and reads its title for a default filename only when the user clicks the extension or presses the capture shortcut. |
+| `scripting` | Temporarily injects the lightweight drag-select overlay on the active tab when the user clicks "Capture Region" so they can crop an area directly on the page. |
 | `contextMenus` | Provides a right-click menu entry ("Edit image with GoodShot") on webpage images so users can open an image directly for annotation. |
 | `storage` | Stores local extension preferences (language, theme, image quality, auto-save toggle, selected Drive folder ID) and temporary captured image data passed to the editor tab. |
 | `identity` | Performs optional Google OAuth sign-in so users who opt in can save and reopen their `.goodshot` projects in Google Drive. |

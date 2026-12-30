@@ -144,6 +144,34 @@ async function handleSavePayload(data, interactive = false) {
   }
 }
 
+function cropDataUrl(dataUrl, rect) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const vw = rect.viewportWidth || img.naturalWidth;
+      const vh = rect.viewportHeight || img.naturalHeight;
+      const scaleX = vw > 0 ? img.naturalWidth / vw : (rect.dpr || 1);
+      const scaleY = vh > 0 ? img.naturalHeight / vh : (rect.dpr || 1);
+      const sx = Math.max(0, Math.round(rect.x * scaleX));
+      const sy = Math.max(0, Math.round(rect.y * scaleY));
+      const sw = Math.max(1, Math.min(img.naturalWidth - sx, Math.round(rect.width * scaleX)));
+      const sh = Math.max(1, Math.min(img.naturalHeight - sy, Math.round(rect.height * scaleY)));
+      const canvas = document.createElement('canvas');
+      canvas.width = sw;
+      canvas.height = sh;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 async function init() {
   hydrateMdiIcons();
   settings = await getSettings();
@@ -188,7 +216,10 @@ async function init() {
       setTimeout(() => showToast(t(incoming.noticeKey)), 500);
     }
     if (incoming?.kind === 'image' && incoming.dataUrl) {
-      pendingLoad = { dataUrl: incoming.dataUrl };
+      const finalUrl = incoming.cropRect
+        ? await cropDataUrl(incoming.dataUrl, incoming.cropRect)
+        : incoming.dataUrl;
+      pendingLoad = { dataUrl: finalUrl };
     }
     setSyncStatus(settings.driveEnabled ? 'ok' : 'idle', settings.driveEnabled ? 'hostUnsaved' : 'hostLocalOnly');
   }
