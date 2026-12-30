@@ -5,6 +5,7 @@ import { shareGoodShot } from '../lib/share.js';
 import {
   applyTheme,
   buildAutoFilename,
+  EDITOR_BASE_URL,
   getSettings,
   isRestrictedUrl,
   setPendingPayload,
@@ -171,6 +172,10 @@ async function init() {
   document.getElementById('btnBlank').addEventListener('click', () =>
     openEditor({ kind: 'blank', title: buildAutoFilename('') })
   );
+  document.getElementById('btnOpenWebApp').addEventListener('click', async () => {
+    await chrome.tabs.create({ url: EDITOR_BASE_URL });
+    window.close();
+  });
   document.getElementById('btnGallery').addEventListener('click', async () => {
     await chrome.tabs.create({ url: chrome.runtime.getURL('gallery/gallery.html') });
     window.close();

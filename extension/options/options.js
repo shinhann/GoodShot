@@ -164,8 +164,15 @@ async function init() {
   });
 
   document.getElementById('btnCreateFolder').addEventListener('click', async () => {
-    const name = document.getElementById('newFolderInput').value.trim();
-    if (!name) return;
+    const input = document.getElementById('newFolderInput');
+    const btn = document.getElementById('btnCreateFolder');
+    const name = input.value.trim();
+    if (!name) {
+      showToast(t('folderEmptyName'));
+      input.focus();
+      return;
+    }
+    btn.disabled = true;
     try {
       const folder = await createDriveFolder(name, true);
       await updateSettings({
@@ -173,11 +180,13 @@ async function init() {
         driveFolderId: folder.id,
         driveFolderName: folder.name
       });
-      document.getElementById('newFolderInput').value = '';
+      input.value = '';
       await render();
       showToast(t(folder.reused ? 'folderReused' : 'folderCreated'));
     } catch (err) {
       showToast(err?.message === 'MISSING_OAUTH_CLIENT_ID' ? t('driveAuthMissingClient') : err?.message);
+    } finally {
+      btn.disabled = false;
     }
   });
 

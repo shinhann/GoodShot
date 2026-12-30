@@ -59,8 +59,11 @@ function setSyncStatus(mode, textKeyOrMsg, isRaw = false) {
 }
 
 function updateSaveButtonLabel() {
+  const btn = document.getElementById('btnSaveDrive');
   const label = document.getElementById('btnSaveLabel');
-  label.textContent = t(settings?.driveEnabled ? 'hostSaveNow' : 'hostConnectDrive');
+  // Avoid duplicating the editor's built-in "Save / Send" button when Drive is already connected.
+  btn.style.display = settings?.driveEnabled ? 'none' : 'inline-flex';
+  label.textContent = t('hostConnectDrive');
 }
 
 function postLoadToEditor() {

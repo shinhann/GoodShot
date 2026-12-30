@@ -37,7 +37,7 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        navigateFallbackDenylist: [/\/intro\.html(?:\?.*)?$/]
+        navigateFallbackDenylist: [/\/(?:intro|picker|privacy)\.html(?:\?.*)?$/]
       }
     })
   ],
