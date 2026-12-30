@@ -3,6 +3,11 @@ export const INTRO_URL = `${EDITOR_BASE_URL}/intro.html`;
 export const PRIVACY_URL = `${EDITOR_BASE_URL}/privacy.html`;
 export const PICKER_URL = `${EDITOR_BASE_URL}/picker.html`;
 
+// Developer-configured Google Picker credentials (never ask end users to type API keys).
+// Restrict PICKER_API_KEY in Google Cloud Console to https://goodshot.shinhann.com/* + Google Picker API only.
+export const PICKER_API_KEY = '';
+export const PICKER_APP_ID = '685342957985';
+
 export const DEFAULT_SETTINGS = {
   locale: 'auto', // 'auto' | 'zh-Hant' | 'en' | 'ja' | 'ko'
   theme: 'system', // 'system' | 'light' | 'dark'
@@ -11,8 +16,6 @@ export const DEFAULT_SETTINGS = {
   imageQuality: 'smart', // 'smart' (max 1920px) | 'original'
   driveFolderId: '',
   driveFolderName: 'GoodShot',
-  pickerApiKey: '',
-  pickerAppId: '',
   onboardingDone: false
 };
 

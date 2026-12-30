@@ -7,6 +7,8 @@ import {
   applyTheme,
   getSettings,
   INTRO_URL,
+  PICKER_API_KEY,
+  PICKER_APP_ID,
   PICKER_URL,
   PRIVACY_URL,
   updateSettings
@@ -47,8 +49,6 @@ async function render() {
   document.getElementById('localeSelect').value = settings.locale;
   document.getElementById('chkAutoSave').checked = Boolean(settings.autoSaveEnabled);
   document.getElementById('currentFolderName').textContent = settings.driveFolderName || 'GoodShot';
-  document.getElementById('pickerApiKey').value = settings.pickerApiKey || '';
-  document.getElementById('pickerAppId').value = settings.pickerAppId || '';
 
   const themeRadio = document.querySelector(`input[name="theme"][value="${settings.theme}"]`);
   if (themeRadio) themeRadio.checked = true;
@@ -66,8 +66,7 @@ async function render() {
 }
 
 async function openGooglePicker() {
-  const settings = await getSettings();
-  if (!settings.pickerApiKey) {
+  if (!PICKER_API_KEY) {
     showToast(t('pickerMissingKey'));
     return;
   }
@@ -82,8 +81,8 @@ async function openGooglePicker() {
   const parentOrigin = chrome.runtime.getURL('').replace(/\/$/, '');
   const pickerOrigin = new URL(PICKER_URL).origin;
   const url =
-    `${PICKER_URL}?apiKey=${encodeURIComponent(settings.pickerApiKey)}` +
-    `&appId=${encodeURIComponent(settings.pickerAppId || '')}` +
+    `${PICKER_URL}?apiKey=${encodeURIComponent(PICKER_API_KEY)}` +
+    `&appId=${encodeURIComponent(PICKER_APP_ID || '')}` +
     `&parentOrigin=${encodeURIComponent(parentOrigin)}`;
 
   const popup = window.open(url, 'goodshot-picker', 'width=860,height=600');
@@ -183,14 +182,6 @@ async function init() {
   });
 
   document.getElementById('btnOpenPicker').addEventListener('click', openGooglePicker);
-
-  document.getElementById('btnSavePicker').addEventListener('click', async () => {
-    await updateSettings({
-      pickerApiKey: document.getElementById('pickerApiKey').value.trim(),
-      pickerAppId: document.getElementById('pickerAppId').value.trim()
-    });
-    showToast(t('savedNotice'));
-  });
 
   document.getElementById('btnOpenChromeShortcuts').addEventListener('click', () => {
     chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });

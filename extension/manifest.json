@@ -46,7 +46,7 @@
     }
   },
   "oauth2": {
-    "client_id": "REPLACE_WITH_YOUR_OAUTH_CLIENT_ID.apps.googleusercontent.com",
+    "client_id": "685342957985-q2pf97jnrhq1eqm5h8fis6luot2r4faj.apps.googleusercontent.com",
     "scopes": [
       "https://www.googleapis.com/auth/drive.file"
     ]
