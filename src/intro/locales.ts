@@ -232,7 +232,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudStatus: 'Chrome 擴充功能開發準備中（即將推出）',
 
     footerTagline: '記下你的想法，傳達你的心意。',
-    footerAuthorRole: 'Google 認證講師 (Google Certified Trainer)',
+    footerAuthorRole: 'Google Certified Trainer',
     footerOpenEditor: '開啟編輯器',
     footerGithub: 'GitHub 專案',
     footerFeedback: '寫信回饋',
@@ -472,7 +472,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudStatus: 'Chrome 拡張機能は現在準備中です（近日公開）',
 
     footerTagline: '考えを書き留めて、気持ちをまっすぐ届ける。',
-    footerAuthorRole: 'Google 認定トレーナー (Google Certified Trainer)',
+    footerAuthorRole: 'Google Certified Trainer',
     footerOpenEditor: 'エディタを開く',
     footerGithub: 'GitHub',
     footerFeedback: 'フィードバック',
@@ -592,7 +592,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudStatus: 'Chrome 확장 프로그램 준비 중 (출시 예정)',
 
     footerTagline: '생각을 가볍게 적고, 마음을 또렷하게 전하세요.',
-    footerAuthorRole: 'Google 공인 트레이너 (Google Certified Trainer)',
+    footerAuthorRole: 'Google Certified Trainer',
     footerOpenEditor: '편집기 열기',
     footerGithub: 'GitHub',
     footerFeedback: '의견 보내기',
