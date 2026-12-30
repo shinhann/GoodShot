@@ -457,8 +457,18 @@ function renderPencilOffscreen(
     octx.arc(pts[0].x - bx, pts[0].y - by, r, 0, Math.PI * 2);
     octx.fill();
   } else {
-    // 1) 核心柔和石墨筆芯（單一連續微淡層，確保來回疊塗才會自然變深）
-    for (let i = 1; i < pts.length; i++) {
+    // 預先計算累積長度，做出「剛削好寫過幾字」的溫和鉛筆收尖（不至於像毛筆／鋼筆過尖）
+    const n = pts.length;
+    const cumLen = new Float64Array(n);
+    for (let i = 1; i < n; i++) {
+      cumLen[i] = cumLen[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    }
+    const totalLen = cumLen[n - 1] || 1;
+    const entryLen = Math.min(baseW * 1.4, totalLen * 0.14);
+    const exitLen = Math.min(baseW * 2.0, totalLen * 0.22);
+
+    // 1) 核心柔和石墨筆芯（略細、濃淡反差拉開、帶自然鉛筆尖起收鋒）
+    for (let i = 1; i < n; i++) {
       const prev = pts[i - 1];
       const curr = pts[i];
       const pPrev = Math.max(0.08, Math.min(1, prev.p ?? 0.55));
@@ -467,32 +477,47 @@ function renderPencilOffscreen(
       const dx = curr.x - prev.x;
       const dy = curr.y - prev.y;
       const dist = Math.hypot(dx, dy);
+      const angle = dist > 0.01 ? Math.atan2(dy, dx) : 0;
 
-      const coreR = Math.max(0.65, (baseW * (0.34 + Math.pow(avgP, 1.12) * 0.72)) / 2);
-      const step = Math.max(0.9, coreR * 0.42);
+      const baseCoreR = Math.max(0.55, (baseW * (0.24 + Math.pow(avgP, 1.15) * 0.56)) / 2);
+      const step = Math.max(0.85, baseCoreR * 0.44);
       const count = Math.max(1, Math.ceil(dist / step));
 
-      // 依 MyPaint 配方概念：滑鼠/手指固定壓感時保持自然粉灰感，不死黑
-      const dabAlpha = Math.max(0.14, Math.min(0.46, 0.12 + Math.pow(avgP, 1.15) * 0.34));
-      const jitter = Math.max(0.35, coreR * 0.38);
+      // 拉開輕重濃淡反差（輕描淡灰、重壓紮實）
+      const baseDabAlpha = Math.max(0.09, Math.min(0.56, 0.08 + Math.pow(avgP, 1.25) * 0.48));
 
       for (let s = 0; s < count; s++) {
         const t = count === 1 ? 1 : s / count;
+        const arcLen = cumLen[i - 1] + dist * t;
+        const remain = totalLen - arcLen;
+
+        // 溫和鉛筆尖：起筆 0.62× → 1.0×，收筆 1.0× → 0.46×
+        const entryT = entryLen > 0.5 ? Math.min(1, arcLen / entryLen) : 1;
+        const entryTaper = 0.62 + 0.38 * Math.sin((entryT * Math.PI) / 2);
+        const exitT = exitLen > 0.5 ? Math.min(1, remain / exitLen) : 1;
+        const exitTaper = 0.46 + 0.54 * Math.sin((exitT * Math.PI) / 2);
+        const taper = entryTaper * exitTaper;
+
+        const coreR = Math.max(0.42, baseCoreR * taper);
+        const jitter = Math.max(0.24, coreR * 0.32);
         const x = prev.x + dx * t - bx + (rand() - 0.5) * jitter;
         const y = prev.y + dy * t - by + (rand() - 0.5) * jitter;
-        const rVar = coreR * (0.78 + rand() * 0.38);
+        const rVar = coreR * (0.82 + rand() * 0.34);
 
-        octx.globalAlpha = dabAlpha * (0.72 + rand() * 0.52);
+        // 收筆微淡離紙感
+        const alphaFade = 0.68 + 0.32 * exitTaper;
+        octx.globalAlpha = baseDabAlpha * alphaFade * (0.74 + rand() * 0.48);
         octx.beginPath();
-        octx.arc(x, y, rVar, 0, Math.PI * 2);
+        // 微扁橢圓（1.0 × 0.78）保留鉛筆圓潤並帶一點俐落筆鋒
+        octx.ellipse(x, y, rVar, rVar * 0.78, angle, 0, Math.PI * 2);
         octx.fill();
 
         // 偶發性乾擦碳粉微粒毛邊
-        if (rand() < 0.38) {
-          const sx = x + (rand() - 0.5) * coreR * 2.1;
-          const sy = y + (rand() - 0.5) * coreR * 2.1;
-          const sr = Math.max(0.45, coreR * (0.18 + rand() * 0.24));
-          octx.globalAlpha = Math.min(0.42, dabAlpha * 0.9);
+        if (rand() < 0.34) {
+          const sx = x + (rand() - 0.5) * coreR * 1.9;
+          const sy = y + (rand() - 0.5) * coreR * 1.9;
+          const sr = Math.max(0.4, coreR * (0.16 + rand() * 0.22));
+          octx.globalAlpha = Math.min(0.46, baseDabAlpha * alphaFade * 0.85);
           octx.beginPath();
           octx.arc(sx, sy, sr, 0, Math.PI * 2);
           octx.fill();
