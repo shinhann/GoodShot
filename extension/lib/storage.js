@@ -16,6 +16,8 @@ export const DEFAULT_SETTINGS = {
   imageQuality: 'smart', // 'smart' (max 1920px) | 'original'
   driveFolderId: '',
   driveFolderName: 'GoodShot',
+  galleryView: 'grid', // 'grid' | 'list'
+  gallerySort: 'newest', // 'newest' | 'oldest' | 'nameAsc' | 'nameDesc'
   onboardingDone: false
 };
 

@@ -88,12 +88,15 @@
       function tryOpenPicker() {
         if (!pickerApiLoaded || !accessToken) return;
         const view = new google.picker.DocsView(google.picker.ViewId.FOLDERS)
+          .setParent('root')
           .setIncludeFolders(true)
           .setSelectFolderEnabled(true)
+          .setMode(google.picker.DocsViewMode.LIST)
           .setMimeTypes('application/vnd.google-apps.folder');
 
         const builder = new google.picker.PickerBuilder()
           .addView(view)
+          .enableFeature(google.picker.Feature.SUPPORT_DRIVES)
           .setOAuthToken(accessToken)
           .setDeveloperKey(apiKey)
           .setTitle('Select GoodShot Drive Folder')

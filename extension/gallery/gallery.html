@@ -7,9 +7,9 @@
   <link rel="stylesheet" href="../styles/ui.css" />
   <style>
     .container {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 24px 20px 48px;
+      padding: 24px 20px 56px;
     }
     .topbar {
       display: flex;
@@ -25,21 +25,53 @@
       gap: 12px;
     }
     .title-group img {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
     }
     .title-group h1 {
       margin: 0;
       font-size: 20px;
     }
-    .folder-badge {
+    .folder-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .folder-chip {
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
       font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .folder-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .folder-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .folder-link:hover {
+      text-decoration: underline;
     }
     .toolbar {
       display: flex;
@@ -60,11 +92,38 @@
     }
     .search-box input {
       padding-left: 34px;
-      width: 220px;
+      width: 210px;
     }
+    .view-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+    .view-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      width: 34px;
+      height: 33px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .view-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text);
+    }
+    .view-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Grid View */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
       gap: 14px;
     }
     .item-card {
@@ -111,19 +170,80 @@
     .item-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       margin-top: 4px;
     }
-    .item-actions .btn {
-      padding: 6px 8px;
+    .item-actions .btn-primary {
+      padding: 6px 9px;
       font-size: 12px;
       flex: 1;
     }
     .item-actions .btn-icon {
-      flex: 0 0 32px;
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
+    }
+
+    /* List View */
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .list-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+    .list-row:hover {
+      border-color: var(--accent);
+    }
+    .list-thumb {
+      width: 72px;
+      height: 46px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .list-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .list-info {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .list-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .list-actions .btn {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .list-actions .btn-icon {
+      padding: 0;
       width: 32px;
       height: 32px;
     }
+
     .empty-state {
       background: var(--bg-elevated);
       border: 1px dashed var(--border);
@@ -136,6 +256,16 @@
       margin: 12px 0 18px;
       font-size: 14px;
     }
+
+    @media (max-width: 700px) {
+      .list-row {
+        flex-wrap: wrap;
+      }
+      .list-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
   </style>
 </head>
 <body>
@@ -145,10 +275,16 @@
         <img src="../icons/icon-48.png" alt="GoodShot" />
         <div>
           <h1 data-i18n="galleryHeading">我的雲端作品庫</h1>
-          <div class="folder-badge">
-            <span data-mdi="folderOpen" data-mdi-size="14"></span>
+          <div class="folder-bar">
             <span data-i18n="galleryFolderLabel">目前資料夾：</span>
-            <strong id="folderName">GoodShot</strong>
+            <button id="btnFolderChip" class="folder-chip" data-i18n-title="galleryManageFolderBtn">
+              <span data-mdi="folderOpen" data-mdi-size="14"></span>
+              <span id="folderName">GoodShot</span>
+            </button>
+            <button id="btnOpenDriveFolder" class="folder-link">
+              <span data-mdi="openInNew" data-mdi-size="13"></span>
+              <span data-i18n="galleryOpenFolderBtn">在雲端開啟資料夾</span>
+            </button>
           </div>
         </div>
       </div>
@@ -158,15 +294,28 @@
           <span data-mdi="search" data-mdi-size="17"></span>
           <input id="searchInput" class="input" type="search" data-i18n-placeholder="gallerySearchPlaceholder" />
         </div>
-        <button id="btnRefresh" class="btn">
-          <span data-mdi="refresh" data-mdi-size="17"></span>
-          <span data-i18n="galleryRefresh">重新整理</span>
+        <select id="sortSelect" class="select" aria-label="Sort">
+          <option value="newest" data-i18n="gallerySortNewest">最新修改</option>
+          <option value="oldest" data-i18n="gallerySortOldest">最早修改</option>
+          <option value="nameAsc" data-i18n="gallerySortNameAsc">名稱 A → Z</option>
+          <option value="nameDesc" data-i18n="gallerySortNameDesc">名稱 Z → A</option>
+        </select>
+        <div class="view-toggle" role="group" aria-label="View mode">
+          <button id="btnViewGrid" class="view-btn active" data-i18n-title="galleryViewGrid" title="Grid">
+            <span data-mdi="viewGrid" data-mdi-size="18"></span>
+          </button>
+          <button id="btnViewList" class="view-btn" data-i18n-title="galleryViewList" title="List">
+            <span data-mdi="viewList" data-mdi-size="18"></span>
+          </button>
+        </div>
+        <button id="btnRefresh" class="btn btn-icon" data-i18n-title="galleryRefresh" title="Refresh">
+          <span data-mdi="refresh" data-mdi-size="18"></span>
         </button>
         <button id="btnNewBlank" class="btn btn-primary">
           <span data-mdi="blank" data-mdi-size="17"></span>
           <span data-i18n="galleryNewBlank">新增空白畫布</span>
         </button>
-        <button id="btnSettings" class="btn btn-icon" data-i18n-title="settingsTooltip">
+        <button id="btnSettings" class="btn btn-icon" data-i18n-title="settingsTooltip" title="Settings">
           <span data-mdi="settings" data-mdi-size="18"></span>
         </button>
       </div>
