@@ -176,7 +176,7 @@ async function init() {
       });
       document.getElementById('newFolderInput').value = '';
       await render();
-      showToast(t('folderCreated'));
+      showToast(t(folder.reused ? 'folderReused' : 'folderCreated'));
     } catch (err) {
       showToast(err?.message === 'MISSING_OAUTH_CLIENT_ID' ? t('driveAuthMissingClient') : err?.message);
     }

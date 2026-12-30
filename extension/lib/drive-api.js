@@ -55,14 +55,41 @@ export async function getFolderInfo(folderId, interactive = false) {
   return res.json();
 }
 
+function escapeDriveQueryValue(value) {
+  return String(value || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+export async function findFolderByName(name, interactive = false) {
+  const safeName = (name || '').trim();
+  if (!safeName) return null;
+  const q = encodeURIComponent(
+    `mimeType = 'application/vnd.google-apps.folder' and trashed = false and name = '${escapeDriveQueryValue(safeName)}'`
+  );
+  const res = await driveFetch(
+    `${DRIVE_API}/files?q=${q}&fields=files(id,name)&orderBy=modifiedTime desc&pageSize=1`,
+    {},
+    true,
+    interactive
+  );
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.files && data.files.length > 0 ? data.files[0] : null;
+}
+
 export async function createDriveFolder(name = 'GoodShot', interactive = false) {
+  const cleanName = name.trim() || 'GoodShot';
+  // Check for an existing visible folder with the same name first to avoid duplicates
+  const existing = await findFolderByName(cleanName, interactive);
+  if (existing) {
+    return { ...existing, reused: true };
+  }
   const res = await driveFetch(
     `${DRIVE_API}/files?fields=id,name`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        name: name.trim() || 'GoodShot',
+        name: cleanName,
         mimeType: 'application/vnd.google-apps.folder',
         appProperties: { goodshotType: 'folder' }
       })
@@ -71,12 +98,13 @@ export async function createDriveFolder(name = 'GoodShot', interactive = false) 
     interactive
   );
   if (!res.ok) throw new Error(`Failed to create folder (${res.status})`);
-  return res.json();
+  const created = await res.json();
+  return { ...created, reused: false };
 }
 
 export async function ensureTargetFolder(interactive = false) {
   const settings = await getSettings();
-  let recreated = false;
+  let hadPreviousFolder = false;
 
   if (settings.driveFolderId) {
     const info = await getFolderInfo(settings.driveFolderId, interactive);
@@ -86,10 +114,10 @@ export async function ensureTargetFolder(interactive = false) {
       }
       return { folderId: info.id, folderName: info.name, recreated: false };
     }
-    recreated = true;
+    hadPreviousFolder = true;
   }
 
-  // Search for an existing app-created GoodShot folder before making a new one
+  // 1) Reuse any existing app-created GoodShot folder before creating a new one
   const q = encodeURIComponent(
     "mimeType = 'application/vnd.google-apps.folder' and trashed = false and appProperties has { key='goodshotType' and value='folder' }"
   );
@@ -101,16 +129,24 @@ export async function ensureTargetFolder(interactive = false) {
   );
   if (searchRes.ok) {
     const data = await searchRes.json();
-    if (data.files && data.files.length > 0 && !recreated) {
+    if (data.files && data.files.length > 0) {
       const f = data.files[0];
       await updateSettings({ driveFolderId: f.id, driveFolderName: f.name });
       return { folderId: f.id, folderName: f.name, recreated: false };
     }
   }
 
+  // 2) Fallback: match by exact name 'GoodShot'
+  const byName = await findFolderByName('GoodShot', interactive);
+  if (byName) {
+    await updateSettings({ driveFolderId: byName.id, driveFolderName: byName.name });
+    return { folderId: byName.id, folderName: byName.name, recreated: false };
+  }
+
+  // 3) Create only if no matching folder exists
   const created = await createDriveFolder('GoodShot', interactive);
   await updateSettings({ driveFolderId: created.id, driveFolderName: created.name });
-  return { folderId: created.id, folderName: created.name, recreated };
+  return { folderId: created.id, folderName: created.name, recreated: hadPreviousFolder && !created.reused };
 }
 
 async function uploadFile({ fileId, name, mimeType, blob, folderId, appProperties, interactive = false }) {
