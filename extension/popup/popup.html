@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoodShot</title>
+  <link rel="stylesheet" href="../styles/ui.css" />
+  <link rel="stylesheet" href="./popup.css" />
+</head>
+<body>
+  <div class="popup">
+    <header class="popup-header">
+      <div class="brand">
+        <img src="../icons/icon-48.png" alt="GoodShot" />
+        <div class="brand-text">
+          <strong>GoodShot</strong>
+          <span class="status-pill" id="driveStatus">
+            <span class="dot"></span>
+            <span id="driveStatusText">本機模式</span>
+          </span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="localeSelect" class="select lang-select" aria-label="Language">
+          <option value="auto" data-i18n="langAuto">自動 (Chrome)</option>
+          <option value="zh-Hant">繁體中文</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+        </select>
+        <button id="btnSettings" class="btn btn-icon" data-i18n-title="settingsTooltip" title="設定" aria-label="Settings">
+          <span data-mdi="settings" data-mdi-size="18"></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="action-list">
+      <button id="btnCaptureTab" class="action-card primary">
+        <span class="action-icon" data-mdi="camera" data-mdi-size="22"></span>
+        <span class="action-copy">
+          <strong data-i18n="captureTabTitle">擷取目前畫面</strong>
+          <small data-i18n="captureTabSub">拍下當頁並立刻標記</small>
+        </span>
+        <kbd class="shortcut-badge" id="shortcutBadge">Alt+Shift+S</kbd>
+      </button>
+
+      <div class="action-grid">
+        <button id="btnClipboard" class="action-card compact">
+          <span class="action-icon" data-mdi="paste" data-mdi-size="20"></span>
+          <span class="action-copy">
+            <strong data-i18n="captureClipboardTitle">編輯剪貼簿圖片</strong>
+            <small data-i18n="captureClipboardSub">貼上剛截好的圖片</small>
+          </span>
+        </button>
+
+        <button id="btnCaptureWindow" class="action-card compact">
+          <span class="action-icon" data-mdi="monitor" data-mdi-size="20"></span>
+          <span class="action-copy">
+            <strong data-i18n="captureWindowTitle">擷取其他視窗 / 桌面</strong>
+            <small data-i18n="captureWindowSub">可截 PPT、Word 或螢幕</small>
+          </span>
+        </button>
+      </div>
+
+      <button id="btnBlank" class="action-card">
+        <span class="action-icon" data-mdi="blank" data-mdi-size="20"></span>
+        <span class="action-copy">
+          <strong data-i18n="blankCanvasTitle">空白畫布 / 方格筆記</strong>
+          <small data-i18n="blankCanvasSub">手寫算式與自由塗鴉</small>
+        </span>
+      </button>
+
+      <button id="btnGallery" class="action-card">
+        <span class="action-icon drive-tint" data-mdi="gallery" data-mdi-size="20"></span>
+        <span class="action-copy">
+          <strong data-i18n="galleryTitle">我的雲端作品庫</strong>
+          <small data-i18n="gallerySub">重開 .goodshot 繼續編輯</small>
+        </span>
+      </button>
+    </main>
+
+    <footer class="popup-footer">
+      <button id="btnShare" class="btn share-btn">
+        <span data-mdi="share" data-mdi-size="16"></span>
+        <span data-i18n="shareBtn">推薦 GoodShot 給朋友</span>
+      </button>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./popup.js"></script>
+</body>
+</html>

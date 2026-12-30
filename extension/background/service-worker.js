@@ -1,0 +1,139 @@
+import { buildAutoFilename, isRestrictedUrl, setPendingPayload } from '../lib/storage.js';
+
+const CONTEXT_MENU_ID = 'goodshot-edit-image';
+
+async function setupContextMenu() {
+  try {
+    await chrome.contextMenus.removeAll();
+    chrome.contextMenus.create({
+      id: CONTEXT_MENU_ID,
+      title: chrome.i18n.getMessage('contextEditImage') || 'Edit image with GoodShot',
+      contexts: ['image']
+    });
+  } catch (err) {
+    console.warn('Context menu setup failed:', err);
+  }
+}
+
+async function openEditorHostWithPayload(payload) {
+  const key = await setPendingPayload(payload);
+  const url = chrome.runtime.getURL(`editor-host/host.html?key=${encodeURIComponent(key)}`);
+  await chrome.tabs.create({ url });
+}
+
+async function captureActiveTabAndOpen(tab) {
+  if (!tab || isRestrictedUrl(tab.url)) {
+    await openEditorHostWithPayload({
+      kind: 'blank',
+      title: buildAutoFilename(''),
+      noticeKey: 'toastRestricted'
+    });
+    return;
+  }
+  try {
+    const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+    await openEditorHostWithPayload({
+      kind: 'image',
+      dataUrl,
+      title: buildAutoFilename(tab.title)
+    });
+  } catch (err) {
+    console.error('captureVisibleTab failed:', err);
+    await openEditorHostWithPayload({
+      kind: 'blank',
+      title: buildAutoFilename(tab.title),
+      noticeKey: 'toastCaptureFailed'
+    });
+  }
+}
+
+chrome.runtime.onInstalled.addListener(async (details) => {
+  await setupContextMenu();
+  if (details.reason === 'install') {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('onboarding/onboarding.html') });
+  }
+});
+
+chrome.runtime.onStartup.addListener(async () => {
+  await setupContextMenu();
+});
+
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command !== 'capture-visible-tab') return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  await captureActiveTabAndOpen(tab);
+});
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId !== CONTEXT_MENU_ID) return;
+  const srcUrl = info.srcUrl || '';
+
+  if (srcUrl.startsWith('data:image/')) {
+    await openEditorHostWithPayload({
+      kind: 'image',
+      dataUrl: srcUrl,
+      title: buildAutoFilename(tab?.title)
+    });
+    return;
+  }
+
+  // Try fetching original image directly; if CORS/hotlink blocks, fall back to visible tab capture
+  try {
+    if (srcUrl) {
+      const res = await fetch(srcUrl);
+      if (res.ok) {
+        const blob = await res.blob();
+        if (blob.type.startsWith('image/')) {
+          const buffer = await blob.arrayBuffer();
+          const bytes = new Uint8Array(buffer);
+          let binary = '';
+          const chunk = 0x8000;
+          for (let i = 0; i < bytes.length; i += chunk) {
+            binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+          }
+          const dataUrl = `data:${blob.type};base64,${btoa(binary)}`;
+          await openEditorHostWithPayload({
+            kind: 'image',
+            dataUrl,
+            title: buildAutoFilename(tab?.title)
+          });
+          return;
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Direct image fetch blocked, falling back to capture:', err);
+  }
+
+  if (tab && !isRestrictedUrl(tab.url)) {
+    try {
+      const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+      await openEditorHostWithPayload({
+        kind: 'image',
+        dataUrl,
+        title: buildAutoFilename(tab.title),
+        noticeKey: 'toastImageFallback'
+      });
+      return;
+    } catch {
+      // fall through
+    }
+  }
+
+  await openEditorHostWithPayload({
+    kind: 'blank',
+    title: buildAutoFilename(tab?.title),
+    noticeKey: 'toastRestricted'
+  });
+});
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === 'OPEN_EDITOR_HOST') {
+    (async () => {
+      await openEditorHostWithPayload(message.payload);
+      sendResponse({ ok: true });
+    })();
+    return true;
+  }
+  return false;
+});

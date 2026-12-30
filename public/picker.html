@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoodShot — Choose Google Drive Folder</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1220;
+        --card: #111a2e;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #1f2a44;
+      }
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      text-align: center;
+    }
+    .status-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 32px;
+      max-width: 440px;
+      width: 100%;
+    }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="status-card">
+    <h1 id="title">正在開啟 Google 雲端硬碟資料夾選擇器…</h1>
+    <p id="desc">Opening Google Drive folder picker. Please wait…</p>
+  </div>
+
+  <script>
+    (function () {
+      const titleEl = document.getElementById('title');
+      const descEl = document.getElementById('desc');
+      const params = new URLSearchParams(window.location.search);
+      const apiKey = params.get('apiKey') || '';
+      const appId = params.get('appId') || '';
+      const parentOrigin = params.get('parentOrigin') || '';
+
+      function postToOpener(payload) {
+        if (!window.opener) return;
+        const target = parentOrigin && parentOrigin !== 'null' ? parentOrigin : '*';
+        window.opener.postMessage(payload, target);
+      }
+
+      function showStatus(title, desc) {
+        titleEl.textContent = title;
+        descEl.textContent = desc;
+      }
+
+      if (!window.opener) {
+        showStatus('無法開啟資料夾選擇器', 'This page must be opened from the GoodShot Chrome Extension.');
+        return;
+      }
+
+      if (!apiKey) {
+        showStatus('尚未設定 Google Picker API Key', 'Please configure your Google Picker API Key in GoodShot extension settings (or use the built-in folder manager).');
+        postToOpener({ type: 'GOODSHOT_PICKER_ERROR', error: 'MISSING_API_KEY' });
+        return;
+      }
+
+      let accessToken = '';
+      let pickerApiLoaded = false;
+
+      function tryOpenPicker() {
+        if (!pickerApiLoaded || !accessToken) return;
+        const view = new google.picker.DocsView(google.picker.ViewId.FOLDERS)
+          .setIncludeFolders(true)
+          .setSelectFolderEnabled(true)
+          .setMimeTypes('application/vnd.google-apps.folder');
+
+        const builder = new google.picker.PickerBuilder()
+          .addView(view)
+          .setOAuthToken(accessToken)
+          .setDeveloperKey(apiKey)
+          .setTitle('Select GoodShot Drive Folder')
+          .setCallback(function (data) {
+            if (data.action === google.picker.Action.PICKED && data.docs && data.docs.length > 0) {
+              const folder = data.docs[0];
+              postToOpener({
+                type: 'GOODSHOT_PICKER_RESULT',
+                folderId: folder.id,
+                folderName: folder.name || 'GoodShot'
+              });
+              window.close();
+            } else if (data.action === google.picker.Action.CANCEL) {
+              postToOpener({ type: 'GOODSHOT_PICKER_CANCEL' });
+              window.close();
+            }
+          });
+
+        if (appId) {
+          builder.setAppId(appId);
+        }
+
+        const picker = builder.build();
+        picker.setVisible(true);
+      }
+
+      window.addEventListener('message', function (event) {
+        if (parentOrigin && parentOrigin !== 'null' && event.origin !== parentOrigin) return;
+        const data = event.data;
+        if (!data || data.type !== 'GOODSHOT_PICKER_INIT' || !data.token) return;
+        accessToken = data.token;
+        tryOpenPicker();
+      });
+
+      const script = document.createElement('script');
+      script.src = 'https://apis.google.com/js/api.js';
+      script.async = true;
+      script.onload = function () {
+        window.gapi.load('picker', {
+          callback: function () {
+            pickerApiLoaded = true;
+            postToOpener({ type: 'GOODSHOT_PICKER_READY' });
+            tryOpenPicker();
+          }
+        });
+      };
+      script.onerror = function () {
+        showStatus('無法載入 Google Picker', 'Failed to load Google Picker API script.');
+        postToOpener({ type: 'GOODSHOT_PICKER_ERROR', error: 'SCRIPT_LOAD_FAILED' });
+      };
+      document.head.appendChild(script);
+    })();
+  </script>
+</body>
+</html>

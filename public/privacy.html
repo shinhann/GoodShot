@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoodShot Privacy Policy / 隱私權政策</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1220;
+        --card: #111a2e;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #1f2a44;
+        --accent: #60a5fa;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 32px 16px 64px;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    h2 { margin: 24px 0 8px; font-size: 18px; }
+    p, li { color: var(--muted); font-size: 15px; }
+    ul { padding-left: 20px; }
+    a { color: var(--accent); }
+    .updated { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--accent);
+    }
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="./">
+        <img src="./icon-192.png" alt="GoodShot" />
+        <span>GoodShot</span>
+      </a>
+      <a href="./">← Back to Editor / 返回編輯器</a>
+    </header>
+
+    <section class="card" lang="zh-Hant">
+      <span class="badge">繁體中文</span>
+      <h1>GoodShot 隱私權政策</h1>
+      <p class="updated">最後更新日期：2026 年 12 月 30 日</p>
+      <p>
+        GoodShot 是一套以「本機優先、尊重隱私」為核心的截圖標註與筆記工具，包含網頁版（PWA）與 Chrome 擴充功能。
+        我們沒有自建後端伺服器，<strong>不會蒐集、上傳、追蹤或販售您的任何圖片、文字或個人資料</strong>。
+      </p>
+
+      <h2>1. 本機資料處理</h2>
+      <ul>
+        <li>您的截圖、畫布與標註草稿僅在您的瀏覽器本機記憶體與 <code>localStorage</code> / <code>IndexedDB</code> / <code>chrome.storage</code> 中處理與保存。</li>
+        <li>不使用任何第三方廣告、追蹤 Cookie 或分析工具。</li>
+      </ul>
+
+      <h2>2. Chrome 擴充功能權限說明</h2>
+      <ul>
+        <li><strong>activeTab</strong>：僅在您點擊工具列圖示或快捷鍵時，擷取目前可見分頁畫面與當頁標題（用於預設檔名）。</li>
+        <li><strong>contextMenus</strong>：提供對網頁圖片按右鍵「用 GoodShot 編輯圖片」的快捷入口。</li>
+        <li><strong>storage</strong>：在本機儲存擴充功能偏好設定（語系、自動儲存開關、畫質、預設資料夾 ID）與暫存截圖。</li>
+        <li><strong>identity</strong>：僅在您主動選擇連結 Google 雲端硬碟時，透過 Google OAuth 取得存取權杖。</li>
+      </ul>
+
+      <h2>3. Google 雲端硬碟整合（<code>drive.file</code>）</h2>
+      <ul>
+        <li>連結 Google 雲端硬碟為<strong>完全選填</strong>功能；不連結仍可完整使用 GoodShot 的截圖與標註功能。</li>
+        <li>GoodShot 僅申請 Google 的非敏感權限 <code>https://www.googleapis.com/auth/drive.file</code>。</li>
+        <li>這代表 GoodShot <strong>只能存取由 GoodShot 建立的檔案與資料夾</strong>，或您透過 Google Picker 主動挑選的資料夾，<strong>完全無法讀取、修改或刪除</strong>您雲端硬碟中的其他任何檔案。</li>
+        <li>GoodShot 對 Google API 所取得資訊的使用方式，完全符合 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>，包含其中的 Limited Use（限制使用）條款。</li>
+        <li>您隨時可以在擴充功能設定中登出，或至 <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google 帳戶權限頁面</a>撤銷授權。</li>
+      </ul>
+
+      <h2>4. 聯絡方式</h2>
+      <p>如對本隱私權政策有任何疑問，請聯絡開發者 蔡欣翰 Hsin-Han Tsai (Charlie)：<a href="mailto:shinhann@shinhann.com">shinhann@shinhann.com</a></p>
+    </section>
+
+    <section class="card" lang="en">
+      <span class="badge">English</span>
+      <h1>GoodShot Privacy Policy</h1>
+      <p class="updated">Last updated: December 30, 2026</p>
+      <p>
+        GoodShot is a local-first screenshot annotation and scratchpad tool available as a web app (PWA) and a Chrome Extension.
+        We do not operate any backend server and <strong>do not collect, upload, track, or sell</strong> your screenshots, annotations, or personal data.
+      </p>
+
+      <h2>1. Local Data Processing</h2>
+      <ul>
+        <li>All screenshots, canvases, and drafts are processed locally in your browser using memory, <code>localStorage</code>, <code>IndexedDB</code>, or <code>chrome.storage</code>.</li>
+        <li>We do not use third-party advertising, tracking cookies, or analytics SDKs.</li>
+      </ul>
+
+      <h2>2. Chrome Extension Permissions</h2>
+      <ul>
+        <li><strong>activeTab</strong>: Captures the currently visible tab and reads its title (for default filenames) only when you explicitly invoke GoodShot.</li>
+        <li><strong>contextMenus</strong>: Adds an "Edit image with GoodShot" right-click menu entry for images on web pages.</li>
+        <li><strong>storage</strong>: Saves your local preferences (language, auto-save toggle, quality, folder ID) and temporary captured image data.</li>
+        <li><strong>identity</strong>: Performs Google OAuth only if you opt in to connecting Google Drive.</li>
+      </ul>
+
+      <h2>3. Google Drive Integration (<code>drive.file</code>)</h2>
+      <ul>
+        <li>Connecting Google Drive is <strong>completely optional</strong>. All core capture and annotation features work offline without signing in.</li>
+        <li>GoodShot requests only the non-sensitive <code>https://www.googleapis.com/auth/drive.file</code> scope.</li>
+        <li>GoodShot can <strong>only access files and folders it creates</strong> or folders you explicitly select via Google Picker. It cannot read, modify, or delete any other files in your Google Drive.</li>
+        <li>GoodShot's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
+        <li>You may disconnect at any time in extension settings or revoke access in your <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google Account permissions</a>.</li>
+      </ul>
+
+      <h2>4. Contact</h2>
+      <p>Questions? Contact Hsin-Han Tsai (Charlie) at <a href="mailto:shinhann@shinhann.com">shinhann@shinhann.com</a>.</p>
+    </section>
+
+    <footer>
+      © 2026 GoodShot · CC BY-NC-SA 4.0
+    </footer>
+  </div>
+</body>
+</html>

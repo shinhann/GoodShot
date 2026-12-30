@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "GoodShot — スクリーンショット注釈"
+  },
+  "extDescription": {
+    "message": "Webページ・クリップボード・ウィンドウをキャプチャして矢印や付箋、モザイクで注釈。Google ドライブ同期と再編集にも対応。"
+  },
+  "cmdCapture": {
+    "message": "現在の画面をキャプチャして GoodShot で編集"
+  },
+  "contextEditImage": {
+    "message": "GoodShot で画像を編集"
+  }
+}

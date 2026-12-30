@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  isEmbedAutosaveEnabled,
   isEmbedMode,
   isValidProjectPayload,
   listenEmbedLoad,
   resetEmbedOriginForTest,
+  sendEmbedAutosave,
   sendEmbedReady,
   sendEmbedSave,
   type EmbedLoadPayload
@@ -63,6 +65,34 @@ describe('EmbedBridge', () => {
     expect(isEmbedMode('?mode=embed&parentOrigin=https://example.com')).toBe(true);
     expect(isEmbedMode('?foo=bar')).toBe(false);
     expect(isEmbedMode('')).toBe(false);
+  });
+
+  it('detects opt-in embed autosave flag', () => {
+    expect(isEmbedAutosaveEnabled('?mode=embed&autosave=1')).toBe(true);
+    expect(isEmbedAutosaveEnabled('?mode=embed')).toBe(false);
+    expect(isEmbedAutosaveEnabled('?autosave=1')).toBe(false);
+  });
+
+  it('emits GOODSHOT_AUTOSAVE payload with extras', () => {
+    const cleanup = listenEmbedLoad(() => {});
+    dispatchMessage({ type: 'GOODSHOT_LOAD_IMAGE', dataUrl: SAMPLE_DATA_URL }, 'chrome-extension://abc123');
+    const sent = sendEmbedAutosave(SAMPLE_DATA_URL, {
+      thumbnailDataUrl: 'data:image/webp;base64,AAA=',
+      project: SAMPLE_PROJECT,
+      meta: { fileId: 'drv-1' }
+    });
+    expect(sent).toBe(true);
+    expect(mockOpener.postMessage).toHaveBeenCalledWith(
+      {
+        type: 'GOODSHOT_AUTOSAVE',
+        dataUrl: SAMPLE_DATA_URL,
+        thumbnailDataUrl: 'data:image/webp;base64,AAA=',
+        project: SAMPLE_PROJECT,
+        meta: { fileId: 'drv-1' }
+      },
+      'chrome-extension://abc123'
+    );
+    cleanup();
   });
 
   it('validates .goodshot project payload shape', () => {

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "GoodShot — 스크린샷 주석 도구"
+  },
+  "extDescription": {
+    "message": "웹페이지, 클립보드, 창을 캡처해 화살표·메모·모자이크로 빠르게 표시하세요. Google 드라이브 동기화 및 재편집을 지원합니다."
+  },
+  "cmdCapture": {
+    "message": "현재 화면 캡처 후 GoodShot에서 편집"
+  },
+  "contextEditImage": {
+    "message": "GoodShot으로 이미지 편집"
+  }
+}

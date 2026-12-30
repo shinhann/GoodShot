@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to GoodShot</title>
+  <link rel="stylesheet" href="../styles/ui.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 600px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+    }
+    .hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .hero img {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+    .lead {
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.65;
+      margin: 0 0 20px;
+    }
+    .card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    .field input[type='checkbox'] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+    }
+    .radio-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .radio-row label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+    .actions .btn-primary {
+      flex: 1;
+      min-width: 220px;
+    }
+    .done-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--success-soft);
+      color: var(--success);
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 16px;
+    }
+    .done-banner.show {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="hero">
+      <img src="../icons/icon-128.png" alt="GoodShot" />
+      <div>
+        <h1 data-i18n="onboardTitle">歡迎使用 GoodShot 擴充功能</h1>
+      </div>
+    </div>
+    <p class="lead" data-i18n="onboardLead">記下你的想法，傳達你的心意。只需 30 秒完成設定，即可隨時開始標記。</p>
+
+    <div style="margin-bottom: 18px;">
+      <a id="btnTour" class="btn" target="_blank" rel="noopener noreferrer">
+        <span data-mdi="play" data-mdi-size="18"></span>
+        <span data-i18n="onboardTourBtn">先看功能動畫導覽</span>
+      </a>
+    </div>
+
+    <section class="card">
+      <h2>
+        <span data-mdi="drive" data-mdi-size="18"></span>
+        <span data-i18n="onboardPrivacyTitle">Google 雲端硬碟隱私承諾</span>
+      </h2>
+      <p data-i18n="onboardPrivacyDesc"></p>
+
+      <label class="field">
+        <input type="checkbox" id="chkAutoSave" />
+        <span data-i18n="onboardAutoSave"></span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="onboardQualityLabel">截圖畫質</h2>
+      <div class="radio-row">
+        <label>
+          <input type="radio" name="quality" value="smart" checked />
+          <span data-i18n="onboardQualitySmart"></span>
+        </label>
+        <label>
+          <input type="radio" name="quality" value="original" />
+          <span data-i18n="onboardQualityOrig"></span>
+        </label>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button id="btnConnect" class="btn btn-primary">
+        <span data-mdi="login" data-mdi-size="18"></span>
+        <span data-i18n="onboardConnectBtn"></span>
+      </button>
+      <button id="btnSkip" class="btn" data-i18n="onboardSkipBtn"></button>
+    </div>
+
+    <div id="doneBanner" class="done-banner">
+      <span data-mdi="check" data-mdi-size="20"></span>
+      <span data-i18n="onboardDone"></span>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./onboarding.js"></script>
+</body>
+</html>

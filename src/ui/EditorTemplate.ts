@@ -535,7 +535,7 @@ export function renderEditorTemplate(): string {
         </defs>
         <g clip-path="url(#splashClip)">
           <rect width="512" height="512" fill="url(#splashSky)"/>
-          <g class="splash-bg-land" opacity="0.30">
+          <g class="splash-bg-land" opacity="0.22">
             <path d="M 18 370 L 106 326 L 208 206 L 258 242 L 332 328 L 396 286 L 468 332 L 502 370 Z" fill="#021f22"/>
             <path d="M 208 206 L 258 242 L 222 370 L 106 326 Z" fill="#14b8a6" opacity="0.28"/>
             <rect x="0" y="368" width="512" height="148" fill="url(#splashSea)"/>
@@ -543,15 +543,15 @@ export function renderEditorTemplate(): string {
             <rect x="322" y="416" width="84" height="5" rx="2.5" fill="#99f6e4" opacity="0.30"/>
             <rect x="348" y="438" width="44" height="4" rx="2" fill="#99f6e4" opacity="0.18"/>
           </g>
-          <g class="splash-stamp-group" transform="translate(268 144) rotate(4)" filter="url(#splashSh)">
-            <rect x="-172" y="-69" width="344" height="138" rx="69" fill="#ffffff" stroke="#ffffff" stroke-width="14"/>
-            <rect x="-172" y="-69" width="344" height="138" rx="69" fill="#facc15"/>
-            <text x="0" y="30" text-anchor="middle" font-family="Inter, 'Segoe UI', 'Noto Sans TC', system-ui, sans-serif" font-weight="900" font-size="90" letter-spacing="2" fill="#0f172a">GOOD</text>
+          <g class="splash-stamp-group" transform="translate(274 128) rotate(3)" filter="url(#splashSh)">
+            <rect x="-242" y="-86" width="484" height="172" rx="86" fill="#0f172a" stroke="#0f172a" stroke-width="32"/>
+            <rect x="-242" y="-86" width="484" height="172" rx="86" fill="#facc15"/>
+            <text x="-8" y="40" text-anchor="middle" font-family="Inter, 'Segoe UI', 'Noto Sans TC', system-ui, sans-serif" font-weight="900" font-size="122" letter-spacing="2" fill="#0f172a">GOOD</text>
           </g>
           <g class="splash-arrow-group" filter="url(#splashSh)">
-            <path d="M 78 442 L 228 242 L 172 246 L 302 204 L 268 334 L 262 276 L 92 454 Q 74 464 78 442 Z"
-                  fill="#ffffff" stroke="#ffffff" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
-            <path d="M 78 442 L 228 242 L 172 246 L 302 204 L 268 334 L 262 276 L 92 454 Q 74 464 78 442 Z"
+            <path d="M -52 558 L 194 274 L 78 282 L 392 152 L 316 468 L 280 342 L 24 590 Q -28 608 -52 558 Z"
+                  fill="#ffffff" stroke="#ffffff" stroke-width="44" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M -52 558 L 194 274 L 78 282 L 392 152 L 316 468 L 280 342 L 24 590 Q -28 608 -52 558 Z"
                   fill="#ef4444"/>
           </g>
         </g>

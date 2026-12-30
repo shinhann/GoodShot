@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "GoodShot — Screenshot Annotator"
+  },
+  "extDescription": {
+    "message": "Capture webpages, clipboard images, or windows and annotate with arrows, notes, and mosaic. Optional Google Drive sync with re-editable projects."
+  },
+  "cmdCapture": {
+    "message": "Capture visible tab and edit in GoodShot"
+  },
+  "contextEditImage": {
+    "message": "Edit image with GoodShot"
+  }
+}

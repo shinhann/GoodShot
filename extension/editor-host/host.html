@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoodShot Editor</title>
+  <link rel="stylesheet" href="../styles/ui.css" />
+  <style>
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .host-bar {
+      height: 46px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 12px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+    .host-left, .host-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .host-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .title-input {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 7px;
+      min-width: 140px;
+      max-width: 340px;
+      width: 26vw;
+    }
+    .title-input:hover {
+      border-color: var(--border);
+    }
+    .title-input:focus {
+      border-color: var(--accent);
+      background: var(--bg);
+      outline: none;
+    }
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .sync-status.ok { color: var(--success); }
+    .sync-status.syncing { color: var(--accent); }
+    .sync-status.err { color: var(--danger); }
+    .host-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .frame-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+    #editorFrame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: var(--bg);
+    }
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 14px;
+      transition: opacity 0.2s ease;
+    }
+    .loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="host-bar">
+    <div class="host-left">
+      <img class="host-logo" src="../icons/icon-48.png" alt="GoodShot" />
+      <input
+        id="titleInput"
+        class="title-input"
+        type="text"
+        data-i18n-title="hostRenamePrompt"
+        data-i18n-placeholder="hostTitlePlaceholder"
+      />
+      <span id="syncStatus" class="sync-status">
+        <span id="syncIcon" data-mdi="cloudOff" data-mdi-size="16"></span>
+        <span id="syncText"></span>
+      </span>
+    </div>
+    <div class="host-right">
+      <button id="btnSaveDrive" class="btn btn-primary host-btn">
+        <span data-mdi="cloudUpload" data-mdi-size="16"></span>
+        <span id="btnSaveLabel" data-i18n="hostSaveNow">立即儲存</span>
+      </button>
+      <button id="btnOpenGallery" class="btn host-btn">
+        <span data-mdi="gallery" data-mdi-size="16"></span>
+        <span data-i18n="hostGallery">作品庫</span>
+      </button>
+      <button id="btnOpenSettings" class="btn btn-icon" data-i18n-title="settingsTooltip" title="Settings">
+        <span data-mdi="settings" data-mdi-size="17"></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="frame-wrap">
+    <iframe id="editorFrame" allow="clipboard-read; clipboard-write"></iframe>
+    <div id="loadingOverlay" class="loading-overlay" data-i18n="hostLoading">正在載入 GoodShot 編輯器…</div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./host.js"></script>
+</body>
+</html>

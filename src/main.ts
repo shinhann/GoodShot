@@ -51,8 +51,10 @@ import {
 } from './core/ProjectStorage';
 import {
   createThumbnailDataUrl,
+  isEmbedAutosaveEnabled,
   isEmbedMode,
   listenEmbedLoad,
+  sendEmbedAutosave,
   sendEmbedReady,
   sendEmbedSave,
   type EmbedMeta
@@ -276,6 +278,9 @@ let selectedIds: string[] = [];
 let clipboardObj: AnnotationObject | null = null;
 let pendingDraft: GoodShotProjectFile | null = null;
 let draftTimer: number | undefined;
+let embedAutosaveTimer: number | undefined;
+let embedDirty = false;
+let embedReadyForAutosave = false;
 
 let imageCropMode: ImageCropMode = null;
 let cropRectStart: Point | null = null;
@@ -420,6 +425,27 @@ function showTipOnce(tipId: string, msg: string): void {
   }, 4500);
 }
 
+function emitEmbedAutosave(): void {
+  if (!isEmbedAutosaveEnabled() || !embedReadyForAutosave || !embedDirty) return;
+  embedDirty = false;
+  const out = getExportCanvas();
+  const dataUrl = exportCanvasDataUrl(out, 'png');
+  const thumbnailDataUrl = createThumbnailDataUrl(out, 480, 0.8);
+  const project = serializeProject({
+    canvasWidth: canvas.width,
+    canvasHeight: canvas.height,
+    paperMode,
+    bgImage,
+    origBgImage,
+    objects
+  });
+  sendEmbedAutosave(dataUrl, {
+    thumbnailDataUrl,
+    project,
+    meta: currentEmbedMeta
+  });
+}
+
 function scheduleAutoDraft(): void {
   window.clearTimeout(draftTimer);
   draftTimer = window.setTimeout(() => {
@@ -433,6 +459,12 @@ function scheduleAutoDraft(): void {
     });
     saveAutoDraft(data).catch(() => {});
   }, 600);
+
+  if (isEmbedAutosaveEnabled() && embedReadyForAutosave) {
+    embedDirty = true;
+    window.clearTimeout(embedAutosaveTimer);
+    embedAutosaveTimer = window.setTimeout(emitEmbedAutosave, 4000);
+  }
 }
 
 function updateHistoryButtons(): void {
@@ -2994,6 +3026,8 @@ if (isEmbedMode()) {
         applyZoom();
         updateSubbar();
         render();
+        embedReadyForAutosave = true;
+        embedDirty = false;
         showToast(t('toastExternalLoaded'));
         return;
       } catch {
@@ -3002,12 +3036,16 @@ if (isEmbedMode()) {
     }
     if (dataUrl) {
       loadEmbedDataUrl(dataUrl);
+      embedReadyForAutosave = true;
+      embedDirty = false;
     }
   });
   sendEmbedReady();
 }
 
 btnEmbedSave.addEventListener('click', () => {
+  window.clearTimeout(embedAutosaveTimer);
+  embedDirty = false;
   const out = getExportCanvas();
   const dataUrl = exportCanvasDataUrl(out, 'png');
   const thumbnailDataUrl = createThumbnailDataUrl(out, 480, 0.8);

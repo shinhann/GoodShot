@@ -27,6 +27,14 @@ export interface EmbedSaveMessage {
   meta?: EmbedMeta;
 }
 
+export interface EmbedAutosaveMessage {
+  type: 'GOODSHOT_AUTOSAVE';
+  dataUrl: string;
+  thumbnailDataUrl?: string;
+  project?: GoodShotProjectFile;
+  meta?: EmbedMeta;
+}
+
 export interface EmbedSaveExtras {
   thumbnailDataUrl?: string;
   project?: GoodShotProjectFile;
@@ -50,6 +58,13 @@ export function isEmbedMode(
 ): boolean {
   const params = new URLSearchParams(search);
   return params.get('mode') === 'embed';
+}
+
+export function isEmbedAutosaveEnabled(
+  search: string = typeof window !== 'undefined' ? window.location.search : ''
+): boolean {
+  const params = new URLSearchParams(search);
+  return params.get('mode') === 'embed' && params.get('autosave') === '1';
 }
 
 function getEmbedTarget(): Window | null {
@@ -147,6 +162,26 @@ export function sendEmbedSave(dataUrl: string, extras?: EmbedSaveExtras): boolea
   if (!target) return false;
   const payload: EmbedSaveMessage = {
     type: 'GOODSHOT_SAVE_IMAGE',
+    dataUrl
+  };
+  if (extras?.thumbnailDataUrl) {
+    payload.thumbnailDataUrl = extras.thumbnailDataUrl;
+  }
+  if (extras?.project) {
+    payload.project = extras.project;
+  }
+  if (extras?.meta) {
+    payload.meta = extras.meta;
+  }
+  target.postMessage(payload, getTargetOrigin());
+  return true;
+}
+
+export function sendEmbedAutosave(dataUrl: string, extras?: EmbedSaveExtras): boolean {
+  const target = getEmbedTarget();
+  if (!target) return false;
+  const payload: EmbedAutosaveMessage = {
+    type: 'GOODSHOT_AUTOSAVE',
     dataUrl
   };
   if (extras?.thumbnailDataUrl) {

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoodShot Cloud Library</title>
+  <link rel="stylesheet" href="../styles/ui.css" />
+  <style>
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .title-group img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .folder-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-box .mdi-icon {
+      position: absolute;
+      left: 10px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-box input {
+      padding-left: 34px;
+      width: 220px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .item-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+    .thumb {
+      aspect-ratio: 16 / 10;
+      background: var(--bg-subtle);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .item-body {
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .item-title {
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .item-actions .btn {
+      padding: 6px 8px;
+      font-size: 12px;
+      flex: 1;
+    }
+    .item-actions .btn-icon {
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+    }
+    .empty-state {
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .empty-state p {
+      margin: 12px 0 18px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="title-group">
+        <img src="../icons/icon-48.png" alt="GoodShot" />
+        <div>
+          <h1 data-i18n="galleryHeading">我的雲端作品庫</h1>
+          <div class="folder-badge">
+            <span data-mdi="folderOpen" data-mdi-size="14"></span>
+            <span data-i18n="galleryFolderLabel">目前資料夾：</span>
+            <strong id="folderName">GoodShot</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <span data-mdi="search" data-mdi-size="17"></span>
+          <input id="searchInput" class="input" type="search" data-i18n-placeholder="gallerySearchPlaceholder" />
+        </div>
+        <button id="btnRefresh" class="btn">
+          <span data-mdi="refresh" data-mdi-size="17"></span>
+          <span data-i18n="galleryRefresh">重新整理</span>
+        </button>
+        <button id="btnNewBlank" class="btn btn-primary">
+          <span data-mdi="blank" data-mdi-size="17"></span>
+          <span data-i18n="galleryNewBlank">新增空白畫布</span>
+        </button>
+        <button id="btnSettings" class="btn btn-icon" data-i18n-title="settingsTooltip">
+          <span data-mdi="settings" data-mdi-size="18"></span>
+        </button>
+      </div>
+    </header>
+
+    <div id="content"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./gallery.js"></script>
+</body>
+</html>

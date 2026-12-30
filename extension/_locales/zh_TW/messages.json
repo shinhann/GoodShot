@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "GoodShot — 截圖標註與筆記"
+  },
+  "extDescription": {
+    "message": "一鍵擷取網頁、剪貼簿或視窗，用箭頭、文字、便利貼、馬賽克快速標記。支援選填 Google 雲端硬碟同步與重複編輯專案檔。"
+  },
+  "cmdCapture": {
+    "message": "擷取目前畫面並用 GoodShot 編輯"
+  },
+  "contextEditImage": {
+    "message": "用 GoodShot 編輯圖片"
+  }
+}
