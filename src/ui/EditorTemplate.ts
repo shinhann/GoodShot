@@ -28,9 +28,9 @@ export function renderEditorTemplate(): string {
       <button id="btnClear" class="icon-btn" data-i18n-title="clearAll" title="清空所有標註" style="color:var(--danger);">${renderIcon('delete_sweep')}</button>
     </div>
     <div class="group" style="border-right:none; padding-right:0;">
-      <button id="btnEmbedSave" class="primary hidden" data-i18n-title="embedSaveTitle" title="完成並回傳至原系統">
+      <button id="btnEmbedSave" class="primary hidden" data-i18n-title="embedSaveTitle" title="完成並儲存">
         ${renderIcon('check', 18)}
-        <span data-i18n="embedSave">完成並回傳</span>
+        <span data-i18n="embedSave">完成</span>
       </button>
       <button id="btnShare" class="primary share-pill-btn" data-i18n-title="shareTitle" title="分享與匯出">
         ${renderIcon('share', 18)}

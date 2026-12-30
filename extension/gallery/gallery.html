@@ -87,6 +87,8 @@
     .search-box .mdi-icon {
       position: absolute;
       left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
       color: var(--text-muted);
       pointer-events: none;
     }
@@ -170,18 +172,14 @@
     .item-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
+      justify-content: space-between;
+      gap: 4px;
       margin-top: 4px;
     }
-    .item-actions .btn-primary {
-      padding: 6px 9px;
-      font-size: 12px;
-      flex: 1;
-    }
     .item-actions .btn-icon {
-      flex: 0 0 30px;
-      width: 30px;
-      height: 30px;
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
     }
 
     /* List View */
@@ -237,6 +235,7 @@
     .list-actions .btn {
       padding: 6px 10px;
       font-size: 12px;
+      white-space: nowrap;
     }
     .list-actions .btn-icon {
       padding: 0;

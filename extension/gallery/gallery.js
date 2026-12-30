@@ -146,11 +146,17 @@ function createActionButtons(item, isList) {
   wrap.className = isList ? 'list-actions' : 'item-actions';
 
   const btnEdit = document.createElement('button');
-  btnEdit.className = 'btn btn-primary';
-  btnEdit.appendChild(createMdiSvg('pencil', 15));
-  const editTxt = document.createElement('span');
-  editTxt.textContent = t('galleryEditBtn');
-  btnEdit.appendChild(editTxt);
+  if (isList) {
+    btnEdit.className = 'btn btn-primary';
+    btnEdit.appendChild(createMdiSvg('pencil', 15));
+    const editTxt = document.createElement('span');
+    editTxt.textContent = t('galleryEditBtn');
+    btnEdit.appendChild(editTxt);
+  } else {
+    btnEdit.className = 'btn btn-icon btn-primary';
+    btnEdit.title = t('galleryEditBtn');
+    btnEdit.appendChild(createMdiSvg('pencil', 16));
+  }
   btnEdit.addEventListener('click', () => openProjectInEditor(item));
 
   const btnCopy = document.createElement('button');

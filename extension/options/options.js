@@ -114,6 +114,10 @@ async function init() {
   await render();
 
   const commands = await chrome.commands.getAll();
+  const popupCmd = commands.find((c) => c.name === '_execute_action');
+  if (popupCmd?.shortcut) {
+    document.getElementById('popupShortcut').textContent = popupCmd.shortcut;
+  }
   const cmd = commands.find((c) => c.name === 'capture-visible-tab');
   if (cmd?.shortcut) {
     document.getElementById('currentShortcut').textContent = cmd.shortcut;

@@ -38,6 +38,13 @@
     "https://www.googleapis.com/*"
   ],
   "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+G",
+        "mac": "Command+G"
+      },
+      "description": "__MSG_extName__"
+    },
     "capture-visible-tab": {
       "suggested_key": {
         "default": "Alt+Shift+G",
