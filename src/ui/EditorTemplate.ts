@@ -639,6 +639,11 @@ export function renderEditorTemplate(): string {
           <strong data-i18n="pwaInstallDesktopTitle">電腦 / Chromebook（Chrome / Edge）</strong>
           <p data-i18n-html="pwaInstallDesktopBody">點選網址列右側的「<strong>安裝</strong>」圖示，或從瀏覽器選單選擇「<strong>安裝 GoodShot</strong>」。</p>
         </div>
+        <div id="helpChromeExtCard" class="help-tip-block">
+          <strong data-i18n="chromeExtTitle">Chrome 擴充功能（電腦 / Chromebook 適用）</strong>
+          <p data-i18n="chromeExtDesc">需要一鍵截圖網頁並自動備份可重複編輯的專案到 Google 雲端硬碟嗎？</p>
+          <a class="about-link-btn primary" href="https://chrome.google.com/webstore/detail/eddpokffhnalhenhckmnkljcnnokmflo" target="_blank" rel="noopener noreferrer" style="margin-top:8px;" data-i18n="chromeExtBtn">Chrome 擴充功能</a>
+        </div>
         <p class="pwa-install-note" data-i18n="pwaInstallNote">提醒：若從 LINE、Facebook 等內建瀏覽器開啟，請先點「在瀏覽器開啟」再進行安裝。</p>
       </div>
 
@@ -663,6 +668,7 @@ export function renderEditorTemplate(): string {
           <p class="about-author-desc" data-i18n="aboutAuthorDesc">專為老師與學生打造的免費圖片標註與計算紙工具，讓教學講解、作業批改與想法分享更直覺。本工具與 Google Antigravity 協作開發。</p>
           <div class="about-links">
             <a class="about-link-btn primary" href="./intro.html" target="_blank" rel="noopener noreferrer" data-i18n="featureTour">功能動畫導覽</a>
+            <a id="aboutChromeExtLink" class="about-link-btn" href="https://chrome.google.com/webstore/detail/eddpokffhnalhenhckmnkljcnnokmflo" target="_blank" rel="noopener noreferrer" data-i18n="chromeExtBtn">Chrome 擴充功能</a>
             <a id="aboutFeedbackLink" class="about-link-btn" href="mailto:shinhann@shinhann.com" data-i18n="aboutFeedbackBtn">意見回饋（寄信）</a>
             <a class="about-link-btn" href="https://github.com/shinhann/GoodShot" target="_blank" rel="noopener noreferrer" data-i18n="aboutGithubBtn">GitHub 專案</a>
           </div>

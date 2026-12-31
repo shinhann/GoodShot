@@ -511,7 +511,12 @@ function renderIntroApp(): void {
               <li><span class="eco-check">✓</span><span>${escapeHtml(tr.cardCloudPoint2)}</span></li>
               <li><span class="eco-check">✓</span><span>${escapeHtml(tr.cardCloudPoint3)}</span></li>
             </ul>
-            <div class="cloud-status-pill">🧩 ${escapeHtml(tr.cardCloudStatus)}</div>
+            <a
+              href="https://chrome.google.com/webstore/detail/eddpokffhnalhenhckmnkljcnnokmflo"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary"
+            >🧩 ${escapeHtml(tr.cardCloudStatus)} →</a>
           </div>
         </div>
 

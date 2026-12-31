@@ -2,7 +2,7 @@ import { EDITOR_BASE_URL } from './storage.js';
 
 export const SHARE_URL = EDITOR_BASE_URL;
 // Fill in after Chrome Web Store approval to automatically include the extension install link.
-export const EXTENSION_STORE_URL = '';
+export const EXTENSION_STORE_URL = 'https://chrome.google.com/webstore/detail/eddpokffhnalhenhckmnkljcnnokmflo';
 
 export function getShareText(locale) {
   const extLine = EXTENSION_STORE_URL ? `\n` : '';

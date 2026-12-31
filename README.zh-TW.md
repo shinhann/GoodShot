@@ -6,6 +6,7 @@
 > 一款免費、免登入、支援離線安裝（PWA）的網頁截圖標註與數學／筆記計算紙工具，專為教師、學生與日常視覺溝通設計。**100% 本機處理，所有照片與資料皆不會上傳伺服器。**
 
 🌐 **正式網址**：[https://goodshot.shinhann.com](https://goodshot.shinhann.com)  
+🧩 **Chrome 擴充功能**：[前往 Chrome 線上應用程式商店安裝](https://chrome.google.com/webstore/detail/eddpokffhnalhenhckmnkljcnnokmflo)  
 📐 **架構文件**：[ARCHITECTURE.md](./ARCHITECTURE.md) | [繁體中文](./ARCHITECTURE.zh-TW.md)
 
 ---

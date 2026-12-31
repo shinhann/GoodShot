@@ -3080,6 +3080,8 @@ function loadEmbedDataUrl(dataUrl: string): void {
 
 if (isEmbedMode()) {
   btnEmbedSave.classList.remove('hidden');
+  document.getElementById('helpChromeExtCard')?.classList.add('hidden');
+  document.getElementById('aboutChromeExtLink')?.classList.add('hidden');
   mobileHud.setEmbedMode(true);
   listenEmbedLoad(async ({ dataUrl, project, meta }) => {
     currentEmbedMeta = meta;

@@ -6,6 +6,7 @@
 > A free, login-free, offline-ready (PWA) screenshot/photo annotator and grid/dot scratchpad built for teachers, students, and everyday visual communication — **100% client-side, zero server uploads**.
 
 🌐 **Live App**: [https://goodshot.shinhann.com](https://goodshot.shinhann.com)  
+🧩 **Chrome Extension**: [Install from Chrome Web Store](https://chrome.google.com/webstore/detail/eddpokffhnalhenhckmnkljcnnokmflo)  
 📐 **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) | [繁體中文](./ARCHITECTURE.zh-TW.md)
 
 ---
