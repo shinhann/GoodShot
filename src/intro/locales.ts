@@ -235,7 +235,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint1: '一鍵擷取當前網頁畫面，直接送進 GoodShot 標註',
     cardCloudPoint2: '自動存入雲端硬碟 GoodShot 資料夾（縮圖＋專案檔）',
     cardCloudPoint3: '隨時重新開啟以前編輯過的畫面，繼續微調每一筆標註',
-    cardCloudStatus: 'Chrome 擴充功能開發準備中（即將推出）',
+    cardCloudStatus: 'Chrome 擴充功能已送審（即將上線）',
 
     cardEmbedBadge: '開放串接 · 開發者 ＆ GAS',
     cardEmbedTitle: '也能嵌進你的網站或 Google Apps Script',
@@ -362,7 +362,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint1: 'One-click visible tab capture straight into GoodShot',
     cardCloudPoint2: 'Auto-saves thumbnails & .goodshot projects to your Drive folder',
     cardCloudPoint3: 'Reopen past edits anytime and tweak every single arrow or note',
-    cardCloudStatus: 'Chrome Extension in preparation (Coming Soon)',
+    cardCloudStatus: 'Chrome Extension submitted for review (Coming Soon)',
 
     cardEmbedBadge: 'Open Integration · Developers & GAS',
     cardEmbedTitle: 'Embed GoodShot into your own site or Google Apps Script',
@@ -489,7 +489,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint1: '表示中のタブをワンクリックで撮影してGoodShotへ',
     cardCloudPoint2: 'マイドライブの GoodShot フォルダへサムネイルとプロジェクトを保存',
     cardCloudPoint3: 'いつでも過去の編集を開き直して矢印や文字を再調整',
-    cardCloudStatus: 'Chrome 拡張機能は現在準備中です（近日公開）',
+    cardCloudStatus: 'Chrome 拡張機能は審査提出済み（近日公開）',
 
     cardEmbedBadge: 'オープン連携 · 開発者 ＆ GAS',
     cardEmbedTitle: 'あなたの Web サイトや Google Apps Script に組み込めます',
@@ -616,7 +616,7 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint1: '현재 웹 화면을 원클릭 캡처해 바로 GoodShot에서 편집',
     cardCloudPoint2: '내 드라이브 GoodShot 폴더에 썸네일과 프로젝트 자동 저장',
     cardCloudPoint3: '언제든 예전 작업을 다시 열어 화살표와 메모를 재수정',
-    cardCloudStatus: 'Chrome 확장 프로그램 준비 중 (출시 예정)',
+    cardCloudStatus: 'Chrome 확장 프로그램 심사 요청 완료 (출시 예정)',
 
     cardEmbedBadge: '오픈 연동 · 개발자 ＆ GAS',
     cardEmbedTitle: '내 웹사이트나 Google Apps Script에 바로 연동하세요',
