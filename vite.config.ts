@@ -37,7 +37,7 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        navigateFallbackDenylist: [/\/(?:intro|picker|privacy)\.html(?:\?.*)?$/]
+        navigateFallbackDenylist: [/\/(?:intro|picker|privacy|drive)\.html(?:\?.*)?$/]
       }
     })
   ],
@@ -47,7 +47,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: 'index.html',
-        intro: 'intro.html'
+        intro: 'intro.html',
+        drive: 'drive.html'
       }
     }
   }
