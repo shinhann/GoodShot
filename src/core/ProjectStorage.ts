@@ -186,3 +186,14 @@ export async function loadAutoDraft(): Promise<GoodShotProjectFile | null> {
     req.onerror = () => reject(req.error);
   });
 }
+
+export async function clearAutoDraft(): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(DRAFT_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}

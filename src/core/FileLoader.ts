@@ -5,6 +5,7 @@ import type { TranslationKey } from '../i18n/locales';
 export interface FileLoaderDeps {
   canvasWrap: HTMLElement;
   isPaperMode: () => boolean;
+  hasActiveBackground?: () => boolean;
   isEditingText: () => boolean;
   applyLoadedBackground: (img: HTMLImageElement) => void;
   applyRestoredProject: (restored: Awaited<ReturnType<typeof deserializeProject>>) => void;
@@ -101,8 +102,8 @@ export function initFileLoader(deps: FileLoaderDeps): {
         if (item.type.includes('image')) {
           const f = item.getAsFile();
           if (f) {
-            // On blank/grid/dot paper mode, paste screenshot as movable sticker object so paper stays intact
-            if (deps.isPaperMode()) insertStickerFile(f);
+            // Smart paste: if canvas already has a background/paper, insert as movable sticker so nothing gets overwritten
+            if (deps.isPaperMode() || deps.hasActiveBackground?.()) insertStickerFile(f);
             else loadBgOrProjectFile(f);
           }
           return;

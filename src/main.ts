@@ -43,6 +43,7 @@ import { initCanvasController, type CanvasController } from './core/CanvasContro
 import { initExportController, triggerDownload } from './core/ExportController';
 import { initFileLoader } from './core/FileLoader';
 import {
+  clearAutoDraft,
   deserializeProject,
   loadAutoDraft,
   saveAutoDraft,
@@ -2110,6 +2111,7 @@ document.addEventListener('click', () => {
 const fileLoader = initFileLoader({
   canvasWrap,
   isPaperMode: () => paperMode,
+  hasActiveBackground: () => Boolean(bgImage && !isShowingDemo),
   isEditingText: () => Boolean(editingTextId),
   applyRestoredProject: (restored) => {
     bgImage = restored.bgImage;
@@ -2401,7 +2403,74 @@ btnRestoreDraft.addEventListener('click', async () => {
 btnDismissDraft.addEventListener('click', () => {
   pendingDraft = null;
   draftBanner.classList.add('hidden');
+  startScreen?.setDraftVisible(false);
+  clearAutoDraft().catch(() => {});
 });
+
+function renderWelcomeCanvas(): void {
+  const isPortrait = isMobileLayout() && window.innerHeight > window.innerWidth;
+  const w = isPortrait ? 720 : 960;
+  const h = isPortrait ? 960 : 580;
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const octx = off.getContext('2d');
+  if (!octx) return;
+
+  const isLight =
+    typeof document !== 'undefined' && document.documentElement.classList.contains('light-theme');
+  octx.fillStyle = isLight ? '#f4f6fa' : '#0f172a';
+  octx.fillRect(0, 0, w, h);
+
+  // Subtle dashed welcome frame
+  octx.save();
+  octx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(148, 163, 184, 0.25)';
+  octx.lineWidth = 2;
+  octx.setLineDash([10, 8]);
+  octx.beginPath();
+  octx.roundRect(40, 40, w - 80, h - 80, 24);
+  octx.stroke();
+  octx.restore();
+
+  const applyWelcome = (logoImg?: HTMLImageElement) => {
+    const cx = w / 2;
+    const cy = h / 2 - 22;
+    if (logoImg) {
+      const logoSize = isPortrait ? 116 : 124;
+      octx.drawImage(logoImg, cx - logoSize / 2, cy - logoSize / 2 - 26, logoSize, logoSize);
+    }
+    octx.fillStyle = isLight ? '#0f172a' : '#f1f5f9';
+    octx.font = '700 32px Inter, "Segoe UI", "Noto Sans TC", system-ui, sans-serif';
+    octx.textAlign = 'center';
+    octx.fillText('GoodShot', cx, cy + 68);
+
+    octx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    octx.font = '500 18px Inter, "Segoe UI", "Noto Sans TC", system-ui, sans-serif';
+    octx.fillText(t('startPasteTip'), cx, cy + 108);
+
+    const img = new Image();
+    img.onload = () => {
+      if (bgImage && !isShowingDemo) return;
+      isShowingDemo = true;
+      bgImage = img;
+      origBgImage = img;
+      paperMode = false;
+      canvas.width = img.width;
+      canvas.height = img.height;
+      applyCanvasPresets(img.width, img.height);
+      zoomScale = null;
+      applyZoom();
+      updateSubbar();
+      render();
+    };
+    img.src = off.toDataURL('image/png');
+  };
+
+  const logo = new Image();
+  logo.onload = () => applyWelcome(logo);
+  logo.onerror = () => applyWelcome(undefined);
+  logo.src = './icon.svg';
+}
 
 function renderDemoCanvas(): void {
   const isPortrait = isMobileLayout() && window.innerHeight > window.innerWidth;
@@ -2424,7 +2493,10 @@ function renderDemoCanvas(): void {
 }
 
 function initDemo(): void {
-  renderDemoCanvas();
+  renderWelcomeCanvas();
+
+  // Never nag with stale local drafts when opened via extension / external embed
+  if (isEmbedMode()) return;
 
   loadAutoDraft()
     .then((draft) => {
@@ -2780,10 +2852,13 @@ const startScreen = createStartScreen(
       showToast(t('toastPaperCreatedBlack'));
     },
     onOpenPaperModal: () => btnNewPaper.click(),
-    onDemo: () => {},
+    onDemo: () => renderDemoCanvas(),
     onRestoreDraft: () => {
       startScreen.hide();
       btnRestoreDraft.click();
+    },
+    onDismissDraft: () => {
+      btnDismissDraft.click();
     },
     onInstallClick: async () => {
       if (canPromptInstall()) {

@@ -13,6 +13,7 @@ export interface StartScreenCallbacks {
   onOpenPaperModal: () => void;
   onDemo: () => void;
   onRestoreDraft: () => void;
+  onDismissDraft?: () => void;
   onInstallClick?: () => void;
 }
 
@@ -57,7 +58,10 @@ export function createStartScreen(
           <div class="start-privacy-badge" data-ss-i18n="startPrivacyBadge">${t('startPrivacyBadge')}</div>
           <div id="ssDraftBanner" class="start-draft-banner hidden">
             <span data-ss-i18n="draftFound">${t('draftFound')}</span>
-            <button type="button" id="ssBtnRestoreDraft" class="primary" data-ss-i18n="draftRestore">${t('draftRestore')}</button>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" id="ssBtnDismissDraft" class="style-preview-btn" data-ss-i18n="draftDismiss">${t('draftDismiss')}</button>
+              <button type="button" id="ssBtnRestoreDraft" class="primary" data-ss-i18n="draftRestore">${t('draftRestore')}</button>
+            </div>
           </div>
 
           <div class="start-primary-grid">
@@ -159,6 +163,10 @@ export function createStartScreen(
   });
   host.querySelector('#ssBtnRestoreDraft')?.addEventListener('click', () => {
     callbacks.onRestoreDraft();
+  });
+  host.querySelector('#ssBtnDismissDraft')?.addEventListener('click', () => {
+    draftBanner.classList.add('hidden');
+    callbacks.onDismissDraft?.();
   });
   host.querySelector('#ssBtnPaperMore')?.addEventListener('click', () => {
     overlay.classList.add('hidden');
