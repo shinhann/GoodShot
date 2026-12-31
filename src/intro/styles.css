@@ -904,11 +904,24 @@ body.reduced-motion .stage-scene {
   color: var(--intro-accent);
 }
 
+.eco-card .btn-primary,
+.eco-card .btn-secondary {
+  min-height: 52px;
+  padding: 13px 24px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
 .eco-mobile-hint {
   margin-top: 12px;
   font-size: 12.5px;
   color: var(--intro-subtle);
   text-align: center;
+}
+
+.eco-mobile-hint--spacer {
+  visibility: hidden;
+  user-select: none;
 }
 
 .cloud-status-pill {
@@ -1060,6 +1073,10 @@ body.reduced-motion .stage-scene {
 
   .eco-card {
     padding: 24px 20px;
+  }
+
+  .eco-mobile-hint--spacer {
+    display: none;
   }
 }
 

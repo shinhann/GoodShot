@@ -517,6 +517,7 @@ function renderIntroApp(): void {
               rel="noopener noreferrer"
               class="btn-secondary"
             >🧩 ${escapeHtml(tr.cardCloudStatus)} →</a>
+            <div class="eco-mobile-hint eco-mobile-hint--spacer" aria-hidden="true">&nbsp;</div>
           </div>
         </div>
 
