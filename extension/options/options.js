@@ -1,4 +1,4 @@
-import { createDriveFolder, ensureTargetFolder } from '../lib/drive-api.js';
+import { ensureTargetFolder } from '../lib/drive-api.js';
 import { getAuthToken, signOutDrive } from '../lib/drive-auth.js';
 import { applyTranslations, createTranslator } from '../lib/i18n.js';
 import { hydrateMdiIcons } from '../lib/mdi-icons.js';
@@ -165,33 +165,6 @@ async function init() {
     await updateSettings({ driveEnabled: false });
     await render();
     showToast(t('savedNotice'));
-  });
-
-  document.getElementById('btnCreateFolder').addEventListener('click', async () => {
-    const input = document.getElementById('newFolderInput');
-    const btn = document.getElementById('btnCreateFolder');
-    const name = input.value.trim();
-    if (!name) {
-      showToast(t('folderEmptyName'));
-      input.focus();
-      return;
-    }
-    btn.disabled = true;
-    try {
-      const folder = await createDriveFolder(name, true);
-      await updateSettings({
-        driveEnabled: true,
-        driveFolderId: folder.id,
-        driveFolderName: folder.name
-      });
-      input.value = '';
-      await render();
-      showToast(t(folder.reused ? 'folderReused' : 'folderCreated'));
-    } catch (err) {
-      showToast(err?.message === 'MISSING_OAUTH_CLIENT_ID' ? t('driveAuthMissingClient') : err?.message);
-    } finally {
-      btn.disabled = false;
-    }
   });
 
   document.getElementById('btnOpenPicker').addEventListener('click', openGooglePicker);
