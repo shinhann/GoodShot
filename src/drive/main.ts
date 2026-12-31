@@ -6,6 +6,41 @@ const GOOGLE_WEB_CLIENT_ID = '685342957985-063sv6rdkuos3im9ocm581qpkre3egr5.apps
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
+const TOKEN_CACHE_KEY = 'goodshot_drive_token_v1';
+
+function loadCachedToken(): string {
+  try {
+    const raw = localStorage.getItem(TOKEN_CACHE_KEY);
+    if (!raw) return '';
+    const parsed = JSON.parse(raw) as { token?: string; expiresAt?: number };
+    if (parsed.token && typeof parsed.expiresAt === 'number' && parsed.expiresAt > Date.now()) {
+      return parsed.token;
+    }
+    localStorage.removeItem(TOKEN_CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  return '';
+}
+
+function saveCachedToken(token: string, expiresIn?: number | string): void {
+  const sec = Number(expiresIn);
+  const ttlSec = Number.isFinite(sec) && sec > 120 ? sec - 60 : 3300;
+  try {
+    localStorage.setItem(TOKEN_CACHE_KEY, JSON.stringify({ token, expiresAt: Date.now() + ttlSec * 1000 }));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearCachedToken(): void {
+  accessToken = '';
+  try {
+    localStorage.removeItem(TOKEN_CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface DriveStateParam {
   ids?: string[];
@@ -123,7 +158,7 @@ declare global {
           initTokenClient: (config: {
             client_id: string;
             scope: string;
-            callback: (resp: { access_token?: string; error?: string }) => void;
+            callback: (resp: { access_token?: string; expires_in?: number | string; error?: string }) => void;
           }) => { requestAccessToken: (opts?: { prompt?: string }) => void };
         };
       };
@@ -238,6 +273,7 @@ async function requestToken(): Promise<string> {
       callback: (resp) => {
         if (resp.access_token) {
           accessToken = resp.access_token;
+          saveCachedToken(resp.access_token, resp.expires_in);
           resolve(resp.access_token);
         } else {
           reject(new Error(resp.error || t.authCancelled));
@@ -256,6 +292,12 @@ async function fetchFileMeta(fileId: string): Promise<DriveFileMeta> {
   const res = await fetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,parents`, {
     headers: { Authorization: `Bearer ${accessToken}` }
   });
+  if (res.status === 401) {
+    clearCachedToken();
+    const err = new Error(t.metaErr(res.status)) as Error & { status?: number };
+    err.status = 401;
+    throw err;
+  }
   if (!res.ok) throw new Error(t.metaErr(res.status));
   return res.json();
 }
@@ -358,6 +400,7 @@ async function saveToDrive(mode: 'overwrite' | 'copy', snapshot: SaveSnapshot): 
         },
         body
       });
+      if (res.status === 401) clearCachedToken();
       if (!res.ok) throw new Error(t.overwriteErr(res.status));
       setStatus(t.overwriteDone, 'ok');
       showToast(t.overwriteToast);
@@ -376,6 +419,7 @@ async function saveToDrive(mode: 'overwrite' | 'copy', snapshot: SaveSnapshot): 
         },
         body
       });
+      if (res.status === 401) clearCachedToken();
       if (!res.ok) throw new Error(t.copyErr(res.status));
       setStatus(t.copyDone, 'ok');
       showToast(t.copyToast(nextName));
@@ -390,12 +434,20 @@ async function saveToDrive(mode: 'overwrite' | 'copy', snapshot: SaveSnapshot): 
   }
 }
 
-async function openFileFlow(fileId: string): Promise<void> {
+async function openFileFlow(fileId: string, useCacheOnly = false): Promise<void> {
   try {
-    setStatus(t.authorizing);
-    btnOverlayAuth.disabled = true;
-    await requestToken();
+    const cached = loadCachedToken();
+    if (cached) {
+      accessToken = cached;
+    } else if (useCacheOnly) {
+      return;
+    } else {
+      setStatus(t.authorizing);
+      btnOverlayAuth.disabled = true;
+      await requestToken();
+    }
     setStatus(t.loadingFile);
+    btnOverlayAuth.disabled = true;
     currentFileMeta = await fetchFileMeta(fileId);
     fileNameEl.textContent = currentFileMeta.name;
     document.title = `${currentFileMeta.name} — GoodShot`;
@@ -403,6 +455,10 @@ async function openFileFlow(fileId: string): Promise<void> {
     const res = await fetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media`, {
       headers: { Authorization: `Bearer ${accessToken}` }
     });
+    if (res.status === 401) {
+      clearCachedToken();
+      throw new Error(t.downloadErr(res.status));
+    }
     if (!res.ok) throw new Error(t.downloadErr(res.status));
 
     if (isProjectFile(currentFileMeta)) {
@@ -421,6 +477,12 @@ async function openFileFlow(fileId: string): Promise<void> {
     setStatus(t.loadedStatus, 'ok');
     postLoadToEditor();
   } catch (err) {
+    if (useCacheOnly) {
+      // Cached token expired or revoked; fall back quietly to the auth prompt
+      setStatus(t.waitingAuth);
+      btnOverlayAuth.disabled = false;
+      return;
+    }
     const message = err instanceof Error ? err.message : t.openErrFallback;
     setStatus(message, 'err');
     overlayDescEl.textContent = message;
@@ -458,9 +520,12 @@ if (!fileId) {
   setStatus(t.waitingDrive);
 } else {
   setStatus(t.waitingAuth);
-  const trigger = () => void openFileFlow(fileId);
+  const trigger = () => void openFileFlow(fileId, false);
   btnOverlayAuth.addEventListener('click', trigger);
   btnAuth.addEventListener('click', trigger);
+  if (loadCachedToken()) {
+    void openFileFlow(fileId, true);
+  }
   btnOverwrite.addEventListener('click', () => {
     if (!latestSnapshot) {
       showToast(t.needSnapshotToast);
