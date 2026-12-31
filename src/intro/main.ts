@@ -100,7 +100,7 @@ const MOSAIC_SVG_TILES = buildMosaicRects();
 function renderHeroVisual(tr: IntroTranslations): string {
   return `
     <picture id="heroShotPicture" class="hero-shot-picture">
-      <!-- Future portrait mobile screenshot slot: add hero-mobile.png here when ready -->
+      <source media="(max-width: 720px)" srcset="./intro/hero-mobile.jpg" />
       <img
         id="heroRealShot"
         class="hero-shot-img"
