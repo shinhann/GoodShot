@@ -1,0 +1,196 @@
+:root {
+  color-scheme: light dark;
+  --d-bg: #f4f6fa;
+  --d-surface: #ffffff;
+  --d-border: #e2e8f0;
+  --d-text: #0f172a;
+  --d-muted: #64748b;
+  --d-accent: #2563eb;
+  --d-accent-hover: #1d4ed8;
+  --d-ok: #16a34a;
+  --d-err: #dc2626;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --d-bg: #0b1220;
+    --d-surface: #121b2f;
+    --d-border: #233252;
+    --d-text: #f1f5f9;
+    --d-muted: #94a3b8;
+    --d-accent: #3b82f6;
+    --d-accent-hover: #60a5fa;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+  background: var(--d-bg);
+  color: var(--d-text);
+  display: flex;
+  flex-direction: column;
+}
+
+.hidden { display: none !important; }
+
+.drive-bar {
+  height: 50px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  background: var(--d-surface);
+  border-bottom: 1px solid var(--d-border);
+}
+
+.drive-left, .drive-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.drive-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+
+.drive-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.drive-meta strong {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 42vw;
+}
+
+.drive-status {
+  font-size: 11px;
+  color: var(--d-muted);
+}
+.drive-status.ok { color: var(--d-ok); }
+.drive-status.err { color: var(--d-err); }
+
+.drive-btn {
+  border: 1px solid var(--d-border);
+  background: var(--d-surface);
+  color: var(--d-text);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.drive-btn:hover { opacity: 0.92; }
+.drive-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.drive-btn.primary {
+  background: var(--d-accent);
+  border-color: var(--d-accent);
+  color: #ffffff;
+}
+.drive-btn.primary:hover {
+  background: var(--d-accent-hover);
+}
+.drive-btn.lg {
+  padding: 11px 22px;
+  font-size: 14px;
+  border-radius: 12px;
+}
+
+.drive-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#editorFrame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: var(--d-bg);
+}
+
+.drive-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--d-bg);
+  padding: 24px;
+}
+
+.overlay-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--d-surface);
+  border: 1px solid var(--d-border);
+  border-radius: 20px;
+  padding: 30px 26px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.1);
+}
+
+.overlay-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+
+.overlay-card h1 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.overlay-card p {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  color: var(--d-muted);
+  line-height: 1.65;
+}
+
+.drive-link {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--d-accent);
+  text-decoration: none;
+}
+.drive-link:hover { text-decoration: underline; }
+
+.drive-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%) translateY(10px);
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 99;
+}
+.drive-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

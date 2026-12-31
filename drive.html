@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GoodShot — Google Drive Editor</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+</head>
+<body>
+  <header class="drive-bar">
+    <div class="drive-left">
+      <img class="drive-logo" src="./icon-192.png" alt="GoodShot" />
+      <div class="drive-meta">
+        <strong id="fileName">GoodShot</strong>
+        <span id="statusText" class="drive-status">正在初始化…</span>
+      </div>
+    </div>
+    <div class="drive-right">
+      <button id="btnAuth" class="drive-btn primary hidden" type="button">授權並開啟檔案</button>
+      <button id="btnSaveAs" class="drive-btn hidden" type="button">另存新檔</button>
+      <button id="btnOverwrite" class="drive-btn primary hidden" type="button">覆蓋原檔</button>
+    </div>
+  </header>
+
+  <main class="drive-stage">
+    <iframe id="editorFrame" allow="clipboard-read; clipboard-write"></iframe>
+    <div id="overlay" class="drive-overlay">
+      <div class="overlay-card">
+        <img src="./icon-192.png" alt="GoodShot" class="overlay-logo" />
+        <h1 id="overlayTitle">連結 Google 雲端硬碟檔案</h1>
+        <p id="overlayDesc">GoodShot 僅存取你從雲端硬碟挑選開啟的這一個檔案，全程在瀏覽器本機處理，不會上傳至其他伺服器。</p>
+        <button id="btnOverlayAuth" class="drive-btn primary lg" type="button">授權並開啟編輯</button>
+        <a id="overlayBackLink" href="./" class="drive-link">返回 GoodShot 單機版 →</a>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="drive-toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/drive/main.ts"></script>
+</body>
+</html>
