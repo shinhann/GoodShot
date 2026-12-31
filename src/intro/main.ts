@@ -788,6 +788,22 @@ function renderIntroApp(): void {
             <div class="cloud-status-pill">🧩 ${escapeHtml(tr.cardCloudStatus)}</div>
           </div>
         </div>
+
+        <div class="eco-embed-banner">
+          <div class="eco-embed-copy">
+            <span class="eco-badge">${escapeHtml(tr.cardEmbedBadge)}</span>
+            <h3>${escapeHtml(tr.cardEmbedTitle)}</h3>
+            <p>${escapeHtml(tr.cardEmbedBody)}</p>
+          </div>
+          <a
+            href="https://github.com/shinhann/GoodShot/blob/main/${escapeHtml(tr.cardEmbedDocFile)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-secondary eco-embed-cta"
+          >
+            ${escapeHtml(tr.cardEmbedCta)} →
+          </a>
+        </div>
       </section>
     </main>
 

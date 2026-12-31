@@ -110,6 +110,12 @@ export interface IntroTranslations {
   cardCloudPoint3: string;
   cardCloudStatus: string;
 
+  cardEmbedBadge: string;
+  cardEmbedTitle: string;
+  cardEmbedBody: string;
+  cardEmbedCta: string;
+  cardEmbedDocFile: string;
+
   footerTagline: string;
   footerAuthorRole: string;
   footerOpenEditor: string;
@@ -231,6 +237,13 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint3: '隨時重新開啟以前編輯過的畫面，繼續微調每一筆標註',
     cardCloudStatus: 'Chrome 擴充功能開發準備中（即將推出）',
 
+    cardEmbedBadge: '開放串接 · 開發者 ＆ GAS',
+    cardEmbedTitle: '也能嵌進你的網站或 Google Apps Script',
+    cardEmbedBody:
+      '透過免伺服器的 ?mode=embed postMessage 接口，從你自己的網頁或 GAS 試算表直接開啟 GoodShot 編輯，完成後帶回成品圖與可重複編輯的 .goodshot 專案檔。',
+    cardEmbedCta: '查看串接說明',
+    cardEmbedDocFile: 'EMBED_API.zh-TW.md',
+
     footerTagline: '記下你的想法，傳達你的心意。',
     footerAuthorRole: 'Google Certified Trainer',
     footerOpenEditor: '開啟編輯器',
@@ -350,6 +363,13 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint2: 'Auto-saves thumbnails & .goodshot projects to your Drive folder',
     cardCloudPoint3: 'Reopen past edits anytime and tweak every single arrow or note',
     cardCloudStatus: 'Chrome Extension in preparation (Coming Soon)',
+
+    cardEmbedBadge: 'Open Integration · Developers & GAS',
+    cardEmbedTitle: 'Embed GoodShot into your own site or Google Apps Script',
+    cardEmbedBody:
+      'Call GoodShot via ?mode=embed and window.postMessage with zero backend servers. Annotate locally and receive the PNG, thumbnail, and editable .goodshot JSON back.',
+    cardEmbedCta: 'Read Embed API Docs',
+    cardEmbedDocFile: 'EMBED_API.md',
 
     footerTagline: 'Jot down your thoughts, share what you mean.',
     footerAuthorRole: 'Google Certified Trainer',
@@ -471,6 +491,13 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint3: 'いつでも過去の編集を開き直して矢印や文字を再調整',
     cardCloudStatus: 'Chrome 拡張機能は現在準備中です（近日公開）',
 
+    cardEmbedBadge: 'オープン連携 · 開発者 ＆ GAS',
+    cardEmbedTitle: 'あなたの Web サイトや Google Apps Script に組み込めます',
+    cardEmbedBody:
+      'サーバー不要の ?mode=embed / postMessage 連携で GoodShot を呼び出し、編集後の PNG と再編集可能な .goodshot を受け取れます。',
+    cardEmbedCta: '連携ドキュメントを見る',
+    cardEmbedDocFile: 'EMBED_API.ja.md',
+
     footerTagline: '考えを書き留めて、気持ちをまっすぐ届ける。',
     footerAuthorRole: 'Google Certified Trainer',
     footerOpenEditor: 'エディタを開く',
@@ -590,6 +617,13 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint2: '내 드라이브 GoodShot 폴더에 썸네일과 프로젝트 자동 저장',
     cardCloudPoint3: '언제든 예전 작업을 다시 열어 화살표와 메모를 재수정',
     cardCloudStatus: 'Chrome 확장 프로그램 준비 중 (출시 예정)',
+
+    cardEmbedBadge: '오픈 연동 · 개발자 ＆ GAS',
+    cardEmbedTitle: '내 웹사이트나 Google Apps Script에 바로 연동하세요',
+    cardEmbedBody:
+      '별도 서버 없이 ?mode=embed / postMessage로 GoodShot을 열어 편집하고, 완성된 PNG와 재편집 가능한 .goodshot 파일을 돌려받을 수 있습니다.',
+    cardEmbedCta: '연동 문서 보기',
+    cardEmbedDocFile: 'EMBED_API.ko.md',
 
     footerTagline: '생각을 가볍게 적고, 마음을 또렷하게 전하세요.',
     footerAuthorRole: 'Google Certified Trainer',
