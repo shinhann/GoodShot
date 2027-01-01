@@ -1,7 +1,7 @@
 # Chrome Web Store Listing Draft — GoodShot
 
-**Last Updated:** 2026-12-30  
-**Version:** 1.0.0  
+**Last Updated:** 2027-01-01  
+**Version:** 1.0.1  
 **Privacy Policy URL:** `https://goodshot.shinhann.com/privacy.html`  
 **Homepage / Showcase:** `https://goodshot.shinhann.com/intro.html`
 
@@ -15,7 +15,7 @@
 - **Category:** Productivity / Tools
 
 ### Detailed Description (en)
-GoodShot is a fast, free, privacy-first screenshot annotation and scratchpad tool built for teachers, students, and everyday creators.
+Built for everyone who loves to share and wants to communicate ideas clearly. GoodShot is a fast, free, privacy-first image annotation and scratchpad tool that makes highlighting and visual explanations effortless.
 
 **Key Features:**
 - Capture the visible webpage in one click or with a customizable shortcut.
@@ -43,6 +43,7 @@ All editing runs locally in your browser with no ads and no tracking. Connecting
 | `identity` | Performs optional Google OAuth sign-in so users who opt in can save and reopen their `.goodshot` projects in Google Drive. |
 | `host_permissions`: `https://www.googleapis.com/*` | Communicates solely with the Google Drive REST API v3 when the user connects Google Drive to save, rename, list, or reopen their own GoodShot files. |
 | OAuth Scope: `drive.file` | Non-sensitive scope allowing GoodShot to access only files and folders it creates or folders explicitly selected by the user via Google Picker. |
+| `externally_connectable`: `https://goodshot.shinhann.com/*` | Allows GoodShot's own Google Drive editor page (`https://goodshot.shinhann.com/drive.html`) to silently reuse the user's already-signed-in Google Drive session so they do not need to re-authorize every hour when opening Drive images via "Open with → GoodShot". No other domain can communicate with the extension. |
 
 ---
 
@@ -53,6 +54,10 @@ All editing runs locally in your browser with no ads and no tracking. Connecting
 - Files are uploaded directly from the user's browser to their own Google Drive **only** if they explicitly connect Google Drive.
 
 ---
+
+## Version History
+- **1.0.1 (2027-01-01):** Added seamless Google Drive session bridging (`externally_connectable` restricted to `https://goodshot.shinhann.com/*`) so users opening Drive images via "Open with → GoodShot" stay signed in automatically without repeated OAuth prompts; included the published Chrome Web Store link in the Share button.
+- **1.0.0 (2026-12-31):** Initial Chrome Web Store release.
 
 ## Pre-Publish Checklist
 - [ ] Replace `oauth2.client_id` in `extension/manifest.json` with production Google Cloud OAuth Client ID.

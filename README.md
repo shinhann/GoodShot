@@ -3,7 +3,7 @@
 **English** | [繁體中文](./README.zh-TW.md)
 
 > **Mark it up, share your thoughts.**  
-> A free, login-free, offline-ready (PWA) screenshot/photo annotator and grid/dot scratchpad built for teachers, students, and everyday visual communication — **100% client-side, zero server uploads**.
+> Built for everyone who loves to share and wants to communicate ideas clearly — a free, login-free, offline-ready (PWA) screenshot/photo annotator and grid/dot scratchpad (**100% client-side, zero server uploads**).
 
 🌐 **Live App**: [https://goodshot.shinhann.com](https://goodshot.shinhann.com)  
 🧩 **Chrome Extension**: [Install from Chrome Web Store](https://chrome.google.com/webstore/detail/eddpokffhnalhenhckmnkljcnnokmflo)  

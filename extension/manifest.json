@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "__MSG_extDescription__",
   "default_locale": "zh_TW",
   "icons": {
@@ -57,6 +57,11 @@
     "client_id": "685342957985-q2pf97jnrhq1eqm5h8fis6luot2r4faj.apps.googleusercontent.com",
     "scopes": [
       "https://www.googleapis.com/auth/drive.file"
+    ]
+  },
+  "externally_connectable": {
+    "matches": [
+      "https://goodshot.shinhann.com/*"
     ]
   }
 }

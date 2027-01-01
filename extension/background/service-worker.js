@@ -1,4 +1,7 @@
-import { buildAutoFilename, isRestrictedUrl, setPendingPayload } from '../lib/storage.js';
+import { getAuthToken, refreshAuthToken } from '../lib/drive-auth.js';
+import { buildAutoFilename, isRestrictedUrl, setPendingPayload, updateSettings } from '../lib/storage.js';
+
+const ALLOWED_EXTERNAL_ORIGINS = new Set(['https://goodshot.shinhann.com']);
 
 const CONTEXT_MENU_ID = 'goodshot-edit-image';
 
@@ -173,5 +176,61 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     })();
     return true;
   }
+  return false;
+});
+
+function isAllowedExternalSender(sender) {
+  if (!sender) return false;
+  if (sender.origin && ALLOWED_EXTERNAL_ORIGINS.has(sender.origin)) return true;
+  if (sender.url) {
+    try {
+      return ALLOWED_EXTERNAL_ORIGINS.has(new URL(sender.url).origin);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
+  if (!isAllowedExternalSender(sender) || !message || typeof message !== 'object') {
+    return false;
+  }
+
+  if (message.type === 'PING') {
+    sendResponse({ ok: true, version: chrome.runtime.getManifest().version });
+    return false;
+  }
+
+  if (message.type === 'GET_DRIVE_TOKEN') {
+    (async () => {
+      try {
+        const interactive = Boolean(message.interactive);
+        const token = await getAuthToken(interactive);
+        if (interactive) {
+          await updateSettings({ driveEnabled: true }).catch(() => {});
+        }
+        sendResponse({ ok: true, token });
+      } catch (err) {
+        sendResponse({ ok: false, error: err?.message || 'AUTH_FAILED' });
+      }
+    })();
+    return true;
+  }
+
+  if (message.type === 'REFRESH_DRIVE_TOKEN') {
+    (async () => {
+      try {
+        const oldToken = typeof message.oldToken === 'string' ? message.oldToken : '';
+        const interactive = Boolean(message.interactive);
+        const token = await refreshAuthToken(oldToken, interactive);
+        sendResponse({ ok: true, token });
+      } catch (err) {
+        sendResponse({ ok: false, error: err?.message || 'REFRESH_FAILED' });
+      }
+    })();
+    return true;
+  }
+
   return false;
 });

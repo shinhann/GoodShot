@@ -1,46 +1,16 @@
 import './styles.css';
+import {
+  authorizeInteractive,
+  clearCachedWebToken,
+  detectExtension,
+  EXTENSION_STORE_URL,
+  getSilentAuth,
+  refreshActiveToken,
+  type AuthTokenResult
+} from './auth';
 
-// Web Application OAuth Client ID from the "GoodShot Extension" Google Cloud project.
-// Authorized JavaScript origin: https://goodshot.shinhann.com
-const GOOGLE_WEB_CLIENT_ID = '685342957985-063sv6rdkuos3im9ocm581qpkre3egr5.apps.googleusercontent.com';
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
-const TOKEN_CACHE_KEY = 'goodshot_drive_token_v1';
-
-function loadCachedToken(): string {
-  try {
-    const raw = localStorage.getItem(TOKEN_CACHE_KEY);
-    if (!raw) return '';
-    const parsed = JSON.parse(raw) as { token?: string; expiresAt?: number };
-    if (parsed.token && typeof parsed.expiresAt === 'number' && parsed.expiresAt > Date.now()) {
-      return parsed.token;
-    }
-    localStorage.removeItem(TOKEN_CACHE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
-  return '';
-}
-
-function saveCachedToken(token: string, expiresIn?: number | string): void {
-  const sec = Number(expiresIn);
-  const ttlSec = Number.isFinite(sec) && sec > 120 ? sec - 60 : 3300;
-  try {
-    localStorage.setItem(TOKEN_CACHE_KEY, JSON.stringify({ token, expiresAt: Date.now() + ttlSec * 1000 }));
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-function clearCachedToken(): void {
-  accessToken = '';
-  try {
-    localStorage.removeItem(TOKEN_CACHE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
-}
 
 interface DriveStateParam {
   ids?: string[];
@@ -65,11 +35,15 @@ const DRIVE_TEXT = {
   'zh-Hant': {
     initializing: '正在初始化…',
     btnAuth: '授權並開啟檔案',
+    btnReauth: '重新授權',
     btnSaveAs: '另存新檔',
     btnOverwrite: '覆蓋原檔',
     overlayTitle: '連結 Google 雲端硬碟檔案',
     overlayDesc: 'GoodShot 僅存取你從雲端硬碟挑選開啟的這一個檔案，全程在瀏覽器本機處理，不會上傳至其他伺服器。',
+    accountMismatchDesc: '目前 Google 雲端硬碟檔案與 Chrome 擴充功能登入的帳號不同，請點下方按鈕選擇此檔案所屬帳號授權開啟。',
+    accountMismatchStatus: '帳號不同，請重新選擇帳號授權',
     btnOverlayAuth: '授權並開啟編輯',
+    extHint: '安裝 GoodShot Chrome 擴充功能，以後免重複授權直接開啟 →',
     backLink: '返回 GoodShot 單機版 →',
     gisLoadErr: '無法載入 Google 授權腳本',
     missingClientId: '尚未設定網頁版 Google OAuth Client ID。',
@@ -86,11 +60,14 @@ const DRIVE_TEXT = {
     copyErr: (s: number) => `另存新檔失敗 (${s})`,
     copyDone: '已另存新檔',
     copyToast: (name: string) => `已另存為「${name}」`,
+    sessionExpiredSave: '登入授權已過期，請點右上角「重新授權」後再按儲存（畫布內容不會遺失）',
+    reauthDoneToast: '已重新授權，現在可以儲存了！',
     saveErrFallback: '儲存失敗',
     authorizing: '授權中…',
     loadingFile: '讀取檔案中…',
     downloadErr: (s: number) => `無法下載檔案 (${s})`,
     loadedStatus: '已載入（編輯完請按「覆蓋原檔」或「另存新檔」）',
+    loadedExtStatus: '已載入（擴充功能自動保持登入，編輯完按「覆蓋原檔」或「另存新檔」）',
     openErrFallback: '開啟失敗',
     noFileTitle: '請從 Google 雲端硬碟開啟檔案',
     noFileDesc: '在 Google 雲端硬碟對圖片或 .goodshot 按右鍵 →「選擇開啟工具」→ GoodShot，即可直接編輯並存回原檔。',
@@ -101,11 +78,15 @@ const DRIVE_TEXT = {
   en: {
     initializing: 'Initializing…',
     btnAuth: 'Authorize & Open',
+    btnReauth: 'Re-authorize',
     btnSaveAs: 'Save as Copy',
     btnOverwrite: 'Overwrite Original',
     overlayTitle: 'Connect Google Drive File',
     overlayDesc: 'GoodShot only accesses the single file you open from Google Drive. Everything runs locally in your browser with zero external server uploads.',
+    accountMismatchDesc: 'This Drive file belongs to a different Google account than your Chrome extension profile. Click below to authorize with the file’s account.',
+    accountMismatchStatus: 'Different account — please choose the file’s account',
     btnOverlayAuth: 'Authorize & Edit',
+    extHint: 'Install the GoodShot Chrome Extension for seamless auto sign-in →',
     backLink: 'Back to GoodShot Standalone →',
     gisLoadErr: 'Failed to load Google Identity script',
     missingClientId: 'Google Web OAuth Client ID is not configured.',
@@ -122,11 +103,14 @@ const DRIVE_TEXT = {
     copyErr: (s: number) => `Failed to save copy (${s})`,
     copyDone: 'Copy saved',
     copyToast: (name: string) => `Saved as "${name}"`,
+    sessionExpiredSave: 'Session expired. Click "Re-authorize" in the top bar and save again (your canvas is preserved).',
+    reauthDoneToast: 'Re-authorized! You can save now.',
     saveErrFallback: 'Save failed',
     authorizing: 'Authorizing…',
     loadingFile: 'Loading file…',
     downloadErr: (s: number) => `Failed to download file (${s})`,
     loadedStatus: 'Loaded (click "Overwrite Original" or "Save as Copy" when done)',
+    loadedExtStatus: 'Loaded (auto signed-in via extension — click "Overwrite Original" or "Save as Copy")',
     openErrFallback: 'Failed to open file',
     noFileTitle: 'Open a file from Google Drive',
     noFileDesc: 'Right-click an image or .goodshot file in Google Drive → "Open with" → GoodShot to edit and save it right back.',
@@ -149,22 +133,12 @@ function detectLocale(): DriveLocale {
 
 const locale: DriveLocale = detectLocale();
 const t = DRIVE_TEXT[locale];
-
-declare global {
-  interface Window {
-    google?: {
-      accounts?: {
-        oauth2?: {
-          initTokenClient: (config: {
-            client_id: string;
-            scope: string;
-            callback: (resp: { access_token?: string; expires_in?: number | string; error?: string }) => void;
-          }) => { requestAccessToken: (opts?: { prompt?: string }) => void };
-        };
-      };
-    };
-  }
-}
+const authMessages = {
+  gisLoadErr: t.gisLoadErr,
+  missingClientId: t.missingClientId,
+  authCancelled: t.authCancelled,
+  authInitErr: t.authInitErr
+};
 
 const fileNameEl = document.getElementById('fileName') as HTMLElement;
 const statusTextEl = document.getElementById('statusText') as HTMLElement;
@@ -175,6 +149,7 @@ const overlayEl = document.getElementById('overlay') as HTMLDivElement;
 const overlayTitleEl = document.getElementById('overlayTitle') as HTMLElement;
 const overlayDescEl = document.getElementById('overlayDesc') as HTMLElement;
 const btnOverlayAuth = document.getElementById('btnOverlayAuth') as HTMLButtonElement;
+const overlayExtHint = document.getElementById('overlayExtHint') as HTMLAnchorElement | null;
 const overlayBackLink = document.getElementById('overlayBackLink') as HTMLAnchorElement | null;
 const iframeEl = document.getElementById('editorFrame') as HTMLIFrameElement;
 const toastEl = document.getElementById('toast') as HTMLDivElement;
@@ -188,14 +163,24 @@ btnOverwrite.textContent = t.btnOverwrite;
 overlayTitleEl.textContent = t.overlayTitle;
 overlayDescEl.textContent = t.overlayDesc;
 btnOverlayAuth.textContent = t.btnOverlayAuth;
+if (overlayExtHint) {
+  overlayExtHint.textContent = t.extHint;
+  overlayExtHint.href = EXTENSION_STORE_URL;
+}
 if (overlayBackLink) overlayBackLink.textContent = t.backLink;
 
-let accessToken = '';
+let currentAuth: AuthTokenResult | null = null;
+let extensionAvailable = false;
+let extensionAccountMismatch = false;
 let currentFileMeta: DriveFileMeta | null = null;
 let editorReady = false;
 let pendingPayload: { dataUrl?: string; project?: unknown } | null = null;
 let latestSnapshot: SaveSnapshot | null = null;
 let toastTimer: number | undefined;
+
+function isMobileBrowser(): boolean {
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
 
 function isProjectFile(meta: DriveFileMeta): boolean {
   return /\.goodshot$/i.test(meta.name) || meta.mimeType === 'application/json';
@@ -249,56 +234,41 @@ function getFileIdFromUrl(): string | null {
   }
 }
 
-function loadGisScript(): Promise<void> {
-  if (window.google?.accounts?.oauth2) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://accounts.google.com/gsi/client';
-    s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error(t.gisLoadErr));
-    document.head.appendChild(s);
-  });
+async function driveFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  if (!currentAuth) {
+    return new Response(null, { status: 401 });
+  }
+  const makeRequest = (token: string) => {
+    const headers = new Headers(init.headers);
+    headers.set('Authorization', `Bearer ${token}`);
+    return fetch(url, { ...init, headers });
+  };
+
+  let res = await makeRequest(currentAuth.token);
+  if (res.status === 401) {
+    const refreshed = await refreshActiveToken(currentAuth);
+    if (refreshed) {
+      currentAuth = refreshed;
+      res = await makeRequest(refreshed.token);
+    } else {
+      if (currentAuth.source === 'web') clearCachedWebToken();
+      currentAuth = null;
+    }
+  }
+  return res;
 }
 
-async function requestToken(): Promise<string> {
-  if (!GOOGLE_WEB_CLIENT_ID || GOOGLE_WEB_CLIENT_ID.startsWith('REPLACE_WITH_')) {
-    throw new Error(t.missingClientId);
+class HttpStatusError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
   }
-  await loadGisScript();
-  return new Promise((resolve, reject) => {
-    const client = window.google?.accounts?.oauth2?.initTokenClient({
-      client_id: GOOGLE_WEB_CLIENT_ID,
-      scope: DRIVE_SCOPE,
-      callback: (resp) => {
-        if (resp.access_token) {
-          accessToken = resp.access_token;
-          saveCachedToken(resp.access_token, resp.expires_in);
-          resolve(resp.access_token);
-        } else {
-          reject(new Error(resp.error || t.authCancelled));
-        }
-      }
-    });
-    if (!client) {
-      reject(new Error(t.authInitErr));
-      return;
-    }
-    client.requestAccessToken({ prompt: '' });
-  });
 }
 
 async function fetchFileMeta(fileId: string): Promise<DriveFileMeta> {
-  const res = await fetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,parents`, {
-    headers: { Authorization: `Bearer ${accessToken}` }
-  });
-  if (res.status === 401) {
-    clearCachedToken();
-    const err = new Error(t.metaErr(res.status)) as Error & { status?: number };
-    err.status = 401;
-    throw err;
-  }
-  if (!res.ok) throw new Error(t.metaErr(res.status));
+  const res = await driveFetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,parents`);
+  if (!res.ok) throw new HttpStatusError(t.metaErr(res.status), res.status);
   return res.json();
 }
 
@@ -369,7 +339,14 @@ function buildMultipart(metadata: Record<string, unknown>, contentBlob: Blob, co
 }
 
 async function saveToDrive(mode: 'overwrite' | 'copy', snapshot: SaveSnapshot): Promise<void> {
-  if (!currentFileMeta || !accessToken) return;
+  if (!currentFileMeta) return;
+  if (!currentAuth) {
+    btnAuth.textContent = t.btnReauth;
+    btnAuth.classList.remove('hidden');
+    setStatus(t.sessionExpiredSave, 'err');
+    showToast(t.sessionExpiredSave);
+    return;
+  }
   btnOverwrite.disabled = true;
   btnSaveAs.disabled = true;
   setStatus(mode === 'overwrite' ? t.savingOverwrite : t.savingCopy);
@@ -392,15 +369,16 @@ async function saveToDrive(mode: 'overwrite' | 'copy', snapshot: SaveSnapshot): 
 
     if (mode === 'overwrite') {
       const { boundary, body } = buildMultipart({ name: currentFileMeta.name, mimeType }, blob, mimeType);
-      const res = await fetch(`${DRIVE_UPLOAD_API}/files/${encodeURIComponent(currentFileMeta.id)}?uploadType=multipart&fields=id,name`, {
+      const res = await driveFetch(`${DRIVE_UPLOAD_API}/files/${encodeURIComponent(currentFileMeta.id)}?uploadType=multipart&fields=id,name`, {
         method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': `multipart/related; boundary=${boundary}`
-        },
+        headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
         body
       });
-      if (res.status === 401) clearCachedToken();
+      if (res.status === 401) {
+        btnAuth.textContent = t.btnReauth;
+        btnAuth.classList.remove('hidden');
+        throw new Error(t.sessionExpiredSave);
+      }
       if (!res.ok) throw new Error(t.overwriteErr(res.status));
       setStatus(t.overwriteDone, 'ok');
       showToast(t.overwriteToast);
@@ -411,15 +389,16 @@ async function saveToDrive(mode: 'overwrite' | 'copy', snapshot: SaveSnapshot): 
         meta.parents = currentFileMeta.parents;
       }
       const { boundary, body } = buildMultipart(meta, blob, mimeType);
-      const res = await fetch(`${DRIVE_UPLOAD_API}/files?uploadType=multipart&fields=id,name`, {
+      const res = await driveFetch(`${DRIVE_UPLOAD_API}/files?uploadType=multipart&fields=id,name`, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': `multipart/related; boundary=${boundary}`
-        },
+        headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
         body
       });
-      if (res.status === 401) clearCachedToken();
+      if (res.status === 401) {
+        btnAuth.textContent = t.btnReauth;
+        btnAuth.classList.remove('hidden');
+        throw new Error(t.sessionExpiredSave);
+      }
       if (!res.ok) throw new Error(t.copyErr(res.status));
       setStatus(t.copyDone, 'ok');
       showToast(t.copyToast(nextName));
@@ -434,32 +413,35 @@ async function saveToDrive(mode: 'overwrite' | 'copy', snapshot: SaveSnapshot): 
   }
 }
 
-async function openFileFlow(fileId: string, useCacheOnly = false): Promise<void> {
+async function openFileFlow(fileId: string, silentOnly = false): Promise<void> {
   try {
-    const cached = loadCachedToken();
-    if (cached) {
-      accessToken = cached;
-    } else if (useCacheOnly) {
-      return;
+    if (silentOnly) {
+      const silentAuth = await getSilentAuth();
+      if (!silentAuth) return;
+      currentAuth = silentAuth;
     } else {
-      setStatus(t.authorizing);
-      btnOverlayAuth.disabled = true;
-      await requestToken();
+      const silentAuth = extensionAccountMismatch ? null : await getSilentAuth();
+      if (silentAuth) {
+        currentAuth = silentAuth;
+      } else {
+        setStatus(t.authorizing);
+        btnOverlayAuth.disabled = true;
+        currentAuth = await authorizeInteractive({
+          preferExtension: extensionAvailable && !extensionAccountMismatch,
+          forceAccountPicker: extensionAccountMismatch,
+          messages: authMessages
+        });
+      }
     }
+
     setStatus(t.loadingFile);
     btnOverlayAuth.disabled = true;
     currentFileMeta = await fetchFileMeta(fileId);
     fileNameEl.textContent = currentFileMeta.name;
     document.title = `${currentFileMeta.name} — GoodShot`;
 
-    const res = await fetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media`, {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    });
-    if (res.status === 401) {
-      clearCachedToken();
-      throw new Error(t.downloadErr(res.status));
-    }
-    if (!res.ok) throw new Error(t.downloadErr(res.status));
+    const res = await driveFetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media`);
+    if (!res.ok) throw new HttpStatusError(t.downloadErr(res.status), res.status);
 
     if (isProjectFile(currentFileMeta)) {
       const project = await res.json();
@@ -474,11 +456,25 @@ async function openFileFlow(fileId: string, useCacheOnly = false): Promise<void>
     btnAuth.classList.add('hidden');
     btnOverwrite.classList.remove('hidden');
     btnSaveAs.classList.remove('hidden');
-    setStatus(t.loadedStatus, 'ok');
+    setStatus(currentAuth?.source === 'extension' ? t.loadedExtStatus : t.loadedStatus, 'ok');
     postLoadToEditor();
   } catch (err) {
-    if (useCacheOnly) {
-      // Cached token expired or revoked; fall back quietly to the auth prompt
+    // Cross-account fallback: Chrome extension profile (Account A) cannot read a Drive file from Account B.
+    if (
+      err instanceof HttpStatusError &&
+      (err.status === 404 || err.status === 403) &&
+      currentAuth?.source === 'extension'
+    ) {
+      extensionAccountMismatch = true;
+      currentAuth = null;
+      overlayDescEl.textContent = t.accountMismatchDesc;
+      setStatus(t.accountMismatchStatus);
+      btnOverlayAuth.disabled = false;
+      return;
+    }
+
+    if (silentOnly) {
+      // Cached/silent token expired or revoked; fall back quietly to the auth prompt
       setStatus(t.waitingAuth);
       btnOverlayAuth.disabled = false;
       return;
@@ -487,6 +483,27 @@ async function openFileFlow(fileId: string, useCacheOnly = false): Promise<void>
     setStatus(message, 'err');
     overlayDescEl.textContent = message;
     btnOverlayAuth.disabled = false;
+  }
+}
+
+async function reauthorizeInPlace(): Promise<void> {
+  try {
+    setStatus(t.authorizing);
+    btnAuth.disabled = true;
+    currentAuth = await authorizeInteractive({
+      preferExtension: extensionAvailable && !extensionAccountMismatch,
+      forceAccountPicker: extensionAccountMismatch,
+      messages: authMessages
+    });
+    btnAuth.classList.add('hidden');
+    setStatus(currentAuth.source === 'extension' ? t.loadedExtStatus : t.loadedStatus, 'ok');
+    showToast(t.reauthDoneToast);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : t.openErrFallback;
+    setStatus(message, 'err');
+    showToast(message);
+  } finally {
+    btnAuth.disabled = false;
   }
 }
 
@@ -520,12 +537,14 @@ if (!fileId) {
   setStatus(t.waitingDrive);
 } else {
   setStatus(t.waitingAuth);
-  const trigger = () => void openFileFlow(fileId, false);
-  btnOverlayAuth.addEventListener('click', trigger);
-  btnAuth.addEventListener('click', trigger);
-  if (loadCachedToken()) {
-    void openFileFlow(fileId, true);
-  }
+  btnOverlayAuth.addEventListener('click', () => void openFileFlow(fileId, false));
+  btnAuth.addEventListener('click', () => {
+    if (currentFileMeta) {
+      void reauthorizeInPlace();
+    } else {
+      void openFileFlow(fileId, false);
+    }
+  });
   btnOverwrite.addEventListener('click', () => {
     if (!latestSnapshot) {
       showToast(t.needSnapshotToast);
@@ -540,4 +559,12 @@ if (!fileId) {
     }
     void saveToDrive('copy', latestSnapshot);
   });
+
+  void (async () => {
+    extensionAvailable = await detectExtension();
+    if (!extensionAvailable && !isMobileBrowser() && overlayExtHint) {
+      overlayExtHint.classList.remove('hidden');
+    }
+    await openFileFlow(fileId, true);
+  })();
 }

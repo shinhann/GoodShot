@@ -664,7 +664,7 @@ export function renderEditorTemplate(): string {
           <div class="about-author-role">
             <a href="https://edudirectory.withgoogle.com/profiles/5927231143542784" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:2px;">Google Certified Trainer</a>
           </div>
-          <p class="about-author-desc" data-i18n="aboutAuthorDesc">專為老師與學生打造的免費圖片標註與計算紙工具，讓教學講解、作業批改與想法分享更直覺。本工具與 Google Antigravity 協作開發。</p>
+          <p class="about-author-desc" data-i18n="aboutAuthorDesc">獻給每一個樂於分享、想把想法說清楚的人。免費的圖片標註與筆記工具，讓重點標記、視覺說明與想法傳達更直覺。本工具與 Google Antigravity 協作開發。</p>
           <div class="about-links">
             <a class="about-link-btn primary" href="./intro.html" target="_blank" rel="noopener noreferrer" data-i18n="featureTour">功能動畫導覽</a>
             <a id="aboutChromeExtLink" class="about-link-btn" href="https://chrome.google.com/webstore/detail/eddpokffhnalhenhckmnkljcnnokmflo" target="_blank" rel="noopener noreferrer" data-i18n="chromeExtBtn">Chrome 擴充功能</a>
