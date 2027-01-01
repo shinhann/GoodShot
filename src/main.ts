@@ -60,7 +60,7 @@ import {
   sendEmbedSave,
   type EmbedMeta
 } from './core/EmbedBridge';
-import { renderScene } from './core/Renderer';
+import { drawPen, renderScene } from './core/Renderer';
 import {
   computeSizePresets,
   downscaleImageIfNeeded,
@@ -538,6 +538,9 @@ function shouldShowDeleteHandle(): boolean {
   return !isMobileLayout();
 }
 
+let penStaticCacheCanvas: HTMLCanvasElement | null = null;
+let penStaticCacheId: string | null = null;
+
 function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = true): void {
   canvas.classList.toggle('signature-paper', paperMode && !bgImage);
   const transient = canvasController?.getTransientState() ?? {
@@ -561,34 +564,74 @@ function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = tr
           mode: currentEraserMode
         }
       : null;
-  renderScene(
-    targetCtx,
-    {
-      bgImage,
-      uiScale: includeSelection ? getUiScale() : 1,
-      showDeleteHandle: shouldShowDeleteHandle(),
-      objects,
-      activeObj: transient.activeObj,
-      selectedId,
-      selectedIds,
-      currentTool,
-      lassoPoints: transient.lassoPoints,
-      isCroppingImage: transient.isCroppingImage,
-      imageCropMode,
-      cropRectStart,
-      cropRectCurrent,
-      cropPoints,
-      isBgCropping,
-      bgCropMode,
-      bgCropBox,
-      bgCropFreePoints,
-      freehandPointerPos: transient.freehandPointerPos,
-      freehandPointerDown: transient.freehandPointerDown,
-      freehandSnapped: transient.freehandSnapped,
-      eraserCursor
-    },
-    includeSelection
-  );
+
+  const sceneState = {
+    bgImage,
+    uiScale: includeSelection ? getUiScale() : 1,
+    showDeleteHandle: shouldShowDeleteHandle(),
+    objects,
+    activeObj: transient.activeObj,
+    selectedId,
+    selectedIds,
+    currentTool,
+    lassoPoints: transient.lassoPoints,
+    isCroppingImage: transient.isCroppingImage,
+    imageCropMode,
+    cropRectStart,
+    cropRectCurrent,
+    cropPoints,
+    isBgCropping,
+    bgCropMode,
+    bgCropBox,
+    bgCropFreePoints,
+    freehandPointerPos: transient.freehandPointerPos,
+    freehandPointerDown: transient.freehandPointerDown,
+    freehandSnapped: transient.freehandSnapped,
+    eraserCursor
+  };
+
+  if (
+    targetCtx === ctx &&
+    includeSelection &&
+    transient.activeObj?.type === 'pen' &&
+    !transient.isCroppingImage &&
+    !isBgCropping &&
+    canvas.width > 0 &&
+    canvas.height > 0
+  ) {
+    if (
+      !penStaticCacheCanvas ||
+      penStaticCacheCanvas.width !== canvas.width ||
+      penStaticCacheCanvas.height !== canvas.height ||
+      penStaticCacheId !== transient.activeObj.id
+    ) {
+      if (!penStaticCacheCanvas) {
+        penStaticCacheCanvas = document.createElement('canvas');
+      }
+      if (
+        penStaticCacheCanvas.width !== canvas.width ||
+        penStaticCacheCanvas.height !== canvas.height
+      ) {
+        penStaticCacheCanvas.width = canvas.width;
+        penStaticCacheCanvas.height = canvas.height;
+      }
+      const cacheCtx = penStaticCacheCanvas.getContext('2d');
+      if (cacheCtx) {
+        renderScene(cacheCtx, { ...sceneState, activeObj: null }, true);
+        penStaticCacheId = transient.activeObj.id;
+      }
+    }
+    if (penStaticCacheCanvas && penStaticCacheId === transient.activeObj.id) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(penStaticCacheCanvas, 0, 0);
+      drawPen(ctx, transient.activeObj);
+      return;
+    }
+  } else {
+    penStaticCacheId = null;
+  }
+
+  renderScene(targetCtx, sceneState, includeSelection);
 }
 
 function updatePreviews(): void {

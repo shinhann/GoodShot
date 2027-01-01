@@ -207,6 +207,19 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
   }
 
   let isPinching = false;
+  let penRenderRaf = 0;
+  const schedulePenRender = (): void => {
+    if (penRenderRaf) return;
+    penRenderRaf = window.requestAnimationFrame(() => {
+      penRenderRaf = 0;
+      deps.render();
+    });
+  };
+  const cancelPenRender = (): void => {
+    if (!penRenderRaf) return;
+    window.cancelAnimationFrame(penRenderRaf);
+    penRenderRaf = 0;
+  };
   let pinchMode: 'canvas' | 'object' = 'canvas';
   let pinchStartDist = 0;
   let pinchStartAngle = 0;
@@ -1122,11 +1135,16 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
           activeObj.h = pos.y - activeObj.y;
         }
       }
-      deps.render();
+      if (activeObj?.type === 'pen') {
+        schedulePenRender();
+      } else {
+        deps.render();
+      }
     }
   });
 
   window.addEventListener('pointerup', (e) => {
+    cancelPenRender();
     deps.getMobileHud()?.setDrawingActive(false);
     if (e.pointerType === 'touch' && eraserCursorPos) {
       eraserCursorPos = null;
@@ -1280,6 +1298,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
     'touchstart',
     (e) => {
       if (e.touches.length === 2) {
+        cancelPenRender();
         isPinching = true;
         isDrawing = false;
         isDragging = false;
