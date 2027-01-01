@@ -67,7 +67,19 @@ export function initExportController(deps: ExportControllerDeps): {
   const btnDownloadWebp = document.getElementById('btnDownloadWebp') as HTMLButtonElement;
   const btnDownloadPdf = document.getElementById('btnDownloadPdf') as HTMLButtonElement;
   const btnSaveProject = document.getElementById('btnSaveProject') as HTMLButtonElement;
-  const btnCopyBase64 = document.getElementById('btnCopyBase64') as HTMLButtonElement;
+  const btnToggleOtherFormats = document.getElementById('btnToggleOtherFormats') as HTMLButtonElement | null;
+  const shareOtherFormats = document.getElementById('shareOtherFormats') as HTMLDivElement | null;
+
+  const setOtherFormatsOpen = (open: boolean) => {
+    shareOtherFormats?.classList.toggle('hidden', !open);
+    btnToggleOtherFormats?.setAttribute('aria-expanded', String(open));
+    btnToggleOtherFormats?.classList.toggle('is-open', open);
+  };
+
+  btnToggleOtherFormats?.addEventListener('click', () => {
+    const isHidden = shareOtherFormats?.classList.contains('hidden') ?? true;
+    setOtherFormatsOpen(isHidden);
+  });
 
   const updateNativeShareVisibility = () => {
     const show = (isMobileLayout() || isChromebook()) && canUseNativeFileShare();
@@ -88,6 +100,7 @@ export function initExportController(deps: ExportControllerDeps): {
   const closeShareMenu = () => {
     shareMenu.classList.add('hidden');
     shareSheetBackdrop?.classList.add('hidden');
+    setOtherFormatsOpen(false);
   };
 
   const toggleShareMenu = () => {
@@ -214,22 +227,6 @@ export function initExportController(deps: ExportControllerDeps): {
   };
 
   btnCopyImage.addEventListener('click', copyImage);
-
-  btnCopyBase64.addEventListener('click', () => {
-    const out = deps.getExportCanvas();
-    const ta = document.createElement('textarea');
-    ta.value = out.toDataURL('image/png');
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      deps.showToast(deps.t('toastCopyBase64'));
-    } catch {
-      deps.showToast(deps.t('toastCopyFailed'));
-    }
-    document.body.removeChild(ta);
-    closeShareMenu();
-  });
 
   async function handleMobileShare(): Promise<void> {
     if (deps.isEmbedMode()) {

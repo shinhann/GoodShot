@@ -27,7 +27,7 @@ import {
   isPointNearStart,
   shouldCloseFreehandPath
 } from './FreehandCrop';
-import { getGroupBounds, getObjectBounds, hitTest, hitTestSelectedUI } from './HitTest';
+import { getGroupBounds, getObjectBounds, hitTest, hitTestSelectedUI, rotatePoint } from './HitTest';
 import { isMobileLayout } from './ViewportMath';
 import type { createMobileHud } from '../ui/MobileHud';
 import type { createObjectContextMenu } from '../ui/ObjectContextMenu';
@@ -413,7 +413,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
           deps.render();
           return;
         }
-        if (ui.mode === 'group-move' || ui.mode === 'group-resize') {
+        if (ui.mode === 'group-move' || ui.mode === 'group-resize' || ui.mode === 'group-rotate') {
           deps.saveHistory();
           isDragging = true;
           dragMode = ui.mode;
@@ -878,7 +878,7 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
 
     if (
       isDragging &&
-      (dragMode === 'group-move' || dragMode === 'group-resize') &&
+      (dragMode === 'group-move' || dragMode === 'group-resize' || dragMode === 'group-rotate') &&
       dragOrig &&
       dragOrig.items &&
       dragStart
@@ -904,6 +904,81 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
           } else if (obj.type !== 'pen') {
             obj.x = orig.x + dx;
             obj.y = orig.y + dy;
+          }
+        }
+      } else if (dragMode === 'group-rotate' && gb) {
+        const gcx = gb.x + gb.w / 2;
+        const gcy = gb.y + gb.h / 2;
+        const startAng = Math.atan2(dragStart.y - gcy, dragStart.x - gcx);
+        const curAng = Math.atan2(pos.y - gcy, pos.x - gcx);
+        let dAngle = curAng - startAng;
+        const snapStep = Math.PI / 2;
+        const nearest = Math.round(dAngle / snapStep) * snapStep;
+        if (Math.abs(dAngle - nearest) < (5 * Math.PI) / 180) {
+          dAngle = nearest;
+        }
+        for (const orig of dragOrig.items) {
+          const obj = objects.find((o) => o.id === orig.id);
+          if (!obj) continue;
+          if (obj.type === 'arrow') {
+            const p1 = rotatePoint(orig.x1, orig.y1, gcx, gcy, dAngle);
+            const p2 = rotatePoint(orig.x2, orig.y2, gcx, gcy, dAngle);
+            obj.x1 = p1.x;
+            obj.y1 = p1.y;
+            obj.x2 = p2.x;
+            obj.y2 = p2.y;
+            if (orig.cx !== undefined && orig.cy !== undefined) {
+              const pc = rotatePoint(orig.cx, orig.cy, gcx, gcy, dAngle);
+              obj.cx = pc.x;
+              obj.cy = pc.y;
+            }
+          } else if (obj.type === 'pen' && orig.points) {
+            obj.points = orig.points.map((p: Point) => {
+              const rp = rotatePoint(p.x, p.y, gcx, gcy, dAngle);
+              return { ...p, x: rp.x, y: rp.y };
+            });
+          } else if (obj.type === 'shape' && orig.shape === 'line') {
+            const p1 = rotatePoint(orig.x, orig.y, gcx, gcy, dAngle);
+            const p2 = rotatePoint(orig.x + orig.w, orig.y + orig.h, gcx, gcy, dAngle);
+            obj.x = p1.x;
+            obj.y = p1.y;
+            obj.w = p2.x - p1.x;
+            obj.h = p2.y - p1.y;
+          } else if (obj.type === 'shape' || obj.type === 'image') {
+            const ox = orig.w < 0 ? orig.x + orig.w : orig.x;
+            const oy = orig.h < 0 ? orig.y + orig.h : orig.y;
+            const ow = Math.abs(orig.w);
+            const oh = Math.abs(orig.h);
+            const nc = rotatePoint(ox + ow / 2, oy + oh / 2, gcx, gcy, dAngle);
+            obj.x = nc.x - ow / 2;
+            obj.y = nc.y - oh / 2;
+            obj.w = ow;
+            obj.h = oh;
+            obj.rotation = (orig.rotation || 0) + dAngle;
+          } else if (obj.type === 'text') {
+            const tw = orig._w || 80;
+            const th = orig._h || 36;
+            const nc = rotatePoint(orig.x + tw / 2, orig.y + th / 2, gcx, gcy, dAngle);
+            obj.x = nc.x - tw / 2;
+            obj.y = nc.y - th / 2;
+            obj.rotation = (orig.rotation || 0) + dAngle;
+          } else if (obj.type === 'emoji') {
+            const nc = rotatePoint(orig.x, orig.y, gcx, gcy, dAngle);
+            obj.x = nc.x;
+            obj.y = nc.y;
+            obj.rotation = (orig.rotation || 0) + dAngle;
+          } else if (obj.type === 'step') {
+            const nc = rotatePoint(orig.x, orig.y, gcx, gcy, dAngle);
+            obj.x = nc.x;
+            obj.y = nc.y;
+          } else if (obj.type === 'mosaic' || obj.type === 'blur') {
+            const ox = orig.w < 0 ? orig.x + orig.w : orig.x;
+            const oy = orig.h < 0 ? orig.y + orig.h : orig.y;
+            const ow = Math.abs(orig.w);
+            const oh = Math.abs(orig.h);
+            const nc = rotatePoint(ox + ow / 2, oy + oh / 2, gcx, gcy, dAngle);
+            obj.x = nc.x - ow / 2;
+            obj.y = nc.y - oh / 2;
           }
         }
       } else if (dragMode === 'group-resize' && gb) {

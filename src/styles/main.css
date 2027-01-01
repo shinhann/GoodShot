@@ -849,10 +849,42 @@ canvas.signature-paper {
   margin: 2px 0;
 }
 
-.share-format-grid {
+.share-more-toggle {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between !important;
+  gap: 8px;
+}
+
+.share-more-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-more-chevron {
+  font-size: 12px;
+  opacity: 0.7;
+  transition: transform 0.16s ease;
+}
+
+.share-more-toggle.is-open .share-more-chevron {
+  transform: rotate(90deg);
+}
+
+.share-format-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
+  padding: 2px 0 4px;
+}
+
+.share-format-grid .share-format-btn {
+  justify-content: center !important;
+  padding: 7px 6px !important;
+  font-size: 12.5px;
+  border-radius: 8px;
+  background: var(--chip-bg);
 }
 
 .native-share-btn {
@@ -1633,7 +1665,7 @@ select.ui-select {
 
   .share-format-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
   }
 

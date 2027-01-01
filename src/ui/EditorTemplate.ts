@@ -54,37 +54,36 @@ export function renderEditorTemplate(): string {
       ${renderIcon('content_copy', 18)}
       <span data-i18n="copyImage">複製圖片</span>
     </button>
-    <div class="share-sheet-section-label mobile-only-block" data-i18n="shareFormatSection">下載指定格式檔案</div>
-    <div class="share-format-grid">
-      <button type="button" id="btnDownloadPng" class="share-format-btn" style="justify-content:flex-start;">
-        ${renderIcon('download', 18)}
-        <span data-i18n="downloadPng">下載 PNG</span>
-      </button>
-      <button type="button" id="btnExportSelectionPng" class="share-format-btn hidden" style="justify-content:flex-start;">
-        ${renderIcon('sticker', 18)}
-        <span data-i18n="exportSelectionPng">匯出選取物件（透明 PNG）</span>
-      </button>
+    <button type="button" id="btnDownloadPng" style="justify-content:flex-start;">
+      ${renderIcon('download', 18)}
+      <span data-i18n="downloadPng">下載 PNG</span>
+    </button>
+    <button type="button" id="btnExportSelectionPng" class="hidden" style="justify-content:flex-start;">
+      ${renderIcon('sticker', 18)}
+      <span data-i18n="exportSelectionPng">匯出選取物件（透明 PNG）</span>
+    </button>
+    <button type="button" id="btnToggleOtherFormats" class="share-more-toggle" aria-expanded="false" aria-controls="shareOtherFormats">
+      <span class="share-more-label">${renderIcon('more_horiz', 18)}<span data-i18n="otherFormats">其他格式</span></span>
+      <span class="share-more-chevron" aria-hidden="true">▸</span>
+    </button>
+    <div id="shareOtherFormats" class="share-format-grid hidden">
       <button type="button" id="btnDownloadJpg" class="share-format-btn" style="justify-content:flex-start;">
         ${renderIcon('download', 18)}
-        <span data-i18n="downloadJpg">下載 JPG</span>
+        <span>JPG</span>
       </button>
       <button type="button" id="btnDownloadWebp" class="share-format-btn" style="justify-content:flex-start;">
         ${renderIcon('download', 18)}
-        <span data-i18n="downloadWebp">下載 WebP</span>
+        <span>WebP</span>
       </button>
       <button type="button" id="btnDownloadPdf" class="share-format-btn" style="justify-content:flex-start;">
         ${renderIcon('picture_as_pdf', 18)}
-        <span data-i18n="downloadPdf">下載 PDF</span>
+        <span>PDF</span>
       </button>
     </div>
     <div class="share-divider"></div>
     <button type="button" id="btnSaveProject" style="justify-content:flex-start;">
       ${renderIcon('save', 18)}
       <span data-i18n="saveProject">儲存專案檔 (.goodshot)</span>
-    </button>
-    <button type="button" id="btnCopyBase64" data-i18n-title="copyBase64Title" title="複製圖片的 Base64 編碼文字（可直接貼進網頁 HTML、CSS 或 Markdown 中使用）" style="justify-content:flex-start;">
-      ${renderIcon('code', 18)}
-      <span data-i18n="copyBase64">複製 Base64</span>
     </button>
   </div>
 

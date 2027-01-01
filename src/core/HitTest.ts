@@ -398,6 +398,9 @@ export function hitTestSelectedUI(
       ) {
         return { mode: 'group-delete', cursor: 'pointer' };
       }
+      if (Math.hypot(pos.x - gb.x, pos.y - (gb.y + gb.h)) <= hr) {
+        return { mode: 'group-rotate', cursor: 'grab' };
+      }
       if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - (gb.y + gb.h)) <= hr) {
         return { mode: 'group-resize', cursor: 'nwse-resize' };
       }

@@ -589,6 +589,7 @@ export function drawGroupSelection(
   c.restore();
 
   drawHandle(c, b.x + b.w, b.y + b.h, '#3b82f6', uiScale);
+  drawRotateHandle(c, b.x, b.y + b.h, uiScale);
   if (showDeleteHandle) {
     drawDeleteBadge(c, b.x + b.w + 14 * uiScale, b.y - 14 * uiScale, uiScale);
   }
