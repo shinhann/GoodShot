@@ -9,7 +9,7 @@ export interface SerializedImageObject {
   h: number;
   rotation: number;
   imgDataUrl: string;
-  origImgDataUrl: string;
+  origImgDataUrl?: string;
   whiteBorder?: boolean;
   shadow?: boolean;
   cropMask?: ImageObject['cropMask'];
@@ -26,20 +26,110 @@ export interface GoodShotProjectFile {
   canvasHeight: number;
   paperMode: boolean;
   bgDataUrl: string | null;
-  origBgDataUrl: string | null;
+  origBgDataUrl?: string | null;
   objects: SerializedAnnotationObject[];
+}
+
+const imageDataUrlCache = new WeakMap<HTMLImageElement, string>();
+const PROJECT_WEBP_QUALITY = 0.9;
+
+function roundCoord(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+function roundPressure(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 function imageToDataUrl(img: HTMLImageElement | null): string | null {
   if (!img) return null;
-  if (img.src && img.src.startsWith('data:')) return img.src;
-  const off = document.createElement('canvas');
-  off.width = img.naturalWidth || img.width;
-  off.height = img.naturalHeight || img.height;
-  const ctx = off.getContext('2d');
-  if (!ctx) return null;
-  ctx.drawImage(img, 0, 0);
-  return off.toDataURL('image/png');
+  const cached = imageDataUrlCache.get(img);
+  if (cached) return cached;
+
+  // Keep already-compressed WebP/JPEG data URLs as-is without re-encoding
+  if (img.src && /^data:image\/(webp|jpe?g);base64,/i.test(img.src)) {
+    imageDataUrlCache.set(img, img.src);
+    return img.src;
+  }
+
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (w > 0 && h > 0 && typeof document !== 'undefined') {
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const ctx = off.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(img, 0, 0);
+      const webp = off.toDataURL('image/webp', PROJECT_WEBP_QUALITY);
+      const encoded = webp.startsWith('data:image/webp') ? webp : off.toDataURL('image/png');
+      imageDataUrlCache.set(img, encoded);
+      return encoded;
+    }
+  }
+
+  if (img.src && img.src.startsWith('data:')) {
+    imageDataUrlCache.set(img, img.src);
+    return img.src;
+  }
+  return null;
+}
+
+export function isGzipBytes(bytes: Uint8Array): boolean {
+  return bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+}
+
+/**
+ * 將專案資料以瀏覽器原生 Gzip 壓縮成 .goodshot Blob（若環境不支援 CompressionStream 則退回 JSON）。
+ */
+export async function compressProjectToBlob(project: GoodShotProjectFile): Promise<Blob> {
+  const json = JSON.stringify(project);
+  if (typeof CompressionStream !== 'undefined' && typeof Response !== 'undefined') {
+    try {
+      const input = new Blob([json], { type: 'application/json' });
+      const compressedStream = input.stream().pipeThrough(new CompressionStream('gzip'));
+      const buf = await new Response(compressedStream).arrayBuffer();
+      return new Blob([buf], { type: 'application/gzip' });
+    } catch {
+      // Fallback to uncompressed JSON if browser stream compression fails
+    }
+  }
+  return new Blob([json], { type: 'application/json' });
+}
+
+/**
+ * 讀取並解析 .goodshot 專案檔（自動偵測 Gzip 壓縮格式與舊版純文字 JSON）。
+ */
+export async function parseProjectBlobOrBuffer(
+  input: ArrayBuffer | Uint8Array | Blob
+): Promise<GoodShotProjectFile> {
+  let bytes: Uint8Array;
+  if (input instanceof Blob) {
+    bytes = new Uint8Array(await input.arrayBuffer());
+  } else if (input instanceof Uint8Array) {
+    bytes = input;
+  } else {
+    bytes = new Uint8Array(input);
+  }
+
+  let jsonText: string;
+  if (isGzipBytes(bytes)) {
+    if (typeof DecompressionStream === 'undefined' || typeof Response === 'undefined') {
+      throw new Error('Gzip decompression is not supported in this browser');
+    }
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    const stream = new Blob([copy]).stream().pipeThrough(new DecompressionStream('gzip'));
+    jsonText = await new Response(stream).text();
+  } else {
+    jsonText = new TextDecoder().decode(bytes);
+  }
+
+  const parsed = JSON.parse(jsonText) as GoodShotProjectFile;
+  if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.objects)) {
+    throw new Error('Invalid .goodshot project file');
+  }
+  return parsed;
 }
 
 export function loadImageFromDataUrl(dataUrl: string): Promise<HTMLImageElement> {
@@ -62,8 +152,8 @@ export function serializeProject(params: {
   const serializedObjects: SerializedAnnotationObject[] = params.objects.map((o) => {
     if (o.type === 'image') {
       const imgDataUrl = imageToDataUrl(o.img) || '';
-      const origImgDataUrl = imageToDataUrl(o.origImg) || imgDataUrl;
-      return {
+      const rawOrig = o.origImg && o.origImg !== o.img ? imageToDataUrl(o.origImg) : null;
+      const serialized: SerializedImageObject = {
         id: o.id,
         type: 'image',
         x: o.x,
@@ -72,28 +162,47 @@ export function serializeProject(params: {
         h: o.h,
         rotation: o.rotation || 0,
         imgDataUrl,
-        origImgDataUrl,
         whiteBorder: o.whiteBorder,
         shadow: o.shadow,
         cropMask: o.cropMask
       };
+      if (rawOrig && rawOrig !== imgDataUrl) {
+        serialized.origImgDataUrl = rawOrig;
+      }
+      return serialized;
     }
     if (o.type === 'pen') {
-      return { ...o, points: o.points.map((p) => ({ ...p })) };
+      return {
+        ...o,
+        points: o.points.map((p) => {
+          const next: typeof p = { x: roundCoord(p.x), y: roundCoord(p.y) };
+          if (typeof p.p === 'number') next.p = roundPressure(p.p);
+          return next;
+        })
+      };
     }
     return { ...o };
   });
 
-  return {
+  const bgDataUrl = imageToDataUrl(params.bgImage);
+  const rawOrigBg =
+    params.origBgImage && params.origBgImage !== params.bgImage
+      ? imageToDataUrl(params.origBgImage)
+      : null;
+
+  const project: GoodShotProjectFile = {
     version: 1,
     savedAt: new Date().toISOString(),
     canvasWidth: params.canvasWidth,
     canvasHeight: params.canvasHeight,
     paperMode: params.paperMode,
-    bgDataUrl: imageToDataUrl(params.bgImage),
-    origBgDataUrl: imageToDataUrl(params.origBgImage),
+    bgDataUrl,
     objects: serializedObjects
   };
+  if (rawOrigBg && rawOrigBg !== bgDataUrl) {
+    project.origBgDataUrl = rawOrigBg;
+  }
+  return project;
 }
 
 export async function deserializeProject(project: GoodShotProjectFile): Promise<{

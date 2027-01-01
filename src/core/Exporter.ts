@@ -170,7 +170,8 @@ export async function exportCanvasAsPdf(canvas: HTMLCanvasElement, filename: str
     unit: 'px',
     format: [canvas.width, canvas.height]
   });
-  const imgData = canvas.toDataURL('image/png');
-  pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+  const jpgCanvas = prepareCanvasForFormat(canvas, 'jpeg');
+  const imgData = jpgCanvas.toDataURL('image/jpeg', 0.92);
+  pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width, canvas.height);
   pdf.save(filename);
 }

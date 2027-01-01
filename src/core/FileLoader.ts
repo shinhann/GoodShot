@@ -1,4 +1,4 @@
-import { deserializeProject, type GoodShotProjectFile } from './ProjectStorage';
+import { deserializeProject, parseProjectBlobOrBuffer, type GoodShotProjectFile } from './ProjectStorage';
 import { downscaleImageIfNeeded } from './ViewportMath';
 import type { TranslationKey } from '../i18n/locales';
 
@@ -38,17 +38,15 @@ export function initFileLoader(deps: FileLoaderDeps): {
 
   function loadBgOrProjectFile(file: File | undefined): void {
     if (!file) return;
-    if (file.name.endsWith('.goodshot') || file.type === 'application/json') {
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
+    if (file.name.endsWith('.goodshot') || file.type === 'application/json' || file.type === 'application/gzip') {
+      void file.arrayBuffer().then(async (buf) => {
         try {
-          const json = JSON.parse(ev.target?.result as string) as GoodShotProjectFile;
+          const json = await parseProjectBlobOrBuffer(buf);
           await loadProjectJson(json);
         } catch {
           deps.showToast(deps.t('toastProjectReadFailed'));
         }
-      };
-      reader.readAsText(file);
+      });
       return;
     }
     if (!file.type.startsWith('image/')) return;

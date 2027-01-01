@@ -166,8 +166,8 @@ function renderStage1Scene(tr: IntroTranslations): string {
   return `
     <div class="stage-scene is-active" data-scene="1">
       <div class="real-stage-wrap">
-        <img class="real-stage-img is-base" src="./intro/stage-clean.png" alt="GoodShot — ${escapeHtml(tr.s1VisualHeader)}" loading="lazy" decoding="async" />
-        <img class="real-stage-img is-reveal" src="./intro/stage-01-arrow.png" alt="GoodShot — ${escapeHtml(tr.s1VisualCapsule)}" loading="lazy" decoding="async" />
+        <img class="real-stage-img is-base" src="./intro/stage-clean.webp" alt="GoodShot — ${escapeHtml(tr.s1VisualHeader)}" loading="lazy" decoding="async" />
+        <img class="real-stage-img is-reveal" src="./intro/stage-01-arrow.webp" alt="GoodShot — ${escapeHtml(tr.s1VisualCapsule)}" loading="lazy" decoding="async" />
       </div>
     </div>
   `;
@@ -177,8 +177,8 @@ function renderStage2Scene(tr: IntroTranslations): string {
   return `
     <div class="stage-scene" data-scene="2">
       <div class="real-stage-wrap">
-        <img class="real-stage-img is-base" src="./intro/stage-01-arrow.png" alt="GoodShot — ${escapeHtml(tr.s2VisualStickyTitle)}" loading="lazy" decoding="async" />
-        <img class="real-stage-img is-reveal" src="./intro/stage-02-brush.png" alt="GoodShot — ${escapeHtml(tr.s2VisualStickyHand)}" loading="lazy" decoding="async" />
+        <img class="real-stage-img is-base" src="./intro/stage-01-arrow.webp" alt="GoodShot — ${escapeHtml(tr.s2VisualStickyTitle)}" loading="lazy" decoding="async" />
+        <img class="real-stage-img is-reveal" src="./intro/stage-02-brush.webp" alt="GoodShot — ${escapeHtml(tr.s2VisualStickyHand)}" loading="lazy" decoding="async" />
       </div>
     </div>
   `;
@@ -290,8 +290,8 @@ function renderStage4Scene(tr: IntroTranslations): string {
   return `
     <div class="stage-scene" data-scene="4">
       <div class="real-stage-wrap is-dark">
-        <img class="real-stage-img is-base" src="./intro/stage-01-arrow.png" alt="GoodShot — ${escapeHtml(tr.s4VisualDocTitle)}" loading="lazy" decoding="async" />
-        <img class="real-stage-img is-reveal" src="./intro/stage-04-mosaic.png" alt="GoodShot — ${escapeHtml(tr.s4VisualPrivateDone)}" loading="lazy" decoding="async" />
+        <img class="real-stage-img is-base" src="./intro/stage-01-arrow.webp" alt="GoodShot — ${escapeHtml(tr.s4VisualDocTitle)}" loading="lazy" decoding="async" />
+        <img class="real-stage-img is-reveal" src="./intro/stage-04-mosaic.webp" alt="GoodShot — ${escapeHtml(tr.s4VisualPrivateDone)}" loading="lazy" decoding="async" />
       </div>
     </div>
   `;

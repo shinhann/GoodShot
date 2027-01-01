@@ -1,4 +1,5 @@
 import './styles.css';
+import { parseProjectBlobOrBuffer } from '../core/ProjectStorage';
 import {
   authorizeInteractive,
   clearCachedWebToken,
@@ -444,7 +445,7 @@ async function openFileFlow(fileId: string, silentOnly = false): Promise<void> {
     if (!res.ok) throw new HttpStatusError(t.downloadErr(res.status), res.status);
 
     if (isProjectFile(currentFileMeta)) {
-      const project = await res.json();
+      const project = await parseProjectBlobOrBuffer(await res.arrayBuffer());
       pendingPayload = { project };
     } else {
       const blob = await res.blob();

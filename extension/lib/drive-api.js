@@ -300,7 +300,14 @@ export async function listProjects(folderId) {
 export async function downloadDriveFileJson(fileId) {
   const res = await driveFetch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media`);
   if (!res.ok) throw new Error(`Failed to download project (${res.status})`);
-  return res.json();
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  // Auto-detect Gzip-compressed .goodshot files (magic header 0x1f 0x8b)
+  if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const text = await new Response(stream).text();
+    return JSON.parse(text);
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
 }
 
 export async function downloadDriveFileBlob(fileId) {

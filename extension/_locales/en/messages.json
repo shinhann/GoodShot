@@ -3,7 +3,7 @@
     "message": "GoodShot — Screenshot Annotator"
   },
   "extDescription": {
-    "message": "Capture webpages, clipboard images, or windows and annotate with arrows, notes, and mosaic. Optional Google Drive sync with re-editable projects."
+    "message": "Capture webpages, clipboard images, or windows and annotate fast with arrows, notes & mosaic. Optional Google Drive sync."
   },
   "cmdCapture": {
     "message": "Capture visible tab and edit in GoodShot"

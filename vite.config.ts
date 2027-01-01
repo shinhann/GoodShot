@@ -37,6 +37,7 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        globIgnores: ['**/html2canvas*.js', '**/purify*.js', '**/index.es-*.js'],
         navigateFallbackDenylist: [/\/(?:intro|picker|privacy|drive)\.html(?:\?.*)?$/]
       }
     })

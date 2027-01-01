@@ -1,5 +1,5 @@
 import { exportCanvasAsPdf, exportCanvasBlob, type ExportImageFormat } from './Exporter';
-import { serializeProject } from './ProjectStorage';
+import { compressProjectToBlob, serializeProject } from './ProjectStorage';
 import { canUseNativeFileShare, isChromebook, isMobileLayout } from './ViewportMath';
 import type { AnnotationObject } from '../types/editor';
 import type { TranslationKey } from '../i18n/locales';
@@ -192,10 +192,10 @@ export function initExportController(deps: ExportControllerDeps): {
     deps.showToast(deps.t('toastDlPdf'));
   });
 
-  btnSaveProject.addEventListener('click', () => {
+  btnSaveProject.addEventListener('click', async () => {
     closeShareMenu();
     const project = serializeProject(deps.getProjectSnapshot());
-    const blob = new Blob([JSON.stringify(project)], { type: 'application/json' });
+    const blob = await compressProjectToBlob(project);
     triggerBlobDownload(blob, `goodshot_${Date.now()}.goodshot`);
     deps.showToast(deps.t('toastProjectSaved'));
   });
