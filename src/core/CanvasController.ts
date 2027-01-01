@@ -41,6 +41,7 @@ export interface CanvasTransientState {
   freehandPointerDown: boolean;
   freehandSnapped: boolean;
   eraserCursorPos: Point | null;
+  groupFrame: { bounds: Bounds; angle: number } | null;
 }
 
 export interface CanvasControllerDeps {
@@ -183,6 +184,16 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
   let dragOrig: any = null;
   let activeObj: AnnotationObject | null = null;
   let lassoPoints: Point[] = [];
+  let groupFrame: { bounds: Bounds; angle: number; key: string } | null = null;
+  const getSelectionKey = (ids: string[]): string => [...ids].sort().join(',');
+  const getActiveGroupFrame = (): { bounds: Bounds; angle: number } | null => {
+    const ids = deps.getSelectedIds();
+    if (!groupFrame || ids.length <= 1 || groupFrame.key !== getSelectionKey(ids)) {
+      groupFrame = null;
+      return null;
+    }
+    return { bounds: groupFrame.bounds, angle: groupFrame.angle };
+  };
 
   let isCroppingImage = false;
   let bgCropDragHandle: string | null = null;
@@ -401,7 +412,8 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         selectedIds,
         pos,
         deps.getHitScale(),
-        deps.shouldShowDeleteHandle()
+        deps.shouldShowDeleteHandle(),
+        getActiveGroupFrame()
       );
       if (ui) {
         if (ui.mode === 'group-delete') {
@@ -419,9 +431,15 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
           dragMode = ui.mode;
           dragStart = pos;
           if (ui.mode === 'group-move') deps.trashZone.show();
-          const gb = getGroupBounds(objects, selectedIds);
+          const activeFrame = getActiveGroupFrame();
+          const gb = activeFrame ? activeFrame.bounds : getGroupBounds(objects, selectedIds);
+          if (ui.mode === 'group-resize') {
+            groupFrame = null;
+          }
           dragOrig = {
-            groupBounds: gb,
+            groupBounds: gb ? { ...gb } : null,
+            groupFrame: activeFrame ? { bounds: { ...activeFrame.bounds }, angle: activeFrame.angle } : null,
+            groupKey: getSelectionKey(selectedIds),
             items: selectedIds
               .map((id) => {
                 const o = objects.find((item) => item.id === id);
@@ -851,7 +869,8 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         selectedIds,
         pos,
         deps.getHitScale(),
-        deps.shouldShowDeleteHandle()
+        deps.shouldShowDeleteHandle(),
+        getActiveGroupFrame()
       );
       if (ui) {
         canvas.style.cursor = ui.cursor;
@@ -906,6 +925,17 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
             obj.y = orig.y + dy;
           }
         }
+        if (dragOrig.groupFrame && dragOrig.groupKey) {
+          groupFrame = {
+            bounds: {
+              ...dragOrig.groupFrame.bounds,
+              x: dragOrig.groupFrame.bounds.x + dx,
+              y: dragOrig.groupFrame.bounds.y + dy
+            },
+            angle: dragOrig.groupFrame.angle,
+            key: dragOrig.groupKey
+          };
+        }
       } else if (dragMode === 'group-rotate' && gb) {
         const gcx = gb.x + gb.w / 2;
         const gcy = gb.y + gb.h / 2;
@@ -916,6 +946,14 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         const nearest = Math.round(dAngle / snapStep) * snapStep;
         if (Math.abs(dAngle - nearest) < (5 * Math.PI) / 180) {
           dAngle = nearest;
+        }
+        const baseAngle = dragOrig.groupFrame ? dragOrig.groupFrame.angle : 0;
+        if (dragOrig.groupKey) {
+          groupFrame = {
+            bounds: { ...gb },
+            angle: baseAngle + dAngle,
+            key: dragOrig.groupKey
+          };
         }
         for (const orig of dragOrig.items) {
           const obj = objects.find((o) => o.id === orig.id);
@@ -1616,7 +1654,8 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
       freehandPointerPos,
       freehandPointerDown,
       freehandSnapped,
-      eraserCursorPos
+      eraserCursorPos,
+      groupFrame: getActiveGroupFrame()
     }),
     resetFreehandState,
     stopPanning: () => {

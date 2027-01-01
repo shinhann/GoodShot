@@ -386,25 +386,30 @@ export function hitTestSelectedUI(
   selectedIds: string[],
   pos: Point,
   hitScale = 1,
-  showDeleteHandle = true
+  showDeleteHandle = true,
+  groupFrame?: { bounds: Bounds; angle: number } | null
 ): SelectedUIHit | null {
   const hr = 14 * hitScale;
   if (selectedIds.length > 1) {
-    const gb = getGroupBounds(objects, selectedIds);
+    const gb = groupFrame ? groupFrame.bounds : getGroupBounds(objects, selectedIds);
     if (gb) {
+      const angle = groupFrame?.angle || 0;
+      const lp = angle
+        ? rotatePoint(pos.x, pos.y, gb.x + gb.w / 2, gb.y + gb.h / 2, -angle)
+        : pos;
       if (
         showDeleteHandle &&
-        Math.hypot(pos.x - (gb.x + gb.w + 14 * hitScale), pos.y - (gb.y - 14 * hitScale)) <= hr
+        Math.hypot(lp.x - (gb.x + gb.w + 14 * hitScale), lp.y - (gb.y - 14 * hitScale)) <= hr
       ) {
         return { mode: 'group-delete', cursor: 'pointer' };
       }
-      if (Math.hypot(pos.x - gb.x, pos.y - (gb.y + gb.h)) <= hr) {
+      if (Math.hypot(lp.x - gb.x, lp.y - (gb.y + gb.h)) <= hr) {
         return { mode: 'group-rotate', cursor: 'grab' };
       }
-      if (Math.hypot(pos.x - (gb.x + gb.w), pos.y - (gb.y + gb.h)) <= hr) {
+      if (Math.hypot(lp.x - (gb.x + gb.w), lp.y - (gb.y + gb.h)) <= hr) {
         return { mode: 'group-resize', cursor: 'nwse-resize' };
       }
-      if (pos.x >= gb.x && pos.x <= gb.x + gb.w && pos.y >= gb.y && pos.y <= gb.y + gb.h) {
+      if (lp.x >= gb.x && lp.x <= gb.x + gb.w && lp.y >= gb.y && lp.y <= gb.y + gb.h) {
         return { mode: 'group-move', cursor: 'move' };
       }
     }

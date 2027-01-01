@@ -550,7 +550,8 @@ function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = tr
     freehandPointerPos: null,
     freehandPointerDown: false,
     freehandSnapped: false,
-    eraserCursorPos: null
+    eraserCursorPos: null,
+    groupFrame: null
   };
   const eraserCursor =
     includeSelection && currentTool === 'eraser' && transient.eraserCursorPos
@@ -573,6 +574,7 @@ function render(targetCtx: CanvasRenderingContext2D = ctx, includeSelection = tr
     activeObj: transient.activeObj,
     selectedId,
     selectedIds,
+    groupFrame: transient.groupFrame,
     currentTool,
     lassoPoints: transient.lassoPoints,
     isCroppingImage: transient.isCroppingImage,

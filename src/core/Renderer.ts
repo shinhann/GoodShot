@@ -16,7 +16,7 @@ import type {
 import { getContrastStroke, getContrastText } from './colors';
 import { drawPenStroke } from './Brushes';
 import { drawFreehandCropOverlay } from './FreehandCrop';
-import { getArrowCurveMidpoint, getDeleteBtnCenter, getGroupBounds, getObjectBounds, getRotatableHandles } from './HitTest';
+import { getArrowCurveMidpoint, getDeleteBtnCenter, getGroupBounds, getObjectBounds, getRotatableHandles, rotatePoint } from './HitTest';
 
 export function formatCircledNumber(n: number): string {
   if (n >= 1 && n <= 20) return String.fromCharCode(0x245f + n);
@@ -579,9 +579,32 @@ export function drawGroupSelection(
   c: CanvasRenderingContext2D,
   b: Bounds,
   uiScale = 1,
-  showDeleteHandle = true
+  showDeleteHandle = true,
+  angle = 0
 ): void {
+  const cx = b.x + b.w / 2;
+  const cy = b.y + b.h / 2;
   c.save();
+  if (angle) {
+    c.translate(cx, cy);
+    c.rotate(angle);
+    c.strokeStyle = '#3b82f6';
+    c.lineWidth = 2 * uiScale;
+    c.setLineDash([6 * uiScale, 4 * uiScale]);
+    c.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
+    c.restore();
+
+    const resizePt = rotatePoint(b.x + b.w, b.y + b.h, cx, cy, angle);
+    const rotatePt = rotatePoint(b.x, b.y + b.h, cx, cy, angle);
+    drawHandle(c, resizePt.x, resizePt.y, '#3b82f6', uiScale);
+    drawRotateHandle(c, rotatePt.x, rotatePt.y, uiScale);
+    if (showDeleteHandle) {
+      const delPt = rotatePoint(b.x + b.w + 14 * uiScale, b.y - 14 * uiScale, cx, cy, angle);
+      drawDeleteBadge(c, delPt.x, delPt.y, uiScale);
+    }
+    return;
+  }
+
   c.strokeStyle = '#3b82f6';
   c.lineWidth = 2 * uiScale;
   c.setLineDash([6 * uiScale, 4 * uiScale]);
@@ -712,6 +735,7 @@ export interface RenderState {
   activeObj: AnnotationObject | null;
   selectedId: string | null;
   selectedIds: string[];
+  groupFrame?: { bounds: Bounds; angle: number } | null;
   currentTool: string;
   lassoPoints: Point[];
   isCroppingImage: boolean;
@@ -781,8 +805,9 @@ export function renderScene(
   if (!includeSelection) return;
 
   if (state.selectedIds.length > 1) {
-    const gb = getGroupBounds(state.objects, state.selectedIds);
-    if (gb) drawGroupSelection(targetCtx, gb, uiScale, state.showDeleteHandle ?? true);
+    const gf = state.groupFrame;
+    const gb = gf ? gf.bounds : getGroupBounds(state.objects, state.selectedIds);
+    if (gb) drawGroupSelection(targetCtx, gb, uiScale, state.showDeleteHandle ?? true, gf ? gf.angle : 0);
   } else if (state.selectedId) {
     const sel = state.objects.find((o) => o.id === state.selectedId);
     if (sel) drawSelection(targetCtx, sel, true, uiScale, state.showDeleteHandle ?? true);
