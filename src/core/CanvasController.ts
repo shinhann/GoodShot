@@ -28,7 +28,7 @@ import {
   shouldCloseFreehandPath
 } from './FreehandCrop';
 import { getGroupBounds, getObjectBounds, hitTest, hitTestSelectedUI } from './HitTest';
-import { computePinchZoomScroll, isMobileLayout } from './ViewportMath';
+import { isMobileLayout } from './ViewportMath';
 import type { createMobileHud } from '../ui/MobileHud';
 import type { createObjectContextMenu } from '../ui/ObjectContextMenu';
 import type { createTrashZone } from '../ui/TrashZone';
@@ -1383,24 +1383,18 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         return;
       }
 
-      const oldScale = deps.getCurrentRenderedScale();
       const newScale = Math.max(0.25, Math.min(4, pinchStartScale * ratio));
-      const wrapRect = canvasWrap.getBoundingClientRect();
       const mid = getTouchMid(e.touches);
+      const oldCanvasRect = canvas.getBoundingClientRect();
+      const normX = (pinchLastMid.x - oldCanvasRect.left) / Math.max(1, oldCanvasRect.width);
+      const normY = (pinchLastMid.y - oldCanvasRect.top) / Math.max(1, oldCanvasRect.height);
       deps.setZoomScale(newScale);
       deps.applyZoom();
-      const scroll = computePinchZoomScroll({
-        oldScale,
-        newScale,
-        oldScrollLeft: canvasWrap.scrollLeft,
-        oldScrollTop: canvasWrap.scrollTop,
-        focalOffsetX: mid.x - wrapRect.left,
-        focalOffsetY: mid.y - wrapRect.top,
-        panDx: mid.x - pinchLastMid.x,
-        panDy: mid.y - pinchLastMid.y
-      });
-      canvasWrap.scrollLeft = scroll.scrollLeft;
-      canvasWrap.scrollTop = scroll.scrollTop;
+      const newCanvasRect = canvas.getBoundingClientRect();
+      const pointScreenX = newCanvasRect.left + normX * newCanvasRect.width;
+      const pointScreenY = newCanvasRect.top + normY * newCanvasRect.height;
+      canvasWrap.scrollLeft = Math.max(0, canvasWrap.scrollLeft + (pointScreenX - mid.x));
+      canvasWrap.scrollTop = Math.max(0, canvasWrap.scrollTop + (pointScreenY - mid.y));
       pinchLastMid = mid;
     },
     { passive: false }

@@ -736,8 +736,8 @@ input[type="number"] {
 .canvas-wrap {
   flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   overflow: auto;
   padding: 68px 20px 128px;
   position: relative;
