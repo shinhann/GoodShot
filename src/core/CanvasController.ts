@@ -988,10 +988,28 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
       } else if (dragMode === 'resize-shape' && obj.type === 'shape') {
         const bx = dragOrig.w < 0 ? dragOrig.x + dragOrig.w : dragOrig.x;
         const by = dragOrig.h < 0 ? dragOrig.y + dragOrig.h : dragOrig.y;
-        obj.x = bx;
-        obj.y = by;
-        obj.w = Math.max(12, pos.x - bx);
-        obj.h = Math.max(12, pos.y - by);
+        const bw = Math.abs(dragOrig.w);
+        const bh = Math.abs(dragOrig.h);
+        const rot = obj.rotation || 0;
+        if (rot) {
+          const cx = bx + bw / 2;
+          const cy = by + bh / 2;
+          const cos = Math.cos(-rot);
+          const sin = Math.sin(-rot);
+          const startLocalX = (dragStart.x - cx) * cos - (dragStart.y - cy) * sin;
+          const startLocalY = (dragStart.x - cx) * sin + (dragStart.y - cy) * cos;
+          const curLocalX = (pos.x - cx) * cos - (pos.y - cy) * sin;
+          const curLocalY = (pos.x - cx) * sin + (pos.y - cy) * cos;
+          obj.x = bx;
+          obj.y = by;
+          obj.w = Math.max(12, bw + (curLocalX - startLocalX));
+          obj.h = Math.max(12, bh + (curLocalY - startLocalY));
+        } else {
+          obj.x = bx;
+          obj.y = by;
+          obj.w = Math.max(12, pos.x - bx);
+          obj.h = Math.max(12, pos.y - by);
+        }
       } else if (dragMode === 'resize-emoji' && obj.type === 'emoji') {
         obj.size = Math.max(16, Math.min(MAX_OBJ_SIZE, dragOrig.size + (dx + dy) * 0.8));
         syncSliderValue(deps.emojiSizeInput, deps.emojiSizeVal, obj.size);
@@ -1016,20 +1034,27 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
         obj.h = nw / ratio;
       } else if (
         (dragMode === 'rotate-obj' || dragMode === 'rotate-image') &&
-        (obj.type === 'image' || obj.type === 'text' || obj.type === 'emoji')
+        (obj.type === 'image' ||
+          obj.type === 'text' ||
+          obj.type === 'emoji' ||
+          (obj.type === 'shape' && obj.shape !== 'line'))
       ) {
         const cx =
           obj.type === 'emoji'
             ? dragOrig.x
             : obj.type === 'text'
               ? dragOrig.x + (dragOrig._w || 80) / 2
-              : dragOrig.x + dragOrig.w / 2;
+              : obj.type === 'shape'
+                ? (dragOrig.w < 0 ? dragOrig.x + dragOrig.w : dragOrig.x) + Math.abs(dragOrig.w) / 2
+                : dragOrig.x + dragOrig.w / 2;
         const cy =
           obj.type === 'emoji'
             ? dragOrig.y
             : obj.type === 'text'
               ? dragOrig.y + (dragOrig._h || 36) / 2
-              : dragOrig.y + dragOrig.h / 2;
+              : obj.type === 'shape'
+                ? (dragOrig.h < 0 ? dragOrig.y + dragOrig.h : dragOrig.y) + Math.abs(dragOrig.h) / 2
+                : dragOrig.y + dragOrig.h / 2;
         const startAng = Math.atan2(dragStart.y - cy, dragStart.x - cx);
         const curAng = Math.atan2(pos.y - cy, pos.x - cx);
         let newRot = (dragOrig.rotation || 0) + (curAng - startAng);
@@ -1372,6 +1397,9 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
           sel.h = pinchObjOrig.h * ratio;
           sel.x = cx - sel.w / 2;
           sel.y = cy - sel.h / 2;
+          if (sel.type === 'shape' && sel.shape !== 'line') {
+            sel.rotation = (pinchObjOrig.rotation || 0) + dAngle;
+          }
         } else if (sel.type === 'arrow' && pinchObjOrig.type === 'arrow') {
           const cx = (pinchObjOrig.x1 + pinchObjOrig.x2) / 2;
           const cy = (pinchObjOrig.y1 + pinchObjOrig.y2) / 2;

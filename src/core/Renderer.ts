@@ -56,14 +56,24 @@ export function drawShape(c: CanvasRenderingContext2D, obj: ShapeObject): void {
     return;
   }
 
+  const rot = obj.rotation || 0;
+  let drawX = x;
+  let drawY = y;
+  if (rot) {
+    c.translate(x + w / 2, y + h / 2);
+    c.rotate(rot);
+    drawX = -w / 2;
+    drawY = -h / 2;
+  }
+
   c.beginPath();
   if (obj.shape === 'ellipse') {
-    c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    c.ellipse(drawX + w / 2, drawY + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
   } else if (obj.shape === 'roundRect') {
     const r = Math.min(obj.borderRadius ?? 18, w / 2, h / 2);
-    c.roundRect(x, y, w, h, r);
+    c.roundRect(drawX, drawY, w, h, r);
   } else {
-    c.rect(x, y, w, h);
+    c.rect(drawX, drawY, w, h);
   }
   const fillMode = obj.fillMode ?? 'none';
   if (fillMode === 'soft' || fillMode === 'solid') {
@@ -101,15 +111,26 @@ export function drawSpotlights(
     const w = Math.abs(s.w);
     const h = Math.abs(s.h);
     if (w < 2 || h < 2) continue;
+    const rot = s.rotation || 0;
+    c.save();
+    let sx = x;
+    let sy = y;
+    if (rot) {
+      c.translate(x + w / 2, y + h / 2);
+      c.rotate(rot);
+      sx = -w / 2;
+      sy = -h / 2;
+    }
     if (s.shape === 'ellipse') {
-      c.moveTo(x + w, y + h / 2);
-      c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      c.moveTo(sx + w, sy + h / 2);
+      c.ellipse(sx + w / 2, sy + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
     } else if (s.shape === 'roundRect') {
       const r = Math.min(s.borderRadius ?? 18, w / 2, h / 2);
-      c.roundRect(x, y, w, h, r);
+      c.roundRect(sx, sy, w, h, r);
     } else {
-      c.rect(x, y, w, h);
+      c.rect(sx, sy, w, h);
     }
+    c.restore();
   }
   c.fill('evenodd');
   c.restore();

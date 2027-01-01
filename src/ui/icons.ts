@@ -13,7 +13,6 @@ import {
   mdiContentPaste,
   mdiContentSaveOutline,
   mdiCrop,
-  mdiCursorDefaultOutline,
   mdiDeleteOutline,
   mdiDeleteSweepOutline,
   mdiDotsHorizontal,
@@ -38,6 +37,7 @@ import {
   mdiLayersOutline,
   mdiLeadPencil,
   mdiLightbulbOnOutline,
+  mdiNavigationVariantOutline,
   mdiMinus,
   mdiMinusThick,
   mdiMonitorScreenshot,
@@ -129,7 +129,7 @@ const ICON_PATHS: Record<IconName, string> = {
   note_add: mdiNotePlusOutline,
   crop: mdiCrop,
   cut: mdiContentCut,
-  near_me: mdiCursorDefaultOutline,
+  near_me: mdiNavigationVariantOutline,
   lasso_select: mdiLasso,
   layers: mdiLayersOutline,
   north_east: mdiArrowTopRight,
@@ -186,9 +186,15 @@ const ICON_PATHS: Record<IconName, string> = {
   pan_tool: mdiHandBackRightOutline
 };
 
+const ICON_TRANSFORMS: Partial<Record<IconName, string>> = {
+  near_me: 'translate(24 0) scale(-1 1)'
+};
+
 export function renderIcon(name: IconName, size = 20): string {
   const path = ICON_PATHS[name];
-  return `<span class="md-icon" style="width:${size}px;height:${size}px;" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${path}"/></svg></span>`;
+  const transform = ICON_TRANSFORMS[name];
+  const transformAttr = transform ? ` transform="${transform}"` : '';
+  return `<span class="md-icon" style="width:${size}px;height:${size}px;" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${path}"${transformAttr}/></svg></span>`;
 }
 
 export function getAvailableIcons(): IconName[] {

@@ -77,6 +77,7 @@ export interface ShapeObject {
   fillMode?: ShapeFillMode;
   spotlight: boolean;
   spotlightOpacity: number;
+  rotation?: number;
 }
 
 export interface TextObject {

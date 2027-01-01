@@ -81,7 +81,31 @@ export function getObjectBounds(obj: AnnotationObject): Bounds {
     }
     const x = obj.w < 0 ? obj.x + obj.w : obj.x;
     const y = obj.h < 0 ? obj.y + obj.h : obj.y;
-    return { x, y, w: Math.abs(obj.w), h: Math.abs(obj.h) };
+    const w = Math.abs(obj.w);
+    const h = Math.abs(obj.h);
+    const rot = obj.rotation || 0;
+    if (!rot) {
+      return { x, y, w, h };
+    }
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const corners = [
+      rotatePoint(x, y, cx, cy, rot),
+      rotatePoint(x + w, y, cx, cy, rot),
+      rotatePoint(x + w, y + h, cx, cy, rot),
+      rotatePoint(x, y + h, cx, cy, rot)
+    ];
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const c of corners) {
+      minX = Math.min(minX, c.x);
+      minY = Math.min(minY, c.y);
+      maxX = Math.max(maxX, c.x);
+      maxY = Math.max(maxY, c.y);
+    }
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
   }
   if (obj.type === 'mosaic' || obj.type === 'blur') {
     const x = obj.w < 0 ? obj.x + obj.w : obj.x;
@@ -163,6 +187,25 @@ export function getRotatableHandles(obj: AnnotationObject): {
       del: rotatePoint(cx + r, cy - r, cx, cy, rot),
       resize: rotatePoint(cx + r, cy + r, cx, cy, rot),
       rotate: rotatePoint(cx - r, cy + r, cx, cy, rot)
+    };
+  }
+  if (obj.type === 'shape' && obj.shape !== 'line') {
+    const x = obj.w < 0 ? obj.x + obj.w : obj.x;
+    const y = obj.h < 0 ? obj.y + obj.h : obj.y;
+    const w = Math.abs(obj.w);
+    const h = Math.abs(obj.h);
+    const rot = obj.rotation || 0;
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    return {
+      cx,
+      cy,
+      w,
+      h,
+      rot,
+      del: rotatePoint(x + w, y, cx, cy, rot),
+      resize: rotatePoint(x + w, y + h, cx, cy, rot),
+      rotate: rotatePoint(x, y + h, cx, cy, rot)
     };
   }
   return null;
@@ -271,20 +314,25 @@ export function hitTest(
         return { obj: o, mode: 'move' };
       }
     } else if (o.type === 'shape') {
-      const b = getObjectBounds(o);
+      const rx = o.w < 0 ? o.x + o.w : o.x;
+      const ry = o.h < 0 ? o.y + o.h : o.y;
+      const rw = Math.abs(o.w);
+      const rh = Math.abs(o.h);
+      const rot = o.rotation || 0;
+      const local = rot ? rotatePoint(pos.x, pos.y, rx + rw / 2, ry + rh / 2, -rot) : pos;
       const pad = Math.max(10 * hitScale, o.strokeWidth);
       const nearOuter =
-        pos.x >= b.x - pad && pos.x <= b.x + b.w + pad && pos.y >= b.y - pad && pos.y <= b.y + b.h + pad;
+        local.x >= rx - pad && local.x <= rx + rw + pad && local.y >= ry - pad && local.y <= ry + rh + pad;
       const isFilled = Boolean(o.fillMode && o.fillMode !== 'none');
       const insideInner =
         !o.spotlight &&
         !isFilled &&
-        b.w > pad * 2.5 &&
-        b.h > pad * 2.5 &&
-        pos.x > b.x + pad &&
-        pos.x < b.x + b.w - pad &&
-        pos.y > b.y + pad &&
-        pos.y < b.y + b.h - pad;
+        rw > pad * 2.5 &&
+        rh > pad * 2.5 &&
+        local.x > rx + pad &&
+        local.x < rx + rw - pad &&
+        local.y > ry + pad &&
+        local.y < ry + rh - pad;
       if (nearOuter && !insideInner) {
         return { obj: o, mode: 'move' };
       }
@@ -389,7 +437,12 @@ export function hitTestSelectedUI(
     if (Math.hypot(pos.x - (obj.x + obj.w), pos.y - (obj.y + obj.h)) <= hr) {
       return { mode: 'line-end', obj, cursor: 'crosshair' };
     }
-  } else if (obj.type === 'image' || obj.type === 'text' || obj.type === 'emoji') {
+  } else if (
+    obj.type === 'image' ||
+    obj.type === 'text' ||
+    obj.type === 'emoji' ||
+    (obj.type === 'shape' && obj.shape !== 'line')
+  ) {
     const h = getRotatableHandles(obj)!;
     if (Math.hypot(pos.x - h.rotate.x, pos.y - h.rotate.y) <= hr) {
       return { mode: obj.type === 'image' ? 'rotate-image' : 'rotate-obj', obj, cursor: 'grab' };
@@ -397,12 +450,7 @@ export function hitTestSelectedUI(
     if (Math.hypot(pos.x - h.resize.x, pos.y - h.resize.y) <= hr) {
       return { mode: 'resize-' + obj.type, obj, cursor: 'nwse-resize' };
     }
-  } else if (
-    obj.type === 'step' ||
-    obj.type === 'mosaic' ||
-    obj.type === 'blur' ||
-    obj.type === 'shape'
-  ) {
+  } else if (obj.type === 'step' || obj.type === 'mosaic' || obj.type === 'blur') {
     const b = getObjectBounds(obj);
     if (Math.hypot(pos.x - (b.x + b.w), pos.y - (b.y + b.h)) <= hr) {
       return { mode: 'resize-' + obj.type, obj, cursor: 'nwse-resize' };
