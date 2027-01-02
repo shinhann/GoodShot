@@ -1,0 +1,65 @@
+name: "🐛 問題回報 / Bug Report"
+description: "回報 GoodShot 的錯誤或異常狀況 / Report a bug or unexpected behavior"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感謝您協助改進 **GoodShot**！
+        ⚠️ **隱私提醒 / Privacy reminder**：請**不要**上傳含有真實姓名、電話、密碼或其他個人隱私的照片或 `.goodshot` 檔案。
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 使用版本 / Where did this happen?
+      options:
+        - "網頁版 / PWA (goodshot.shinhann.com)"
+        - "Chrome 擴充功能 / Chrome Extension"
+        - "Google 雲端硬碟整合 (drive.html)"
+        - "功能導覽頁 (intro.html)"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: 裝置與瀏覽器 / Device & Browser
+      description: 例如：Windows 11 / Chrome 131、iPad Air / Safari 18、Android / Chrome（擴充功能請註明版本如 v1.0.1）
+      placeholder: "e.g., Windows 11 / Chrome 131 (Extension v1.0.1)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 發生了什麼事？ / What happened?
+      description: 請簡短描述遇到的問題。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重現步驟 / Steps to reproduce
+      placeholder: |
+        1. 開啟… / Open...
+        2. 點擊… / Click...
+        3. 出現… / See error...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 預期結果 vs 實際結果 / Expected vs. Actual behavior
+    validations:
+      required: false
+
+  - type: textarea
+    id: media
+    attributes:
+      label: 截圖或短影片（選填）/ Screenshots or recording (optional)
+      description: 直接拖曳圖片或影片到這裡即可 / Drag and drop screenshots or a short video here.
+    validations:
+      required: false

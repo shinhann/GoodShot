@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "📧 沒有 GitHub 帳號？寄信回報 / Email Feedback"
+    url: "mailto:shinhann@shinhann.com?subject=GoodShot%20Feedback"
+    about: "直接寄信給作者蔡欣翰 (Charlie) / Email the author directly"
+  - name: "🌐 開啟 GoodShot / Launch GoodShot"
+    url: "https://goodshot.shinhann.com"
+    about: "免費、免登入、零追蹤、100% 本機處理的圖片標註與筆記工具"
