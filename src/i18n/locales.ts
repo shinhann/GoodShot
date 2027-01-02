@@ -141,6 +141,10 @@ export const zhHant = {
   toastProjectLoaded: '已載入專案檔，可繼續編輯！',
   toastCopiedImg: '已複製圖片到剪貼簿，可直接貼上！',
   toastCleared: '已清空所有標註',
+  confirmClearAll: '確定要清空畫布上的所有標註嗎？',
+  confirmReplaceCanvas: '目前畫布上有未儲存的標註，確定要取代目前畫布嗎？',
+  confirmDiscardText: '確定要捨棄剛剛輸入的文字嗎？',
+  toastClipboardTimeout: '讀取剪貼簿逾時，請改用 Ctrl+V 貼上或直接上傳圖片',
 
   // Phase 3: Screen Capture, Presets, Start Screen & Mobile HUD
   screenCaptureTitle: '擷取螢幕畫面 / 視窗',
@@ -511,6 +515,10 @@ export const en: Record<TranslationKey, string> = {
   toastProjectLoaded: 'Project loaded — ready to edit!',
   toastCopiedImg: 'Image copied to clipboard!',
   toastCleared: 'All annotations cleared',
+  confirmClearAll: 'Clear all annotations on the canvas?',
+  confirmReplaceCanvas: 'Replace the current canvas and discard existing annotations?',
+  confirmDiscardText: 'Discard the text you just typed?',
+  toastClipboardTimeout: 'Clipboard read timed out. Please use Ctrl+V or upload an image.',
 
   screenCaptureTitle: 'Capture Screen / Window',
   sizeSmall: 'S',
@@ -877,6 +885,10 @@ export const ja: Record<TranslationKey, string> = {
   toastProjectLoaded: 'プロジェクトを読み込みました！',
   toastCopiedImg: 'クリップボードに画像をコピーしました！',
   toastCleared: '注釈をすべて消去しました',
+  confirmClearAll: 'キャンバス上のすべての注釈を消去しますか？',
+  confirmReplaceCanvas: '現在の注釈を置き換えて新しいキャンバスを開きますか？',
+  confirmDiscardText: '入力したテキストを破棄しますか？',
+  toastClipboardTimeout: 'クリップボードの読み取りがタイムアウトしました。Ctrl+V または画像アップロードをご利用ください。',
 
   screenCaptureTitle: '画面・ウィンドウをキャプチャ',
   sizeSmall: '細',
@@ -1243,6 +1255,10 @@ export const ko: Record<TranslationKey, string> = {
   toastProjectLoaded: '프로젝트를 불러왔습니다!',
   toastCopiedImg: '이미지가 클립보드에 복사되었습니다!',
   toastCleared: '모든 주석이 삭제되었습니다',
+  confirmClearAll: '캔버스의 모든 주석을 지우시겠습니까?',
+  confirmReplaceCanvas: '현재 주석을 대체하고 새 캔버스를 여시겠습니까?',
+  confirmDiscardText: '입력한 텍스트를 삭제하시겠습니까?',
+  toastClipboardTimeout: '클립보드 읽기 시간이 초과되었습니다. Ctrl+V 또는 이미지 업로드를 이용하세요.',
 
   screenCaptureTitle: '화면 / 창 캡처',
   sizeSmall: '얇게',

@@ -1412,8 +1412,26 @@ export function initCanvasController(deps: CanvasControllerDeps): CanvasControll
               : Math.abs(activeObj.w) > 8 && Math.abs(activeObj.h) > 8)) ||
           (activeObj.type === 'pen' && activeObj.points.length > 1) ||
           ((activeObj.type === 'mosaic' || activeObj.type === 'blur') &&
-            Math.abs(activeObj.w) > 8 &&
-            Math.abs(activeObj.h) > 8);
+            (Math.abs(activeObj.w) > 12 || Math.abs(activeObj.h) > 12));
+        if (valid && (activeObj.type === 'mosaic' || activeObj.type === 'blur')) {
+          const minSide = 24;
+          let x = activeObj.w < 0 ? activeObj.x + activeObj.w : activeObj.x;
+          let y = activeObj.h < 0 ? activeObj.y + activeObj.h : activeObj.y;
+          let w = Math.abs(activeObj.w);
+          let h = Math.abs(activeObj.h);
+          if (w < minSide) {
+            x -= (minSide - w) / 2;
+            w = minSide;
+          }
+          if (h < minSide) {
+            y -= (minSide - h) / 2;
+            h = minSide;
+          }
+          activeObj.x = x;
+          activeObj.y = y;
+          activeObj.w = w;
+          activeObj.h = h;
+        }
         if (valid) {
           deps.saveHistory();
           objects.push(activeObj);

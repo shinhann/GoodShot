@@ -546,7 +546,7 @@ window.addEventListener('message', (event) => {
 });
 
 const fileId = getFileIdFromUrl();
-iframeEl.src = `./?mode=embed&parentOrigin=${encodeURIComponent(window.location.origin)}&autosave=1`;
+iframeEl.src = `./?mode=embed&hideSave=1&parentOrigin=${encodeURIComponent(window.location.origin)}&autosave=1`;
 
 if (!fileId) {
   overlayTitleEl.textContent = t.noFileTitle;

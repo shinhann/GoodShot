@@ -447,19 +447,21 @@ function emitEmbedAutosave(): void {
   });
 }
 
+function persistDraftNow(): void {
+  const data = serializeProject({
+    canvasWidth: canvas.width,
+    canvasHeight: canvas.height,
+    paperMode,
+    bgImage,
+    origBgImage,
+    objects
+  });
+  saveAutoDraft(data).catch(() => {});
+}
+
 function scheduleAutoDraft(): void {
   window.clearTimeout(draftTimer);
-  draftTimer = window.setTimeout(() => {
-    const data = serializeProject({
-      canvasWidth: canvas.width,
-      canvasHeight: canvas.height,
-      paperMode,
-      bgImage,
-      origBgImage,
-      objects
-    });
-    saveAutoDraft(data).catch(() => {});
-  }, 600);
+  draftTimer = window.setTimeout(persistDraftNow, 600);
 
   if (isEmbedAutosaveEnabled() && embedReadyForAutosave) {
     embedDirty = true;
@@ -467,6 +469,18 @@ function scheduleAutoDraft(): void {
     embedAutosaveTimer = window.setTimeout(emitEmbedAutosave, 4000);
   }
 }
+
+function flushAutoDraft(): void {
+  if (!draftTimer) return;
+  window.clearTimeout(draftTimer);
+  draftTimer = undefined;
+  persistDraftNow();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushAutoDraft();
+});
+window.addEventListener('pagehide', flushAutoDraft);
 
 function updateHistoryButtons(): void {
   btnUndo.disabled = !historyManager.canUndo;
@@ -862,8 +876,8 @@ function updateSubbar(): void {
     maskTypeButtons.forEach((b) => b.classList.toggle('active', b.dataset.maskType === mt));
     maskShapeButtons.forEach((b) => b.classList.toggle('active', b.dataset.maskShape === sh));
     if (sel && (sel.type === 'mosaic' || sel.type === 'blur')) {
-      maskStrengthInput.value = String(sel.strength || 14);
-      maskStrengthVal.textContent = String(sel.strength || 14);
+      maskStrengthInput.value = String(sel.strength || 20);
+      maskStrengthVal.textContent = String(sel.strength || 20);
     }
   } else if (currentTool === 'eraser') {
     eraserOptions.classList.remove('hidden');
@@ -968,6 +982,9 @@ textOverlay.addEventListener('keydown', (e) => {
     closeTextEditor(true);
   } else if (e.key === 'Escape') {
     e.preventDefault();
+    if (textOverlay.value.trim().length > 0 && !window.confirm(t('confirmDiscardText'))) {
+      return;
+    }
     closeTextEditor(false);
   }
 });
@@ -1760,6 +1777,9 @@ const notifyChange = createChangeNotifier({
 
 const paperModalController = initPaperModal({
   onCreatePaper: ({ img, width, height }) => {
+    if (objects.length > 0 && !isShowingDemo && !window.confirm(t('confirmReplaceCanvas'))) {
+      return;
+    }
     bgImage = img;
     origBgImage = img;
     paperMode = true;
@@ -1816,12 +1836,45 @@ function addWhiteBorder(): void {
 
 btnAddBorder.addEventListener('click', addWhiteBorder);
 
+let bgCropSnapshot: {
+  bgImage: HTMLImageElement | null;
+  origBgImage: HTMLImageElement | null;
+  width: number;
+  height: number;
+  objects: AnnotationObject[];
+} | null = null;
+
+function cloneObjectsShallow(list: AnnotationObject[]): AnnotationObject[] {
+  return list.map((o) =>
+    o.type === 'pen' ? { ...o, points: o.points.map((p) => ({ ...p })) } : { ...o }
+  );
+}
+
+function restoreBgCropSnapshot(): void {
+  if (bgCropSnapshot) {
+    bgImage = bgCropSnapshot.bgImage;
+    origBgImage = bgCropSnapshot.origBgImage;
+    canvas.width = bgCropSnapshot.width;
+    canvas.height = bgCropSnapshot.height;
+    objects = bgCropSnapshot.objects;
+    bgCropSnapshot = null;
+  }
+  bgCropRatio = 'free';
+}
+
 // Background Crop & Rotate
 btnBgCrop.addEventListener('click', () => {
   if (!bgImage) return;
   isBgCropping = !isBgCropping;
   btnBgCrop.classList.toggle('active', isBgCropping);
   if (isBgCropping) {
+    bgCropSnapshot = {
+      bgImage,
+      origBgImage,
+      width: canvas.width,
+      height: canvas.height,
+      objects: cloneObjectsShallow(objects)
+    };
     prevZoomBeforeCrop = zoomScale;
     zoomScale = null;
     applyZoom();
@@ -1833,6 +1886,9 @@ btnBgCrop.addEventListener('click', () => {
       document.body.classList.add('mobile-subbar-open');
     }
   } else {
+    canvasController?.resetFreehandState();
+    restoreBgCropSnapshot();
+    bgCropFreePoints = [];
     zoomScale = prevZoomBeforeCrop;
     applyZoom();
     document.body.classList.remove('mobile-subbar-open');
@@ -1966,6 +2022,7 @@ function cancelFreehandCrop(): void {
   canvasController?.resetFreehandState();
   if (isBgCropping && bgCropMode === 'free') {
     isBgCropping = false;
+    restoreBgCropSnapshot();
     bgCropFreePoints = [];
     btnBgCrop.classList.remove('active');
     zoomScale = prevZoomBeforeCrop;
@@ -2006,6 +2063,7 @@ btnFreehandCancel.addEventListener('click', cancelFreehandCrop);
 btnBgCropCancel.addEventListener('click', () => {
   canvasController?.resetFreehandState();
   isBgCropping = false;
+  restoreBgCropSnapshot();
   bgCropFreePoints = [];
   btnBgCrop.classList.remove('active');
   zoomScale = prevZoomBeforeCrop;
@@ -2095,6 +2153,8 @@ function applyBgCrop(): void {
     shiftObjects(objects, -cx + pad, -cy + pad);
     canvasController?.resetFreehandState();
     isBgCropping = false;
+    bgCropSnapshot = null;
+    bgCropRatio = 'free';
     bgCropFreePoints = [];
     btnBgCrop.classList.remove('active');
     notifyChange({ zoom: true, subbar: true, render: true });
@@ -2195,6 +2255,7 @@ const exportController = initExportController({
 
 btnClear.addEventListener('click', () => {
   if (!objects.length) return;
+  if (!window.confirm(t('confirmClearAll'))) return;
   saveHistory();
   objects = [];
   selectedId = null;
@@ -2234,6 +2295,9 @@ const fileLoader = initFileLoader({
     notifyChange({ zoom: true, subbar: true, render: true });
   },
   applyLoadedBackground: (finalImg) => {
+    if (objects.length > 0 && !isShowingDemo && !window.confirm(t('confirmReplaceCanvas'))) {
+      return;
+    }
     bgImage = finalImg;
     origBgImage = finalImg;
     paperMode = false;
@@ -2921,7 +2985,16 @@ const startScreen = createStartScreen(
     onPasteClipboard: async () => {
       try {
         if (navigator.clipboard && typeof navigator.clipboard.read === 'function') {
-          const items = await navigator.clipboard.read();
+          let timeoutId: number | undefined;
+          const timeoutPromise = new Promise<never>((_, reject) => {
+            timeoutId = window.setTimeout(() => reject(new Error('CLIPBOARD_TIMEOUT')), 4000);
+          });
+          let items: ClipboardItems;
+          try {
+            items = await Promise.race([navigator.clipboard.read(), timeoutPromise]);
+          } finally {
+            window.clearTimeout(timeoutId);
+          }
           for (const item of items) {
             const imgType = item.types.find((tp) => tp.startsWith('image/'));
             if (imgType) {
@@ -2936,8 +3009,12 @@ const startScreen = createStartScreen(
         } else {
           showToast(t('toastClipboardUnsupported'));
         }
-      } catch {
-        showToast(t('toastClipboardFailed'));
+      } catch (err) {
+        if (err instanceof Error && err.message === 'CLIPBOARD_TIMEOUT') {
+          showToast(t('toastClipboardTimeout'));
+        } else {
+          showToast(t('toastClipboardFailed'));
+        }
       }
     },
     onWebcam: handleWebcamCapture,
@@ -3206,11 +3283,14 @@ function loadEmbedDataUrl(dataUrl: string): void {
 }
 
 if (isEmbedMode()) {
+  const hideSave = new URLSearchParams(window.location.search).get('hideSave') === '1';
   document.body.classList.add('embed-mode');
-  btnEmbedSave.classList.remove('hidden');
+  if (!hideSave) {
+    btnEmbedSave.classList.remove('hidden');
+    mobileHud.setEmbedMode(true);
+  }
   document.getElementById('helpChromeExtCard')?.classList.add('hidden');
   document.getElementById('aboutChromeExtLink')?.classList.add('hidden');
-  mobileHud.setEmbedMode(true);
   listenEmbedLoad(async ({ dataUrl, project, meta }) => {
     currentEmbedMeta = meta;
     if (project) {

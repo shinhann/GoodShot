@@ -53,13 +53,13 @@ export function computeSizePresets(width: number, height: number): SizePresets {
   const r = (base: number, minVal: number) => Math.max(minVal, Math.round(base * factor));
 
   return {
-    text: [r(22, 16), r(34, 24), r(52, 34)],
+    text: [r(20, 14), r(28, 20), r(46, 30)],
     arrow: [r(3, 2), r(5, 4), r(9, 7)],
     shape: [r(4, 2), r(7, 4), r(12, 6)],
     step: [r(36, 24), r(56, 36), r(84, 52)],
     pen: [r(4, 2), r(7, 4), r(14, 8)],
     highlighter: [r(18, 12), r(30, 18), r(48, 28)],
-    emoji: [r(58, 36), r(90, 56), r(132, 84)]
+    emoji: [r(48, 32), r(72, 48), r(112, 72)]
   };
 }
 

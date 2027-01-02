@@ -362,8 +362,8 @@ export function renderEditorTemplate(): string {
       <button type="button" class="style-preview-btn" data-mask-shape="ellipse">${renderIcon('circle', 16)}<span data-i18n="maskEllipse">圓形</span></button>
       <div class="slider-wrap">
         <span data-i18n="strength">強度</span>
-        <input type="range" id="maskStrength" min="6" max="32" value="14" />
-        <span id="maskStrengthVal">14</span>
+        <input type="range" id="maskStrength" min="6" max="32" value="20" />
+        <span id="maskStrengthVal">20</span>
       </div>
     </div>
 
