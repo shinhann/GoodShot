@@ -51,7 +51,7 @@ let currentLocale: Locale = getSavedLocale();
 let manualReducedMotion = false;
 let pinnedBrush: BrushDemo | null = null;
 let pinnedPaper: PaperDemo | null = null;
-let currentPaperTone: PaperTone = 'cream';
+let currentPaperTone: PaperTone = 'white';
 let activeStage = 1;
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
