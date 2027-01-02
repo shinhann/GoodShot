@@ -668,6 +668,7 @@ export function renderEditorTemplate(): string {
           <div class="about-links">
             <a class="about-link-btn primary" href="./intro.html" target="_blank" rel="noopener noreferrer" data-i18n="featureTour">功能動畫導覽</a>
             <a id="aboutChromeExtLink" class="about-link-btn" href="https://chrome.google.com/webstore/detail/eddpokffhnalhenhckmnkljcnnokmflo" target="_blank" rel="noopener noreferrer" data-i18n="chromeExtBtn">Chrome 擴充功能</a>
+            <button id="btnAboutShare" type="button" class="about-link-btn" data-i18n="aboutShareBtn">推薦 GoodShot 給朋友</button>
             <a id="aboutFeedbackLink" class="about-link-btn" href="mailto:shinhann@shinhann.com" data-i18n="aboutFeedbackBtn">意見回饋（寄信）</a>
             <a class="about-link-btn" href="https://github.com/shinhann/GoodShot" target="_blank" rel="noopener noreferrer" data-i18n="aboutGithubBtn">GitHub 專案</a>
           </div>

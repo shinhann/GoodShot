@@ -2256,6 +2256,28 @@ function applyTranslations(): void {
     const body = encodeURIComponent(t('mailBody'));
     feedbackLink.href = `mailto:shinhann@shinhann.com?subject=${subj}&body=${body}`;
   }
+  const btnAboutShare = document.getElementById('btnAboutShare') as HTMLButtonElement | null;
+  if (btnAboutShare && !btnAboutShare.dataset.bound) {
+    btnAboutShare.dataset.bound = '1';
+    btnAboutShare.addEventListener('click', async () => {
+      const text = t('aboutShareText');
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: 'GoodShot', text });
+          return;
+        } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          // Fall through to clipboard copy on desktop/unsupported share target
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(t('toastShareCopied'));
+      } catch {
+        showToast(t('toastShareFailed'));
+      }
+    });
+  }
   const titleMap: Array<[string, TranslationKey]> = [
     ['btnUpload', 'uploadTitle'],
     ['btnNewPaper', 'newPaperTitle'],
