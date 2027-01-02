@@ -45,11 +45,13 @@ function saveLocale(locale: Locale): void {
 
 type BrushDemo = 'pencil' | 'normal' | 'fountain';
 type PaperDemo = 'grid' | 'dot' | 'blank';
+type PaperTone = 'white' | 'cream';
 
 let currentLocale: Locale = getSavedLocale();
 let manualReducedMotion = false;
 let pinnedBrush: BrushDemo | null = null;
 let pinnedPaper: PaperDemo | null = null;
+let currentPaperTone: PaperTone = 'cream';
 let activeStage = 1;
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
@@ -208,7 +210,7 @@ function renderStage4Scene(tr: IntroTranslations): string {
   return `
     <div class="stage-scene" data-scene="4">
       <div class="real-stage-wrap is-dark">
-        <img class="real-stage-img is-base" src="./intro/stage-04-mosaic.webp" alt="GoodShot — ${escapeHtml(tr.s4VisualDocTitle)}" loading="lazy" decoding="async" />
+        <img class="real-stage-img is-base" src="./intro/stage-04-before.jpg" alt="GoodShot — ${escapeHtml(tr.s4VisualDocTitle)}" loading="lazy" decoding="async" />
         <img class="real-stage-img is-reveal" src="./intro/stage-04-spotlight.jpg" alt="GoodShot — ${escapeHtml(tr.s4VisualPrivateDone)}" loading="lazy" decoding="async" />
       </div>
     </div>
@@ -216,10 +218,18 @@ function renderStage4Scene(tr: IntroTranslations): string {
 }
 
 function renderStage5Scene(tr: IntroTranslations): string {
+  const initialPaper: PaperDemo = pinnedPaper ?? 'grid';
   return `
     <div class="stage-scene" data-scene="5">
-      <div class="real-stage-wrap is-phone-showcase">
-        <img class="real-phone-shot" src="./intro/hero-mobile.jpg" alt="GoodShot — ${escapeHtml(tr.s5VisualFormulaNote)}" loading="lazy" decoding="async" />
+      <div class="real-stage-wrap">
+        <img
+          id="s5PaperShot"
+          class="real-stage-img"
+          src="./intro/paper-${initialPaper}-${currentPaperTone}.jpg"
+          alt="GoodShot — ${escapeHtml(tr.s5VisualFormulaNote)}"
+          loading="lazy"
+          decoding="async"
+        />
       </div>
     </div>
   `;
@@ -390,6 +400,10 @@ function renderIntroApp(): void {
                 <button type="button" class="stage-pill-btn is-selected" data-paper="grid"># ${escapeHtml(tr.s5PaperGrid)}</button>
                 <button type="button" class="stage-pill-btn" data-paper="dot">⋯ ${escapeHtml(tr.s5PaperDot)}</button>
                 <button type="button" class="stage-pill-btn" data-paper="blank">📄 ${escapeHtml(tr.s5PaperBlank)}</button>
+              </div>
+              <div class="interactive-pills" role="group" aria-label="Paper tone" style="margin-top:8px">
+                <button type="button" class="stage-pill-btn ${currentPaperTone === 'white' ? 'is-selected' : ''}" data-paper-tone="white">⬜ ${escapeHtml(tr.s5ToneWhite)}</button>
+                <button type="button" class="stage-pill-btn ${currentPaperTone === 'cream' ? 'is-selected' : ''}" data-paper-tone="cream">🟨 ${escapeHtml(tr.s5ToneCream)}</button>
               </div>
               <div class="mobile-scene-slot" data-mobile-slot="5"></div>
             </article>
@@ -573,26 +587,18 @@ function applyBrushVisual(brush: BrushDemo): void {
 }
 
 function applyPaperVisual(paper: PaperDemo): void {
-  const paperBg = document.getElementById('s5PaperBg');
-  const gridOverlay = document.getElementById('s5GridOverlay');
-  const dotOverlay = document.getElementById('s5DotOverlay');
-  if (paperBg && gridOverlay && dotOverlay) {
-    if (paper === 'grid') {
-      paperBg.setAttribute('fill', '#ffffff');
-      gridOverlay.setAttribute('opacity', '1');
-      dotOverlay.setAttribute('opacity', '0');
-    } else if (paper === 'dot') {
-      paperBg.setAttribute('fill', '#ffffff');
-      gridOverlay.setAttribute('opacity', '0');
-      dotOverlay.setAttribute('opacity', '1');
-    } else {
-      paperBg.setAttribute('fill', '#fefce8');
-      gridOverlay.setAttribute('opacity', '0');
-      dotOverlay.setAttribute('opacity', '0');
+  const shot = document.getElementById('s5PaperShot') as HTMLImageElement | null;
+  if (shot) {
+    const nextSrc = `./intro/paper-${paper}-${currentPaperTone}.jpg`;
+    if (shot.getAttribute('src') !== nextSrc) {
+      shot.setAttribute('src', nextSrc);
     }
   }
   document.querySelectorAll<HTMLButtonElement>('[data-paper]').forEach((btn) => {
     btn.classList.toggle('is-selected', btn.dataset.paper === paper);
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-paper-tone]').forEach((btn) => {
+    btn.classList.toggle('is-selected', btn.dataset.paperTone === currentPaperTone);
   });
 }
 
@@ -867,6 +873,13 @@ function bindControls(): void {
     btn.addEventListener('click', () => {
       pinnedPaper = (btn.dataset.paper as PaperDemo) || 'grid';
       applyPaperVisual(pinnedPaper);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-paper-tone]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentPaperTone = (btn.dataset.paperTone as PaperTone) || 'cream';
+      applyPaperVisual(pinnedPaper ?? 'grid');
     });
   });
 }

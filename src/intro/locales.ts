@@ -96,6 +96,8 @@ export interface IntroTranslations {
   s5PaperGrid: string;
   s5PaperDot: string;
   s5PaperBlank: string;
+  s5ToneWhite: string;
+  s5ToneCream: string;
   s5VisualFormulaNote: string;
 
   // Closing: Standalone Free Local vs Optional Extension Drive Sync
@@ -239,7 +241,9 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     s5Chip3: '斜平頭螢光筆（Shift 畫直線）',
     s5PaperGrid: '方格紙',
     s5PaperDot: '點點紙',
-    s5PaperBlank: '米黃白紙',
+    s5PaperBlank: '純白紙',
+    s5ToneWhite: '白底',
+    s5ToneCream: '護眼米黃',
     s5VisualFormulaNote: '面積 = 底 × 高 ÷ 2',
 
     ecoEyebrow: '透明安心的運作方式',
@@ -269,11 +273,12 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     driveGuideBadge: '擴充功能限定 · Google 雲端硬碟',
     driveGuideTitle: '裝好擴充功能後，也能從雲端硬碟直接開啟編輯',
     driveGuideBody:
-      '以前存進 Google 雲端硬碟的 GoodShot 圖片或專案，不用下載回電腦再上傳，照著這三步就能直接開起來繼續改：',
+      '雲端硬碟裡任何圖片檔或 .goodshot 專案，不用下載回電腦再上傳，照著這三步就能直接用 GoodShot 開起來編輯：',
     driveGuideStep1: '點檔案右側「⋮」選單',
     driveGuideStep2: '滑到「選擇開啟工具」',
     driveGuideStep3: '點擊「GoodShot」即可編輯',
-    driveGuideNote: '需先安裝 Chrome 擴充功能並完成授權後才能使用；不裝擴充功能也能 100% 單機免費使用。',
+    driveGuideNote:
+      '需先安裝 Chrome 擴充功能並完成授權後才能使用（Google Workspace Marketplace 串接審核中，通過後即可直接整合）；不裝擴充功能也能 100% 單機免費使用。',
     driveGuideImgAlt: '在 Google 雲端硬碟透過右上角選單選擇開啟工具並點選 GoodShot 的三步驟示意',
 
     cardEmbedBadge: '開放串接 · 開發者 ＆ GAS',
@@ -385,7 +390,9 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     s5Chip3: 'Chisel highlighter (Shift for straight lines)',
     s5PaperGrid: 'Grid',
     s5PaperDot: 'Dot',
-    s5PaperBlank: 'Cream',
+    s5PaperBlank: 'Blank',
+    s5ToneWhite: 'White',
+    s5ToneCream: 'Cream',
     s5VisualFormulaNote: 'Area = base × height ÷ 2',
 
     ecoEyebrow: 'Simple & Honest Architecture',
@@ -415,12 +422,12 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     driveGuideBadge: 'Extension Only · Google Drive',
     driveGuideTitle: 'Open & re-edit right from Google Drive after installing',
     driveGuideBody:
-      'No need to download and re-upload your saved images or .goodshot projects. Follow these three steps right inside Google Drive:',
+      'Open any image file or .goodshot project in Google Drive—no need to download and re-upload. Follow these three steps to edit right away:',
     driveGuideStep1: 'Click the “⋮” menu on the file',
     driveGuideStep2: 'Hover over “Open with”',
     driveGuideStep3: 'Choose “GoodShot” to keep editing',
     driveGuideNote:
-      'Requires the optional Chrome extension and your authorization. Without it, the standalone web app stays 100% free and offline-ready.',
+      'Requires the optional Chrome extension and your authorization (Google Workspace Marketplace integration is currently under review). Without it, the standalone web app stays 100% free and offline-ready.',
     driveGuideImgAlt: 'Three steps in Google Drive to open a file with GoodShot via the Open with menu',
 
     cardEmbedBadge: 'Open Integration · Developers & GAS',
@@ -532,7 +539,9 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     s5Chip3: '蛍光ペン（Shiftで直線）',
     s5PaperGrid: '方眼紙',
     s5PaperDot: 'ドット紙',
-    s5PaperBlank: 'クリーム紙',
+    s5PaperBlank: '白紙',
+    s5ToneWhite: '白',
+    s5ToneCream: 'クリーム',
     s5VisualFormulaNote: '面積 = 底辺 × 高さ ÷ 2',
 
     ecoEyebrow: 'シンプルで安心な仕組み',
@@ -562,12 +571,12 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     driveGuideBadge: '拡張機能限定 · Google ドライブ',
     driveGuideTitle: '拡張機能を入れると、Google ドライブから直接開けます',
     driveGuideBody:
-      'ドライブに保存した画像や .goodshot をダウンロードし直す必要はありません。次の3ステップですぐに再編集できます。',
+      'Google ドライブ内のあらゆる画像ファイルや .goodshot プロジェクトを、ダウンロードし直すことなく次の3ステップですぐに編集できます。',
     driveGuideStep1: 'ファイル右側の「⋮」をクリック',
     driveGuideStep2: '「アプリで開く」を選択',
     driveGuideStep3: '「GoodShot」をクリックして編集',
     driveGuideNote:
-      'Chrome 拡張機能のインストールと同意が必要です。拡張機能なしでも Web 版は 100% 無料・ローカルで利用できます。',
+      'Chrome 拡張機能のインストールと同意が必要です（Google Workspace Marketplace 連携は現在審査中）。拡張機能なしでも Web 版は 100% 無料・ローカルで利用できます。',
     driveGuideImgAlt: 'Google ドライブのメニューから GoodShot でファイルを開く3ステップ',
 
     cardEmbedBadge: 'オープン連携 · 開発者 ＆ GAS',
@@ -679,7 +688,9 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     s5Chip3: '형광펜 (Shift로 직선 긋기)',
     s5PaperGrid: '모눈종이',
     s5PaperDot: '도트 노트',
-    s5PaperBlank: '미색 종이',
+    s5PaperBlank: '빈 종이',
+    s5ToneWhite: '흰색',
+    s5ToneCream: '미색',
     s5VisualFormulaNote: '넓이 = 밑변 × 높이 ÷ 2',
 
     ecoEyebrow: '투명하고 안심되는 구조',
@@ -709,12 +720,12 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     driveGuideBadge: '확장 프로그램 전용 · Google 드라이브',
     driveGuideTitle: '확장 프로그램 설치 후 Google 드라이브에서 바로 열기',
     driveGuideBody:
-      '드라이브에 저장된 이미지나 .goodshot 파일을 다시 내려받을 필요 없이, 아래 세 단계로 바로 열어 이어서 편집할 수 있어요.',
+      'Google 드라이브에 있는 모든 이미지 파일과 .goodshot 프로젝트를 다시 내려받을 필요 없이, 아래 세 단계로 바로 열어 편집할 수 있어요.',
     driveGuideStep1: '파일 오른쪽 ‘⋮’ 메뉴 클릭',
     driveGuideStep2: '‘연결 앱’에 마우스 올리기',
     driveGuideStep3: '‘GoodShot’ 선택 후 바로 편집',
     driveGuideNote:
-      'Chrome 확장 프로그램 설치 및 권한 동의가 필요합니다. 설치하지 않아도 기본 웹 버전은 100% 무료로 독립 실행됩니다.',
+      'Chrome 확장 프로그램 설치 및 권한 동의가 필요합니다(Google Workspace Marketplace 연동은 현재 심사 중). 설치하지 않아도 기본 웹 버전은 100% 무료로 독립 실행됩니다.',
     driveGuideImgAlt: 'Google 드라이브 메뉴에서 GoodShot으로 파일을 여는 3단계 안내',
 
     cardEmbedBadge: '오픈 연동 · 개발자 ＆ GAS',
