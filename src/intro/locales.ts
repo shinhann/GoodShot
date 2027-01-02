@@ -132,6 +132,16 @@ export interface IntroTranslations {
   driveGuideNote: string;
   driveGuideImgAlt: string;
 
+  // Extension-Only: Cloud Library
+  libraryGuideBadge: string;
+  libraryGuideTitle: string;
+  libraryGuideBody: string;
+  libraryGuidePoint1: string;
+  libraryGuidePoint2: string;
+  libraryGuidePoint3: string;
+  libraryGuideNote: string;
+  libraryGuideImgAlt: string;
+
   cardEmbedBadge: string;
   cardEmbedTitle: string;
   cardEmbedBody: string;
@@ -280,6 +290,17 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     driveGuideNote:
       '需先安裝 Chrome 擴充功能並完成授權後才能使用（Google Workspace Marketplace 串接審核中，通過後即可直接整合）；不裝擴充功能也能 100% 單機免費使用。',
     driveGuideImgAlt: '在 Google 雲端硬碟透過右上角選單選擇開啟工具並點選 GoodShot 的三步驟示意',
+
+    libraryGuideBadge: '擴充功能限定 · 雲端作品庫',
+    libraryGuideTitle: '回頭找舊圖不用翻資料夾，作品庫一目了然。',
+    libraryGuideBody:
+      '裝好 Chrome 擴充功能後，開啟 GoodShot 會多出專屬的「我的雲端作品庫」，自動整理你在 Google 雲端硬碟裡存下來的標註作品。',
+    libraryGuidePoint1: '支援關鍵字搜尋、依修改時間排序，以及格狀／列表檢視切換',
+    libraryGuidePoint2: '每張作品都能一鍵重新編輯、複製、下載、到雲端開啟或刪除',
+    libraryGuidePoint3: '可直接從右上角新增空白畫布，或一鍵打開雲端資料夾管理',
+    libraryGuideNote:
+      '需先安裝 Chrome 擴充功能並完成授權後才能使用；不裝擴充功能也能 100% 單機免費使用。',
+    libraryGuideImgAlt: 'GoodShot 擴充功能專屬的我的雲端作品庫畫面，包含搜尋、排序、格狀與列表切換及每張作品的快捷操作',
 
     cardEmbedBadge: '開放串接 · 開發者 ＆ GAS',
     cardEmbedTitle: '也能嵌進你的網站或 Google Apps Script',
@@ -430,6 +451,17 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
       'Requires the optional Chrome extension and your authorization (Google Workspace Marketplace integration is currently under review). Without it, the standalone web app stays 100% free and offline-ready.',
     driveGuideImgAlt: 'Three steps in Google Drive to open a file with GoodShot via the Open with menu',
 
+    libraryGuideBadge: 'Extension Only · Cloud Library',
+    libraryGuideTitle: 'Find past edits at a glance—no digging through folders.',
+    libraryGuideBody:
+      'With the Chrome extension installed, GoodShot unlocks your personal Cloud Library, keeping every annotated project saved in Google Drive neatly organized.',
+    libraryGuidePoint1: 'Search by name, sort by last modified, and toggle grid or list view',
+    libraryGuidePoint2: 'One-click edit, copy, download, open in Drive, or delete on every card',
+    libraryGuidePoint3: 'Start a new blank canvas or open the Drive folder right from the header',
+    libraryGuideNote:
+      'Requires the optional Chrome extension and your authorization. Without it, the standalone web app stays 100% free and offline-ready.',
+    libraryGuideImgAlt: 'GoodShot extension Cloud Library showing search, sorting, grid/list toggle, and quick action buttons on saved projects',
+
     cardEmbedBadge: 'Open Integration · Developers & GAS',
     cardEmbedTitle: 'Embed GoodShot into your own site or Google Apps Script',
     cardEmbedBody:
@@ -579,6 +611,17 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
       'Chrome 拡張機能のインストールと同意が必要です（Google Workspace Marketplace 連携は現在審査中）。拡張機能なしでも Web 版は 100% 無料・ローカルで利用できます。',
     driveGuideImgAlt: 'Google ドライブのメニューから GoodShot でファイルを開く3ステップ',
 
+    libraryGuideBadge: '拡張機能限定 · クラウド作品庫',
+    libraryGuideTitle: '過去の作品もフォルダを探さず、ひと目で一覧表示。',
+    libraryGuideBody:
+      'Chrome 拡張機能を入れると専用の「マイクラウド作品庫」が使え、Google ドライブに保存した注釈作品をきれいに整理できます。',
+    libraryGuidePoint1: 'キーワード検索・更新順ソート・グリッド／リスト表示の切り替えに対応',
+    libraryGuidePoint2: '各カードから再編集・コピー・ダウンロード・ドライブで開く・削除がワンクリック',
+    libraryGuidePoint3: '右上から新規白紙キャンバスの作成や、ドライブフォルダを開く操作もすぐ',
+    libraryGuideNote:
+      'Chrome 拡張機能のインストールと同意が必要です。拡張機能なしでも Web 版は 100% 無料・ローカルで利用できます。',
+    libraryGuideImgAlt: '検索・並び替え・表示切替・クイック操作を備えた GoodShot 拡張機能のクラウド作品庫画面',
+
     cardEmbedBadge: 'オープン連携 · 開発者 ＆ GAS',
     cardEmbedTitle: 'あなたの Web サイトや Google Apps Script に組み込めます',
     cardEmbedBody:
@@ -727,6 +770,17 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     driveGuideNote:
       'Chrome 확장 프로그램 설치 및 권한 동의가 필요합니다(Google Workspace Marketplace 연동은 현재 심사 중). 설치하지 않아도 기본 웹 버전은 100% 무료로 독립 실행됩니다.',
     driveGuideImgAlt: 'Google 드라이브 메뉴에서 GoodShot으로 파일을 여는 3단계 안내',
+
+    libraryGuideBadge: '확장 프로그램 전용 · 클라우드 보관함',
+    libraryGuideTitle: '예전 작업을 폴더에서 찾지 말고, 한눈에 모아 보세요.',
+    libraryGuideBody:
+      'Chrome 확장 프로그램을 설치하면 전용 ‘내 클라우드 보관함’이 열려, Google 드라이브에 저장한 주석 작업물을 깔끔하게 정리해 줍니다.',
+    libraryGuidePoint1: '키워드 검색, 최근 수정순 정렬, 격자/목록 보기 전환 지원',
+    libraryGuidePoint2: '카드마다 다시 편집, 복사, 다운로드, 드라이브 열기, 삭제 원클릭',
+    libraryGuidePoint3: '상단에서 새 빈 캔버스를 만들거나 드라이브 폴더를 바로 열 수 있어요',
+    libraryGuideNote:
+      'Chrome 확장 프로그램 설치 및 권한 동의가 필요합니다. 설치하지 않아도 기본 웹 버전은 100% 무료로 독립 실행됩니다.',
+    libraryGuideImgAlt: '검색, 정렬, 격자/목록 전환 및 빠른 작업 버튼을 갖춘 GoodShot 확장 프로그램 클라우드 보관함 화면',
 
     cardEmbedBadge: '오픈 연동 · 개발자 ＆ GAS',
     cardEmbedTitle: '내 웹사이트나 Google Apps Script에 바로 연동하세요',

@@ -499,6 +499,28 @@ function renderIntroApp(): void {
           </div>
         </div>
 
+        <div class="eco-drive-guide eco-drive-guide--reverse">
+          <div class="eco-drive-copy">
+            <span class="eco-badge eco-badge--ext">${escapeHtml(tr.libraryGuideBadge)}</span>
+            <h3>${escapeHtml(tr.libraryGuideTitle)}</h3>
+            <p>${escapeHtml(tr.libraryGuideBody)}</p>
+            <ul class="eco-points eco-library-points">
+              <li><span class="eco-check">✓</span><span>${escapeHtml(tr.libraryGuidePoint1)}</span></li>
+              <li><span class="eco-check">✓</span><span>${escapeHtml(tr.libraryGuidePoint2)}</span></li>
+              <li><span class="eco-check">✓</span><span>${escapeHtml(tr.libraryGuidePoint3)}</span></li>
+            </ul>
+            <p class="eco-drive-note">${escapeHtml(tr.libraryGuideNote)}</p>
+          </div>
+          <div class="eco-drive-media">
+            <img
+              src="./intro/drive-library.jpg"
+              alt="${escapeHtml(tr.libraryGuideImgAlt)}"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        </div>
+
         <div class="eco-embed-banner">
           <div class="eco-embed-copy">
             <span class="eco-badge">${escapeHtml(tr.cardEmbedBadge)}</span>

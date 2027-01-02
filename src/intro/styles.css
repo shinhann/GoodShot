@@ -839,6 +839,14 @@ body.reduced-motion .stage-scene {
   justify-content: center;
 }
 
+.eco-drive-guide--reverse {
+  grid-template-columns: minmax(280px, 0.82fr) minmax(320px, 1.18fr);
+}
+
+.eco-library-points {
+  margin: 0 0 14px;
+}
+
 .eco-drive-note {
   margin: 0 !important;
   font-size: 0.84rem !important;
@@ -847,10 +855,15 @@ body.reduced-motion .stage-scene {
 
 @media (max-width: 900px) {
   .showcase-card,
-  .eco-drive-guide {
+  .eco-drive-guide,
+  .eco-drive-guide--reverse {
     grid-template-columns: 1fr;
     padding: 22px;
     gap: 22px;
+  }
+
+  .eco-drive-guide--reverse .eco-drive-media {
+    order: -1;
   }
 }
 
