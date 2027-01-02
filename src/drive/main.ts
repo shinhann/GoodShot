@@ -39,6 +39,9 @@ const DRIVE_TEXT = {
     btnReauth: '重新授權',
     btnSaveAs: '另存新檔',
     btnOverwrite: '覆蓋原檔',
+    btnClose: '關閉',
+    btnCloseDone: '完成並關閉',
+    closeFallbackToast: '已儲存完成，可直接按分頁 ✕ 關閉返回雲端硬碟',
     overlayTitle: '連結 Google 雲端硬碟檔案',
     overlayDesc: 'GoodShot 僅存取你從雲端硬碟挑選開啟的這一個檔案，全程在瀏覽器本機處理，不會上傳至其他伺服器。',
     accountMismatchDesc: '目前 Google 雲端硬碟檔案與 Chrome 擴充功能登入的帳號不同，請點下方按鈕選擇此檔案所屬帳號授權開啟。',
@@ -56,10 +59,10 @@ const DRIVE_TEXT = {
     savingCopy: '正在另存新檔…',
     missingProjectErr: '找不到可儲存的專案資料，已取消以避免覆蓋原檔。',
     overwriteErr: (s: number) => `覆蓋原檔失敗 (${s})`,
-    overwriteDone: '已覆蓋原檔',
-    overwriteToast: '已成功儲存回原檔案！',
+    overwriteDone: '已覆蓋原檔（可按右上角「完成並關閉」返回）',
+    overwriteToast: '已成功儲存回原檔案！可按「完成並關閉」返回',
     copyErr: (s: number) => `另存新檔失敗 (${s})`,
-    copyDone: '已另存新檔',
+    copyDone: '已另存新檔（可按右上角「完成並關閉」返回）',
     copyToast: (name: string) => `已另存為「${name}」`,
     sessionExpiredSave: '登入授權已過期，請點右上角「重新授權」後再按儲存（畫布內容不會遺失）',
     reauthDoneToast: '已重新授權，現在可以儲存了！',
@@ -67,8 +70,8 @@ const DRIVE_TEXT = {
     authorizing: '授權中…',
     loadingFile: '讀取檔案中…',
     downloadErr: (s: number) => `無法下載檔案 (${s})`,
-    loadedStatus: '已載入（編輯完請按「覆蓋原檔」或「另存新檔」）',
-    loadedExtStatus: '已載入（擴充功能自動保持登入，編輯完按「覆蓋原檔」或「另存新檔」）',
+    loadedStatus: '已載入，編輯完請按「覆蓋原檔」或「另存新檔」',
+    loadedExtStatus: '已載入，編輯完請按「覆蓋原檔」或「另存新檔」',
     openErrFallback: '開啟失敗',
     noFileTitle: '請從 Google 雲端硬碟開啟檔案',
     noFileDesc: '在 Google 雲端硬碟對圖片或 .goodshot 按右鍵 →「選擇開啟工具」→ GoodShot，即可直接編輯並存回原檔。',
@@ -82,6 +85,9 @@ const DRIVE_TEXT = {
     btnReauth: 'Re-authorize',
     btnSaveAs: 'Save as Copy',
     btnOverwrite: 'Overwrite Original',
+    btnClose: 'Close',
+    btnCloseDone: 'Done & Close',
+    closeFallbackToast: 'Saved! You can close this tab (✕) to return to Google Drive.',
     overlayTitle: 'Connect Google Drive File',
     overlayDesc: 'GoodShot only accesses the single file you open from Google Drive. Everything runs locally in your browser with zero external server uploads.',
     accountMismatchDesc: 'This Drive file belongs to a different Google account than your Chrome extension profile. Click below to authorize with the file’s account.',
@@ -99,10 +105,10 @@ const DRIVE_TEXT = {
     savingCopy: 'Saving a copy…',
     missingProjectErr: 'No project data available; save cancelled to avoid overwriting the original .goodshot file.',
     overwriteErr: (s: number) => `Failed to overwrite file (${s})`,
-    overwriteDone: 'Original updated',
+    overwriteDone: 'Original updated (click "Done & Close" to return)',
     overwriteToast: 'Saved back to the original file!',
     copyErr: (s: number) => `Failed to save copy (${s})`,
-    copyDone: 'Copy saved',
+    copyDone: 'Copy saved (click "Done & Close" to return)',
     copyToast: (name: string) => `Saved as "${name}"`,
     sessionExpiredSave: 'Session expired. Click "Re-authorize" in the top bar and save again (your canvas is preserved).',
     reauthDoneToast: 'Re-authorized! You can save now.',
@@ -110,8 +116,8 @@ const DRIVE_TEXT = {
     authorizing: 'Authorizing…',
     loadingFile: 'Loading file…',
     downloadErr: (s: number) => `Failed to download file (${s})`,
-    loadedStatus: 'Loaded (click "Overwrite Original" or "Save as Copy" when done)',
-    loadedExtStatus: 'Loaded (auto signed-in via extension — click "Overwrite Original" or "Save as Copy")',
+    loadedStatus: 'Loaded — click "Overwrite Original" or "Save as Copy" when done',
+    loadedExtStatus: 'Loaded — click "Overwrite Original" or "Save as Copy" when done',
     openErrFallback: 'Failed to open file',
     noFileTitle: 'Open a file from Google Drive',
     noFileDesc: 'Right-click an image or .goodshot file in Google Drive → "Open with" → GoodShot to edit and save it right back.',
@@ -146,6 +152,7 @@ const statusTextEl = document.getElementById('statusText') as HTMLElement;
 const btnAuth = document.getElementById('btnAuth') as HTMLButtonElement;
 const btnOverwrite = document.getElementById('btnOverwrite') as HTMLButtonElement;
 const btnSaveAs = document.getElementById('btnSaveAs') as HTMLButtonElement;
+const btnClose = document.getElementById('btnClose') as HTMLButtonElement | null;
 const overlayEl = document.getElementById('overlay') as HTMLDivElement;
 const overlayTitleEl = document.getElementById('overlayTitle') as HTMLElement;
 const overlayDescEl = document.getElementById('overlayDesc') as HTMLElement;
@@ -161,6 +168,7 @@ statusTextEl.textContent = t.initializing;
 btnAuth.textContent = t.btnAuth;
 btnSaveAs.textContent = t.btnSaveAs;
 btnOverwrite.textContent = t.btnOverwrite;
+if (btnClose) btnClose.textContent = t.btnClose;
 overlayTitleEl.textContent = t.overlayTitle;
 overlayDescEl.textContent = t.overlayDesc;
 btnOverlayAuth.textContent = t.btnOverlayAuth;
@@ -382,6 +390,10 @@ async function saveToDrive(mode: 'overwrite' | 'copy', snapshot: SaveSnapshot): 
       }
       if (!res.ok) throw new Error(t.overwriteErr(res.status));
       setStatus(t.overwriteDone, 'ok');
+      if (btnClose) {
+        btnClose.textContent = t.btnCloseDone;
+        btnClose.classList.add('done');
+      }
       showToast(t.overwriteToast);
     } else {
       const nextName = buildCopyFileName(currentFileMeta, mimeType, projectMode);
@@ -402,6 +414,10 @@ async function saveToDrive(mode: 'overwrite' | 'copy', snapshot: SaveSnapshot): 
       }
       if (!res.ok) throw new Error(t.copyErr(res.status));
       setStatus(t.copyDone, 'ok');
+      if (btnClose) {
+        btnClose.textContent = t.btnCloseDone;
+        btnClose.classList.add('done');
+      }
       showToast(t.copyToast(nextName));
     }
   } catch (err) {
@@ -457,6 +473,7 @@ async function openFileFlow(fileId: string, silentOnly = false): Promise<void> {
     btnAuth.classList.add('hidden');
     btnOverwrite.classList.remove('hidden');
     btnSaveAs.classList.remove('hidden');
+    btnClose?.classList.remove('hidden');
     setStatus(currentAuth?.source === 'extension' ? t.loadedExtStatus : t.loadedStatus, 'ok');
     postLoadToEditor();
   } catch (err) {
@@ -559,6 +576,15 @@ if (!fileId) {
       return;
     }
     void saveToDrive('copy', latestSnapshot);
+  });
+  btnClose?.addEventListener('click', () => {
+    window.close();
+    // Some browsers disallow closing tabs that were not script-opened; guide the user cleanly
+    window.setTimeout(() => {
+      if (!window.closed) {
+        showToast(t.closeFallbackToast);
+      }
+    }, 250);
   });
 
   void (async () => {

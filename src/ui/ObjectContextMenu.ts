@@ -24,36 +24,40 @@ export function createObjectContextMenu(
 ): ObjectContextMenuController {
   host.innerHTML = `
     <div id="objContextMenu" class="obj-context-menu hidden" role="menu">
-      <button type="button" class="obj-ctx-btn" data-ctx="duplicate">
-        ${renderIcon('content_copy', 18)}
+      <button type="button" class="obj-ctx-btn" data-ctx="duplicate" role="menuitem">
+        ${renderIcon('content_copy', 17)}
         <span data-ctx-i18n="duplicate">${t('duplicate')}</span>
       </button>
-      <button type="button" class="obj-ctx-btn" data-ctx="copyPng" title="${t('copyObjPng')}">
-        ${renderIcon('sticker', 18)}
+      <button type="button" class="obj-ctx-btn" data-ctx="copyPng" role="menuitem" title="${t('copyObjPng')}">
+        ${renderIcon('sticker', 17)}
         <span data-ctx-i18n="copyObjPng">${t('copyObjPng')}</span>
       </button>
-      <button type="button" class="obj-ctx-btn" data-ctx="exportPng" title="${t('exportSelectionPng')}">
-        ${renderIcon('download', 18)}
+      <button type="button" class="obj-ctx-btn" data-ctx="exportPng" role="menuitem" title="${t('exportSelectionPng')}">
+        ${renderIcon('download', 17)}
         <span data-ctx-i18n="exportObjPng">${t('exportObjPng')}</span>
       </button>
-      <button type="button" class="obj-ctx-btn" data-ctx="up" title="${t('layerUp')}">
-        ${renderIcon('arrow_upward', 18)}
-        <span data-ctx-i18n="layerUpShort">${t('layerUpShort')}</span>
-      </button>
-      <button type="button" class="obj-ctx-btn" data-ctx="down" title="${t('layerDown')}">
-        ${renderIcon('arrow_downward', 18)}
-        <span data-ctx-i18n="layerDownShort">${t('layerDownShort')}</span>
-      </button>
-      <button type="button" class="obj-ctx-btn" data-ctx="top" title="${t('layerTop')}">
-        ${renderIcon('vertical_align_top', 18)}
-        <span data-ctx-i18n="layerTop">${t('layerTop')}</span>
-      </button>
-      <button type="button" class="obj-ctx-btn" data-ctx="settings">
-        ${renderIcon('tune', 18)}
+      <div class="obj-ctx-sep" data-ctx-group="single"></div>
+      <div class="obj-ctx-layer-row" data-ctx-group="single">
+        <span class="obj-ctx-row-label" data-ctx-i18n="layerOrder">${t('layerOrder')}</span>
+        <div class="obj-ctx-icon-group">
+          <button type="button" class="obj-ctx-icon-btn" data-ctx="up" role="menuitem" title="${t('layerUp')}" aria-label="${t('layerUp')}">
+            ${renderIcon('arrow_upward', 16)}
+          </button>
+          <button type="button" class="obj-ctx-icon-btn" data-ctx="down" role="menuitem" title="${t('layerDown')}" aria-label="${t('layerDown')}">
+            ${renderIcon('arrow_downward', 16)}
+          </button>
+          <button type="button" class="obj-ctx-icon-btn" data-ctx="top" role="menuitem" title="${t('layerTop')}" aria-label="${t('layerTop')}">
+            ${renderIcon('vertical_align_top', 16)}
+          </button>
+        </div>
+      </div>
+      <button type="button" class="obj-ctx-btn" data-ctx="settings" role="menuitem">
+        ${renderIcon('tune', 17)}
         <span data-ctx-i18n="mobTune">${t('mobTune')}</span>
       </button>
-      <button type="button" class="obj-ctx-btn danger" data-ctx="delete">
-        ${renderIcon('delete', 18)}
+      <div class="obj-ctx-sep"></div>
+      <button type="button" class="obj-ctx-btn danger" data-ctx="delete" role="menuitem">
+        ${renderIcon('delete', 17)}
         <span data-ctx-i18n="deleteShort">${t('deleteShort')}</span>
       </button>
     </div>
@@ -66,16 +70,16 @@ export function createObjectContextMenu(
   };
 
   const show = (clientX: number, clientY: number, isMulti = false) => {
-    menu.querySelectorAll<HTMLButtonElement>('[data-ctx="up"], [data-ctx="down"], [data-ctx="top"], [data-ctx="settings"]').forEach((b) => {
-      b.classList.toggle('hidden', isMulti);
+    menu.querySelectorAll<HTMLElement>('[data-ctx-group="single"], [data-ctx="settings"]').forEach((el) => {
+      el.classList.toggle('hidden', isMulti);
     });
     menu.classList.remove('hidden');
     const rect = menu.getBoundingClientRect();
-    const mw = rect.width || 280;
-    const mh = rect.height || 52;
+    const mw = rect.width || 192;
+    const mh = rect.height || 210;
     const margin = 10;
     const left = Math.max(margin, Math.min(window.innerWidth - mw - margin, clientX - mw / 2));
-    const top = Math.max(margin, Math.min(window.innerHeight - mh - margin, clientY - mh - 18));
+    const top = Math.max(margin, Math.min(window.innerHeight - mh - margin, clientY - mh - 14));
     menu.style.left = `${Math.round(left)}px`;
     menu.style.top = `${Math.round(top)}px`;
   };

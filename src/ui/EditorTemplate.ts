@@ -172,8 +172,8 @@ export function renderEditorTemplate(): string {
   <div class="subbar">
     <!-- 選取物件時的複製與圖層順序（二階層） -->
     <div id="layerOptions" class="group hidden" style="gap:4px;">
-      <button type="button" id="btnLayerDuplicate" class="style-preview-btn" data-i18n-title="duplicate" title="複製 (Ctrl+D)">${renderIcon('content_copy', 15)}<span data-i18n="duplicate">複製</span></button>
-      <div class="dropdown-wrap layer-order-wrap">
+      <button type="button" id="btnLayerDuplicate" class="style-preview-btn hidden" data-i18n-title="duplicate" title="複製 (Ctrl+D)">${renderIcon('content_copy', 15)}<span data-i18n="duplicate">複製</span></button>
+      <div class="dropdown-wrap layer-order-wrap hidden">
         <button type="button" id="btnLayerPngMenu" class="style-preview-btn" data-i18n-title="exportSelectionPng" title="匯出選取物件（透明 PNG）">${renderIcon('sticker', 15)}<span data-i18n="pngMenuLabel">透明 PNG</span></button>
         <div id="layerPngMenu" class="dropdown-menu upward-menu layer-order-menu hidden">
           <button type="button" id="btnLayerCopyPng" class="layer-menu-item">${renderIcon('content_copy', 16)}<span data-i18n="copyObjPng">複製透明 PNG</span></button>

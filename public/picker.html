@@ -84,44 +84,89 @@
 
       let accessToken = '';
       let pickerApiLoaded = false;
+      let pickerOpened = false;
+      let readyRetries = 0;
+      let readyTimer = null;
+
+      function showError(title, desc, code) {
+        window.clearTimeout(timeoutTimer);
+        window.clearInterval(readyTimer);
+        showStatus(title, desc);
+        if (!document.getElementById('btnPickerClose')) {
+          const btn = document.createElement('button');
+          btn.id = 'btnPickerClose';
+          btn.type = 'button';
+          btn.textContent = '關閉視窗 / Close';
+          btn.style.cssText = 'margin-top:16px;padding:8px 18px;border-radius:10px;border:1px solid var(--border);background:#2563eb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;';
+          btn.addEventListener('click', function () { window.close(); });
+          document.querySelector('.status-card').appendChild(btn);
+        }
+        postToOpener({ type: 'GOODSHOT_PICKER_ERROR', error: code || 'PICKER_ERROR' });
+      }
+
+      const timeoutTimer = window.setTimeout(function () {
+        if (pickerOpened) return;
+        const reason = !pickerApiLoaded
+          ? 'Google Picker 腳本載入逾時，請檢查網路連線或瀏覽器是否封鎖 apis.google.com。'
+          : !accessToken
+            ? '未收到登入憑證，請關閉此視窗後重新點擊「選擇／建立雲端資料夾」。'
+            : 'Google Picker 未能開啟，請確認 Google Cloud Console 已啟用 Google Picker API 且 API Key 允許 goodshot.shinhann.com。';
+        showError('無法開啟資料夾選擇器', reason, 'TIMEOUT');
+      }, 10000);
+
+      function announceReady() {
+        postToOpener({ type: 'GOODSHOT_PICKER_READY' });
+      }
 
       function tryOpenPicker() {
-        if (!pickerApiLoaded || !accessToken) return;
-        const view = new google.picker.DocsView(google.picker.ViewId.FOLDERS)
-          .setParent('root')
-          .setIncludeFolders(true)
-          .setSelectFolderEnabled(true)
-          .setEnableFolderCreation(true)
-          .setMode(google.picker.DocsViewMode.LIST)
-          .setMimeTypes('application/vnd.google-apps.folder');
+        if (!pickerApiLoaded || !accessToken || pickerOpened) return;
+        try {
+          window.clearInterval(readyTimer);
+          const view = new google.picker.DocsView(google.picker.ViewId.FOLDERS)
+            .setParent('root')
+            .setIncludeFolders(true)
+            .setSelectFolderEnabled(true)
+            .setEnableFolderCreation(true)
+            .setMode(google.picker.DocsViewMode.LIST)
+            .setMimeTypes('application/vnd.google-apps.folder');
 
-        const builder = new google.picker.PickerBuilder()
-          .addView(view)
-          .enableFeature(google.picker.Feature.SUPPORT_DRIVES)
-          .setOAuthToken(accessToken)
-          .setDeveloperKey(apiKey)
-          .setTitle('Select GoodShot Drive Folder')
-          .setCallback(function (data) {
-            if (data.action === google.picker.Action.PICKED && data.docs && data.docs.length > 0) {
-              const folder = data.docs[0];
-              postToOpener({
-                type: 'GOODSHOT_PICKER_RESULT',
-                folderId: folder.id,
-                folderName: folder.name || 'GoodShot'
-              });
-              window.close();
-            } else if (data.action === google.picker.Action.CANCEL) {
-              postToOpener({ type: 'GOODSHOT_PICKER_CANCEL' });
-              window.close();
-            }
-          });
+          const builder = new google.picker.PickerBuilder()
+            .addView(view)
+            .enableFeature(google.picker.Feature.SUPPORT_DRIVES)
+            .setOAuthToken(accessToken)
+            .setDeveloperKey(apiKey)
+            .setTitle('Select GoodShot Drive Folder')
+            .setCallback(function (data) {
+              if (data.action === google.picker.Action.PICKED && data.docs && data.docs.length > 0) {
+                const folder = data.docs[0];
+                postToOpener({
+                  type: 'GOODSHOT_PICKER_RESULT',
+                  folderId: folder.id,
+                  folderName: folder.name || 'GoodShot'
+                });
+                window.close();
+              } else if (data.action === google.picker.Action.CANCEL) {
+                postToOpener({ type: 'GOODSHOT_PICKER_CANCEL' });
+                window.close();
+              }
+            });
 
-        if (appId) {
-          builder.setAppId(appId);
+          if (appId) {
+            builder.setAppId(appId);
+          }
+
+          const picker = builder.build();
+          picker.setVisible(true);
+          pickerOpened = true;
+          window.clearTimeout(timeoutTimer);
+        } catch (err) {
+          console.error('Google Picker open failed:', err);
+          showError(
+            '資料夾選擇器啟動失敗',
+            '錯誤原因：' + (err && err.message ? err.message : String(err)),
+            'BUILD_FAILED'
+          );
         }
-
-        const picker = builder.build();
-        picker.setVisible(true);
       }
 
       window.addEventListener('message', function (event) {
@@ -129,6 +174,7 @@
         const data = event.data;
         if (!data || data.type !== 'GOODSHOT_PICKER_INIT' || !data.token) return;
         accessToken = data.token;
+        window.clearInterval(readyTimer);
         tryOpenPicker();
       });
 
@@ -136,17 +182,32 @@
       script.src = 'https://apis.google.com/js/api.js';
       script.async = true;
       script.onload = function () {
-        window.gapi.load('picker', {
-          callback: function () {
-            pickerApiLoaded = true;
-            postToOpener({ type: 'GOODSHOT_PICKER_READY' });
-            tryOpenPicker();
-          }
-        });
+        try {
+          window.gapi.load('picker', {
+            callback: function () {
+              pickerApiLoaded = true;
+              announceReady();
+              readyTimer = window.setInterval(function () {
+                if (accessToken || readyRetries >= 4) {
+                  window.clearInterval(readyTimer);
+                  return;
+                }
+                readyRetries++;
+                announceReady();
+              }, 500);
+              tryOpenPicker();
+            },
+            onerror: function () {
+              showError('無法載入 Google Picker 模組', 'Google Picker library failed to initialize.', 'PICKER_LOAD_FAILED');
+            }
+          });
+        } catch (err) {
+          console.error('gapi.load picker error:', err);
+          showError('無法載入 Google Picker 模組', err && err.message ? err.message : String(err), 'PICKER_LOAD_FAILED');
+        }
       };
       script.onerror = function () {
-        showStatus('無法載入 Google Picker', 'Failed to load Google Picker API script.');
-        postToOpener({ type: 'GOODSHOT_PICKER_ERROR', error: 'SCRIPT_LOAD_FAILED' });
+        showError('無法載入 Google Picker', 'Failed to load Google Picker API script.', 'SCRIPT_LOAD_FAILED');
       };
       document.head.appendChild(script);
     })();

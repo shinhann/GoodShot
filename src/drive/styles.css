@@ -107,6 +107,14 @@ html, body {
 .drive-btn.primary:hover {
   background: var(--d-accent-hover);
 }
+.drive-btn.done {
+  background: var(--d-ok);
+  border-color: var(--d-ok);
+  color: #ffffff;
+}
+.drive-btn.done:hover {
+  filter: brightness(1.06);
+}
 .drive-btn.lg {
   padding: 11px 22px;
   font-size: 14px;
