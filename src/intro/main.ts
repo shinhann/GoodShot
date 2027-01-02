@@ -187,101 +187,19 @@ function renderStage2Scene(tr: IntroTranslations): string {
 function renderStage3Scene(tr: IntroTranslations): string {
   return `
     <div class="stage-scene" data-scene="3">
-      <svg viewBox="0 0 640 440" aria-hidden="true">
-        <defs>
-          <filter id="s3StickerShadow" x="-25%" y="-25%" width="150%" height="155%">
-            <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.24" />
-          </filter>
-        </defs>
-
-        <rect width="640" height="440" fill="#f1f5f9" />
-        <rect x="40" y="34" width="560" height="372" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
-
-        <!-- Subtle Cutout Hint Pill -->
-        <rect x="64" y="54" width="246" height="32" rx="16" fill="#f1f5f9" />
-        <text x="187" y="75" text-anchor="middle" font-size="12.5" font-weight="750" fill="#475569">✂️ ${escapeHtml(tr.s3VisualCutHint)}</text>
-
-        <!-- Original Faint Source Outline left behind after snipping -->
-        <path
-          d="M 122 170 C 124 122, 260 112, 286 156 C 314 202, 294 286, 238 296 C 170 308, 120 236, 122 170 Z"
-          fill="#f8fafc"
-          stroke="#94a3b8"
-          stroke-width="2"
-          stroke-dasharray="6 6"
-        />
-
-        <!-- Freehand Lasso Scissors Trace Path -->
-        <path
-          id="s3LassoPath"
-          d="M 122 170 C 124 122, 260 112, 286 156 C 314 202, 294 286, 238 296 C 170 308, 120 236, 122 170 Z"
-          fill="none"
-          stroke="#2563eb"
-          stroke-width="2.5"
-          stroke-dasharray="100"
-          pathLength="100"
-        />
-
-        <!-- Lifted Freehand Sticker Cutout (White Sticker Border + 3D Drop Shadow + Rotation!) -->
-        <g id="s3StickerGroup" transform="translate(226, 214)">
-          <g filter="url(#s3StickerShadow)">
-            <!-- White Sticker Border -->
-            <path
-              id="s3StickerWhiteBorder"
-              d="M -96 -42 C -94 -88, 36 -98, 62 -56 C 88 -10, 68 72, 14 82 C -52 94, -98 22, -96 -42 Z"
-              fill="#0d9488"
-              stroke="#ffffff"
-              stroke-width="14"
-              stroke-linejoin="round"
-            />
-            <!-- Inner Cute Mountain & Sun Illustration -->
-            <circle cx="22" cy="-42" r="18" fill="#fde047" />
-            <path d="M -78 44 L -26 -8 L 16 -30 L 54 18 L 62 48 L -64 56 Z" fill="#115e59" />
-            <path d="M 16 -30 L 54 18 L 18 52 L -26 -8 Z" fill="#5eead4" opacity="0.45" />
-          </g>
-
-          <!-- GoodShot Blue Dashed Selection Box + Bottom-Left Rotation Handle 🔄 -->
-          <g id="s3SelectionBox">
-            <rect
-              x="-108"
-              y="-96"
-              width="196"
-              height="196"
-              rx="10"
-              fill="none"
-              stroke="#3b82f6"
-              stroke-width="2"
-              stroke-dasharray="6 4"
-            />
-            <!-- Top-right resize dot -->
-            <circle cx="88" cy="-96" r="6" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" />
-            <!-- Bottom-left signature Rotation Handle 🔄 -->
-            <g transform="translate(-108, 100)">
-              <circle r="14" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" />
-              <text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#2563eb">↻</text>
-            </g>
-          </g>
-        </g>
-
-        <!-- Rotated Capsule Label -->
-        <g id="s3RotatedLabel" filter="url(#s3StickerShadow)" transform="translate(442, 168) rotate(5)">
-          <rect x="-98" y="-25" width="196" height="50" rx="25" fill="#facc15" stroke="#0f172a" stroke-width="2.8" />
-          <text x="0" y="7" text-anchor="middle" font-size="17" font-weight="850" fill="#0f172a">${escapeHtml(tr.s3VisualLabel)}</text>
-        </g>
-
-        <!-- Rotated Emojis -->
-        <g id="s3EmojiThumb" transform="translate(402, 286) rotate(-12)">
-          <text x="0" y="0" text-anchor="middle" font-size="54">👍</text>
-        </g>
-        <g id="s3EmojiStar" transform="translate(508, 264) rotate(16)">
-          <text x="0" y="0" text-anchor="middle" font-size="46">⭐</text>
-        </g>
-
-        <!-- Angle Readout Pill -->
-        <g id="s3AngleBadge" transform="translate(392, 344)">
-          <rect x="0" y="0" width="154" height="32" rx="16" fill="#eff6ff" stroke="#93c5fd" />
-          <text x="77" y="21" text-anchor="middle" font-size="12.5" font-weight="750" fill="#1d4ed8">↻ ${escapeHtml(tr.s3VisualAngle)}</text>
-        </g>
-      </svg>
+      <div class="real-stage-wrap">
+        <video
+          class="real-stage-video"
+          src="./intro/stage-03-cutout.webm"
+          poster="./intro/stage-03-cutout.jpg"
+          aria-label="GoodShot — ${escapeHtml(tr.s3VisualCutHint)}"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="metadata"
+        ></video>
+      </div>
     </div>
   `;
 }
@@ -290,8 +208,8 @@ function renderStage4Scene(tr: IntroTranslations): string {
   return `
     <div class="stage-scene" data-scene="4">
       <div class="real-stage-wrap is-dark">
-        <img class="real-stage-img is-base" src="./intro/stage-01-arrow.webp" alt="GoodShot — ${escapeHtml(tr.s4VisualDocTitle)}" loading="lazy" decoding="async" />
-        <img class="real-stage-img is-reveal" src="./intro/stage-04-mosaic.webp" alt="GoodShot — ${escapeHtml(tr.s4VisualPrivateDone)}" loading="lazy" decoding="async" />
+        <img class="real-stage-img is-base" src="./intro/stage-04-mosaic.webp" alt="GoodShot — ${escapeHtml(tr.s4VisualDocTitle)}" loading="lazy" decoding="async" />
+        <img class="real-stage-img is-reveal" src="./intro/stage-04-spotlight.jpg" alt="GoodShot — ${escapeHtml(tr.s4VisualPrivateDone)}" loading="lazy" decoding="async" />
       </div>
     </div>
   `;
@@ -367,6 +285,30 @@ function renderIntroApp(): void {
 
           <div class="hero-visual-card">
             ${renderHeroVisual(tr)}
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Start Options Showcase -->
+      <section class="intro-showcase-band">
+        <div class="showcase-card">
+          <div class="showcase-copy">
+            <span class="eco-badge">${escapeHtml(tr.startEyebrow)}</span>
+            <h2 class="showcase-title">${escapeHtml(tr.startTitle)}</h2>
+            <p class="showcase-body">${escapeHtml(tr.startBody)}</p>
+            <ul class="eco-points showcase-points">
+              <li><span class="eco-check">✓</span><span>${escapeHtml(tr.startPoint1)}</span></li>
+              <li><span class="eco-check">✓</span><span>${escapeHtml(tr.startPoint2)}</span></li>
+              <li><span class="eco-check">✓</span><span>${escapeHtml(tr.startPoint3)}</span></li>
+            </ul>
+          </div>
+          <div class="showcase-media">
+            <img
+              src="./intro/start-options.jpg"
+              alt="${escapeHtml(tr.startImgAlt)}"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         </div>
       </section>
@@ -518,6 +460,28 @@ function renderIntroApp(): void {
               class="btn-secondary"
             >🧩 ${escapeHtml(tr.cardCloudStatus)} →</a>
             <div class="eco-mobile-hint eco-mobile-hint--spacer" aria-hidden="true">&nbsp;</div>
+          </div>
+        </div>
+
+        <div class="eco-drive-guide">
+          <div class="eco-drive-media">
+            <img
+              src="./intro/drive-open-with.jpg"
+              alt="${escapeHtml(tr.driveGuideImgAlt)}"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div class="eco-drive-copy">
+            <span class="eco-badge eco-badge--ext">${escapeHtml(tr.driveGuideBadge)}</span>
+            <h3>${escapeHtml(tr.driveGuideTitle)}</h3>
+            <p>${escapeHtml(tr.driveGuideBody)}</p>
+            <ol class="drive-step-list">
+              <li><span class="drive-step-num">1</span><span>${escapeHtml(tr.driveGuideStep1)}</span></li>
+              <li><span class="drive-step-num">2</span><span>${escapeHtml(tr.driveGuideStep2)}</span></li>
+              <li><span class="drive-step-num">3</span><span>${escapeHtml(tr.driveGuideStep3)}</span></li>
+            </ol>
+            <p class="eco-drive-note">${escapeHtml(tr.driveGuideNote)}</p>
           </div>
         </div>
 

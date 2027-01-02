@@ -728,6 +728,132 @@ body.reduced-motion .stage-scene {
   gap: 24px;
 }
 
+/* Quick Start Showcase Band (between Hero & Features) */
+.intro-showcase-band {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 24px 44px;
+}
+
+.showcase-card {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.85fr) minmax(320px, 1.15fr);
+  gap: 36px;
+  align-items: center;
+  padding: 32px;
+  border-radius: 26px;
+  background: var(--intro-surface);
+  box-shadow: 0 18px 44px -18px rgba(15, 23, 42, 0.12);
+}
+
+.showcase-title {
+  margin: 0 0 12px;
+  font-size: clamp(1.45rem, 2.3vw, 1.9rem);
+  line-height: 1.28;
+  font-weight: 820;
+  letter-spacing: -0.02em;
+}
+
+.showcase-body {
+  margin: 0 0 18px;
+  color: var(--intro-muted);
+  font-size: 0.98rem;
+  line-height: 1.7;
+}
+
+.showcase-points {
+  margin-bottom: 0;
+}
+
+.showcase-media img,
+.eco-drive-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  box-shadow: 0 14px 36px -14px rgba(15, 23, 42, 0.22);
+}
+
+/* Extension-Only Google Drive Open-With Guide */
+.eco-drive-guide {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: minmax(320px, 1.18fr) minmax(280px, 0.82fr);
+  gap: 30px;
+  align-items: center;
+  padding: 28px;
+  border-radius: 24px;
+  background: var(--intro-surface);
+  box-shadow: 0 14px 36px -16px rgba(37, 99, 235, 0.14);
+}
+
+.eco-badge--ext {
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--intro-accent);
+}
+
+.eco-drive-copy h3 {
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+  line-height: 1.32;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.eco-drive-copy p {
+  margin: 0 0 14px;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--intro-muted);
+}
+
+.drive-step-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.drive-step-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--intro-ink);
+}
+
+.drive-step-num {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eco-drive-note {
+  margin: 0 !important;
+  font-size: 0.84rem !important;
+  color: var(--intro-subtle) !important;
+}
+
+@media (max-width: 900px) {
+  .showcase-card,
+  .eco-drive-guide {
+    grid-template-columns: 1fr;
+    padding: 22px;
+    gap: 22px;
+  }
+}
+
 .eco-embed-banner {
   margin-top: 22px;
   display: flex;
@@ -792,6 +918,14 @@ body.reduced-motion .stage-scene {
   height: 100%;
   object-fit: contain;
   display: block;
+}
+
+.real-stage-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 14px;
 }
 
 .real-stage-img.is-reveal {

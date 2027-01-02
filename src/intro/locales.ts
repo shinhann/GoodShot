@@ -23,6 +23,16 @@ export interface IntroTranslations {
   heroCardNote: string;
   heroCardTag: string;
 
+  // Quick Start Options Showcase (between Hero and Features)
+  startEyebrow: string;
+  startTitle: string;
+  startBody: string;
+  startPoint1: string;
+  startPoint2: string;
+  startPoint3: string;
+  startImgAlt: string;
+
+  // Scrollytelling 5-Stage Showcase
   // Stage 1: Arrow, Steps, Text
   s1Tag: string;
   s1Title: string;
@@ -110,6 +120,16 @@ export interface IntroTranslations {
   cardCloudPoint3: string;
   cardCloudStatus: string;
 
+  // Extension-Only: Open from Google Drive
+  driveGuideBadge: string;
+  driveGuideTitle: string;
+  driveGuideBody: string;
+  driveGuideStep1: string;
+  driveGuideStep2: string;
+  driveGuideStep3: string;
+  driveGuideNote: string;
+  driveGuideImgAlt: string;
+
   cardEmbedBadge: string;
   cardEmbedTitle: string;
   cardEmbedBody: string;
@@ -147,6 +167,15 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     heroCardTitle: '下週校外教學行前確認',
     heroCardNote: '記得帶雨具與水壺喔！',
     heroCardTag: '集合地點改在這裡',
+
+    startEyebrow: '快速開始 · 多種起點任你選',
+    startTitle: '打開就能畫，不用先煩惱檔案在哪。',
+    startBody:
+      '無論是要標註現成截圖、直接拍下眼前的東西、擷取電腦螢幕，還是鋪一張空白計算紙隨手算，都在同一個畫面一鍵開始。',
+    startPoint1: '開啟本機圖片或 .goodshot 專案檔，隨時接續修改',
+    startPoint2: '支援相機拍照、螢幕擷取，也隨時能 Ctrl+V 貼上或拖曳進來',
+    startPoint3: '內建方格紙、點點紙、純白紙，還能自訂尺寸與格距',
+    startImgAlt: 'GoodShot 啟動畫面：可選擇圖片、相機拍照、螢幕擷取或建立空白計算紙',
 
     s1Tag: '01 · 直覺標註',
     s1Title: '想說哪裡，就指哪裡。',
@@ -237,6 +266,16 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint3: '隨時重新開啟以前編輯過的畫面，繼續微調每一筆標註',
     cardCloudStatus: '前往 Chrome 商店安裝',
 
+    driveGuideBadge: '擴充功能限定 · Google 雲端硬碟',
+    driveGuideTitle: '裝好擴充功能後，也能從雲端硬碟直接開啟編輯',
+    driveGuideBody:
+      '以前存進 Google 雲端硬碟的 GoodShot 圖片或專案，不用下載回電腦再上傳，照著這三步就能直接開起來繼續改：',
+    driveGuideStep1: '點檔案右側「⋮」選單',
+    driveGuideStep2: '滑到「選擇開啟工具」',
+    driveGuideStep3: '點擊「GoodShot」即可編輯',
+    driveGuideNote: '需先安裝 Chrome 擴充功能並完成授權後才能使用；不裝擴充功能也能 100% 單機免費使用。',
+    driveGuideImgAlt: '在 Google 雲端硬碟透過右上角選單選擇開啟工具並點選 GoodShot 的三步驟示意',
+
     cardEmbedBadge: '開放串接 · 開發者 ＆ GAS',
     cardEmbedTitle: '也能嵌進你的網站或 Google Apps Script',
     cardEmbedBody:
@@ -274,6 +313,15 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     heroCardTitle: 'Field Trip Checklist',
     heroCardNote: 'Bring water & a raincoat!',
     heroCardTag: 'New meeting spot here',
+
+    startEyebrow: 'Quick Start · Pick Any Way In',
+    startTitle: 'Start editing right away—no hunting for files.',
+    startBody:
+      'Whether you are marking up a screenshot, snapping a quick photo, capturing your screen, or grabbing a blank sheet of scratch paper, every starting point is one click away.',
+    startPoint1: 'Open local images or editable .goodshot project files anytime',
+    startPoint2: 'Use Webcam, Screen Capture, drag-and-drop, or Ctrl+V paste',
+    startPoint3: 'Instant Grid, Dot, or Blank paper with custom size and spacing',
+    startImgAlt: 'GoodShot start screen with image upload, webcam, screen capture, and blank paper options',
 
     s1Tag: '01 · Clear Direction',
     s1Title: 'Point right to what you mean.',
@@ -364,6 +412,17 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint3: 'Reopen past edits anytime and tweak every single arrow or note',
     cardCloudStatus: 'Install from Chrome Web Store',
 
+    driveGuideBadge: 'Extension Only · Google Drive',
+    driveGuideTitle: 'Open & re-edit right from Google Drive after installing',
+    driveGuideBody:
+      'No need to download and re-upload your saved images or .goodshot projects. Follow these three steps right inside Google Drive:',
+    driveGuideStep1: 'Click the “⋮” menu on the file',
+    driveGuideStep2: 'Hover over “Open with”',
+    driveGuideStep3: 'Choose “GoodShot” to keep editing',
+    driveGuideNote:
+      'Requires the optional Chrome extension and your authorization. Without it, the standalone web app stays 100% free and offline-ready.',
+    driveGuideImgAlt: 'Three steps in Google Drive to open a file with GoodShot via the Open with menu',
+
     cardEmbedBadge: 'Open Integration · Developers & GAS',
     cardEmbedTitle: 'Embed GoodShot into your own site or Google Apps Script',
     cardEmbedBody:
@@ -401,6 +460,15 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     heroCardTitle: '来週の校外学習チェック',
     heroCardNote: '水筒と雨具を忘れずに！',
     heroCardTag: '集合場所はこちらに変更',
+
+    startEyebrow: 'クイックスタート · 好きな方法で開始',
+    startTitle: '開いたらすぐ始められる、シンプルな入口。',
+    startBody:
+      '画像の注釈づけも、カメラ撮影も、画面キャプチャも、白紙・方眼の計算用紙も、すべてひとつの画面からワンクリックで始められます。',
+    startPoint1: 'ローカル画像や再編集できる .goodshot ファイルを開けます',
+    startPoint2: 'カメラ撮影・画面キャプチャのほか、Ctrl+V貼り付けやドラッグにも対応',
+    startPoint3: '方眼紙・ドット紙・白紙をカスタムサイズですぐに作成',
+    startImgAlt: 'GoodShot の開始画面（画像選択・カメラ・画面キャプチャ・計算用紙）',
 
     s1Tag: '01 · 直感的なガイド',
     s1Title: '伝えたい場所を、そのまま指し示す。',
@@ -491,6 +559,17 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint3: 'いつでも過去の編集を開き直して矢印や文字を再調整',
     cardCloudStatus: 'Chrome ウェブストアで追加',
 
+    driveGuideBadge: '拡張機能限定 · Google ドライブ',
+    driveGuideTitle: '拡張機能を入れると、Google ドライブから直接開けます',
+    driveGuideBody:
+      'ドライブに保存した画像や .goodshot をダウンロードし直す必要はありません。次の3ステップですぐに再編集できます。',
+    driveGuideStep1: 'ファイル右側の「⋮」をクリック',
+    driveGuideStep2: '「アプリで開く」を選択',
+    driveGuideStep3: '「GoodShot」をクリックして編集',
+    driveGuideNote:
+      'Chrome 拡張機能のインストールと同意が必要です。拡張機能なしでも Web 版は 100% 無料・ローカルで利用できます。',
+    driveGuideImgAlt: 'Google ドライブのメニューから GoodShot でファイルを開く3ステップ',
+
     cardEmbedBadge: 'オープン連携 · 開発者 ＆ GAS',
     cardEmbedTitle: 'あなたの Web サイトや Google Apps Script に組み込めます',
     cardEmbedBody:
@@ -528,6 +607,15 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     heroCardTitle: '다음 주 현장학습 안내',
     heroCardNote: '물통과 우산을 꼭 챙겨 오세요!',
     heroCardTag: '집합 장소가 여기로 바뀌었어요',
+
+    startEyebrow: '빠른 시작 · 원하는 방식으로 바로',
+    startTitle: '열자마자 바로 시작, 복잡한 준비는 필요 없어요.',
+    startBody:
+      '이미지 주석, 카메라 촬영, 화면 캡처, 그리고 빈 모눈·도트 연습장까지 한 화면에서 원클릭으로 바로 열 수 있습니다.',
+    startPoint1: '내 기기의 이미지나 다시 편집할 수 있는 .goodshot 파일 열기',
+    startPoint2: '카메라 촬영·화면 캡처는 물론 Ctrl+V 붙여넣기와 드래그 지원',
+    startPoint3: '모눈종이·도트 노트·빈 종이를 원하는 크기와 간격으로 생성',
+    startImgAlt: 'GoodShot 시작 화면: 파일 선택, 카메라, 화면 캡처, 연습장 선택',
 
     s1Tag: '01 · 직관적인 안내',
     s1Title: '말하고 싶은 곳을 바로 가리키세요.',
@@ -617,6 +705,17 @@ export const INTRO_TRANSLATIONS: Record<Locale, IntroTranslations> = {
     cardCloudPoint2: '내 드라이브 GoodShot 폴더에 썸네일과 프로젝트 자동 저장',
     cardCloudPoint3: '언제든 예전 작업을 다시 열어 화살표와 메모를 재수정',
     cardCloudStatus: 'Chrome 웹 스토어에서 설치',
+
+    driveGuideBadge: '확장 프로그램 전용 · Google 드라이브',
+    driveGuideTitle: '확장 프로그램 설치 후 Google 드라이브에서 바로 열기',
+    driveGuideBody:
+      '드라이브에 저장된 이미지나 .goodshot 파일을 다시 내려받을 필요 없이, 아래 세 단계로 바로 열어 이어서 편집할 수 있어요.',
+    driveGuideStep1: '파일 오른쪽 ‘⋮’ 메뉴 클릭',
+    driveGuideStep2: '‘연결 앱’에 마우스 올리기',
+    driveGuideStep3: '‘GoodShot’ 선택 후 바로 편집',
+    driveGuideNote:
+      'Chrome 확장 프로그램 설치 및 권한 동의가 필요합니다. 설치하지 않아도 기본 웹 버전은 100% 무료로 독립 실행됩니다.',
+    driveGuideImgAlt: 'Google 드라이브 메뉴에서 GoodShot으로 파일을 여는 3단계 안내',
 
     cardEmbedBadge: '오픈 연동 · 개발자 ＆ GAS',
     cardEmbedTitle: '내 웹사이트나 Google Apps Script에 바로 연동하세요',
