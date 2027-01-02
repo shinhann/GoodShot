@@ -941,6 +941,49 @@ body.reduced-motion .stage-scene {
   border-radius: 14px;
 }
 
+.real-stage-video-end {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.real-stage-video-wrap.is-ended .real-stage-video-end {
+  opacity: 1;
+}
+
+.stage-replay-btn {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+  transition: opacity 0.28s ease, transform 0.2s ease, background 0.2s ease;
+}
+
+.real-stage-video-wrap.is-ended .stage-replay-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.stage-replay-btn:hover {
+  background: rgba(15, 23, 42, 0.88);
+  transform: scale(1.06);
+}
+
 .real-stage-img.is-reveal {
   opacity: 0;
   animation: realStageCrossfade 4.2s ease-in-out infinite alternate;

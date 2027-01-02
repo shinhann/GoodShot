@@ -43,12 +43,14 @@ function saveLocale(locale: Locale): void {
   }
 }
 
+type Stage1Demo = 'arrow' | 'number' | 'text';
 type BrushDemo = 'pencil' | 'normal' | 'fountain';
 type PaperDemo = 'grid' | 'dot' | 'blank';
 type PaperTone = 'white' | 'cream';
 
 let currentLocale: Locale = getSavedLocale();
 let manualReducedMotion = false;
+let activeStage1Demo: Stage1Demo = 'arrow';
 let pinnedBrush: BrushDemo | null = null;
 let pinnedPaper: PaperDemo | null = null;
 let currentPaperTone: PaperTone = 'white';
@@ -165,11 +167,22 @@ function renderHeroVisual(tr: IntroTranslations): string {
 }
 
 function renderStage1Scene(tr: IntroTranslations): string {
+  const posterAttr = activeStage1Demo === 'arrow' ? 'poster="./intro/stage-01-arrow.webp"' : '';
   return `
     <div class="stage-scene is-active" data-scene="1">
-      <div class="real-stage-wrap">
-        <img class="real-stage-img is-base" src="./intro/stage-clean.webp" alt="GoodShot — ${escapeHtml(tr.s1VisualHeader)}" loading="lazy" decoding="async" />
-        <img class="real-stage-img is-reveal" src="./intro/stage-01-arrow.webp" alt="GoodShot — ${escapeHtml(tr.s1VisualCapsule)}" loading="lazy" decoding="async" />
+      <div class="real-stage-wrap real-stage-video-wrap" data-stage1-wrap>
+        <video
+          id="s1DemoVideo"
+          class="real-stage-video"
+          src="./intro/stage-01-${activeStage1Demo}.webm"
+          ${posterAttr}
+          aria-label="GoodShot — ${escapeHtml(tr.s1VisualHeader)}"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="metadata"
+        ></video>
       </div>
     </div>
   `;
@@ -189,7 +202,7 @@ function renderStage2Scene(tr: IntroTranslations): string {
 function renderStage3Scene(tr: IntroTranslations): string {
   return `
     <div class="stage-scene" data-scene="3">
-      <div class="real-stage-wrap">
+      <div class="real-stage-wrap real-stage-video-wrap" data-stage3-wrap>
         <video
           class="real-stage-video"
           src="./intro/stage-03-cutout.webm"
@@ -197,10 +210,22 @@ function renderStage3Scene(tr: IntroTranslations): string {
           aria-label="GoodShot — ${escapeHtml(tr.s3VisualCutHint)}"
           autoplay
           muted
-          loop
           playsinline
           preload="metadata"
         ></video>
+        <img
+          class="real-stage-img real-stage-video-end"
+          src="./intro/stage-03-cutout.jpg"
+          alt="GoodShot — ${escapeHtml(tr.s3VisualLabel)}"
+          loading="lazy"
+          decoding="async"
+        />
+        <button
+          type="button"
+          class="stage-replay-btn"
+          aria-label="Replay"
+          title="Replay"
+        >↻</button>
       </div>
     </div>
   `;
@@ -332,10 +357,10 @@ function renderIntroApp(): void {
               <span class="step-tag">${escapeHtml(tr.s1Tag)}</span>
               <h2 class="step-title">${escapeHtml(tr.s1Title)}</h2>
               <p class="step-body">${escapeHtml(tr.s1Body)}</p>
-              <div class="step-chips">
-                <span class="feature-chip">↗ ${escapeHtml(tr.s1Chip1)}</span>
-                <span class="feature-chip">① ${escapeHtml(tr.s1Chip2)}</span>
-                <span class="feature-chip">T ${escapeHtml(tr.s1Chip3)}</span>
+              <div class="interactive-pills" role="group" aria-label="${escapeHtml(tr.s1Tag)}">
+                <button type="button" class="stage-pill-btn ${activeStage1Demo === 'arrow' ? 'is-selected' : ''}" data-stage1="arrow">↗ ${escapeHtml(tr.s1Chip1)}</button>
+                <button type="button" class="stage-pill-btn ${activeStage1Demo === 'number' ? 'is-selected' : ''}" data-stage1="number">① ${escapeHtml(tr.s1Chip2)}</button>
+                <button type="button" class="stage-pill-btn ${activeStage1Demo === 'text' ? 'is-selected' : ''}" data-stage1="text">T ${escapeHtml(tr.s1Chip3)}</button>
               </div>
               <div class="mobile-scene-slot" data-mobile-slot="1"></div>
             </article>
@@ -581,6 +606,34 @@ function syncResponsiveScenePlacement(): void {
       if (scene.parentElement !== deck) deck.appendChild(scene);
     }
   }
+}
+
+function applyStage1Demo(demo: Stage1Demo): void {
+  activeStage1Demo = demo;
+  const video = document.getElementById('s1DemoVideo') as HTMLVideoElement | null;
+  if (video) {
+    const nextSrc = `./intro/stage-01-${demo}.webm`;
+    if (video.getAttribute('src') !== nextSrc) {
+      video.setAttribute('src', nextSrc);
+      if (demo === 'arrow') {
+        video.setAttribute('poster', './intro/stage-01-arrow.webp');
+      } else {
+        video.removeAttribute('poster');
+      }
+      video.load();
+    }
+    video.currentTime = 0;
+    if (!prefersReducedMotion()) {
+      void video.play().catch(() => {
+        // Ignore autoplay rejection
+      });
+    } else {
+      video.pause();
+    }
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-stage1]').forEach((btn) => {
+    btn.classList.toggle('is-selected', btn.dataset.stage1 === demo);
+  });
 }
 
 function applyBrushVisual(brush: BrushDemo): void {
@@ -884,6 +937,18 @@ function bindControls(): void {
     renderIntroApp();
   });
 
+  document.querySelectorAll<HTMLButtonElement>('[data-stage1]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const demo = (btn.dataset.stage1 as Stage1Demo) || 'arrow';
+      applyStage1Demo(demo);
+    });
+  });
+
+  const s1Video = document.getElementById('s1DemoVideo') as HTMLVideoElement | null;
+  if (s1Video && prefersReducedMotion()) {
+    s1Video.pause();
+  }
+
   document.querySelectorAll<HTMLButtonElement>('[data-brush]').forEach((btn) => {
     btn.addEventListener('click', () => {
       pinnedBrush = (btn.dataset.brush as BrushDemo) || 'pencil';
@@ -902,6 +967,31 @@ function bindControls(): void {
     btn.addEventListener('click', () => {
       currentPaperTone = (btn.dataset.paperTone as PaperTone) || 'cream';
       applyPaperVisual(pinnedPaper ?? 'grid');
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-stage3-wrap]').forEach((wrap) => {
+    const video = wrap.querySelector<HTMLVideoElement>('video');
+    const replayBtn = wrap.querySelector<HTMLButtonElement>('.stage-replay-btn');
+    if (!video) return;
+
+    const shouldReduce =
+      manualReducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (shouldReduce) {
+      video.pause();
+      wrap.classList.add('is-ended');
+    }
+
+    video.addEventListener('ended', () => {
+      wrap.classList.add('is-ended');
+    });
+
+    replayBtn?.addEventListener('click', () => {
+      wrap.classList.remove('is-ended');
+      video.currentTime = 0;
+      void video.play().catch(() => {
+        wrap.classList.add('is-ended');
+      });
     });
   });
 }
