@@ -195,6 +195,53 @@ body {
   font-size: 13px;
 }
 
+.share-icon-btn {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.share-icon-btn:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.desk-top-menu {
+  top: calc(100% + 10px);
+  min-width: 196px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.desk-top-menu-left {
+  left: -6px;
+  right: auto;
+}
+
+.desk-top-menu-right {
+  right: -6px;
+  left: auto;
+}
+
+.desk-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.desk-menu-item:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+
 body.trash-dragging .toolbar,
 body.trash-dragging .subbar {
   opacity: 0;

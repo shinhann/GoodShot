@@ -1868,6 +1868,58 @@ bgCropRatios.addEventListener(
   { passive: false }
 );
 
+const btnAddSourceMenu = document.getElementById('btnAddSourceMenu') as HTMLButtonElement | null;
+const addSourceMenu = document.getElementById('addSourceMenu') as HTMLDivElement | null;
+const btnDeskMore = document.getElementById('btnDeskMore') as HTMLButtonElement | null;
+const deskMoreMenu = document.getElementById('deskMoreMenu') as HTMLDivElement | null;
+const btnQuickCopyImg = document.getElementById('btnQuickCopyImg') as HTMLButtonElement | null;
+const btnDeskMoreHelp = document.getElementById('btnDeskMoreHelp') as HTMLButtonElement | null;
+
+const closeDeskTopMenus = () => {
+  addSourceMenu?.classList.add('hidden');
+  btnAddSourceMenu?.setAttribute('aria-expanded', 'false');
+  deskMoreMenu?.classList.add('hidden');
+  btnDeskMore?.setAttribute('aria-expanded', 'false');
+};
+
+btnAddSourceMenu?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const willOpen = addSourceMenu?.classList.contains('hidden') ?? false;
+  closeDeskTopMenus();
+  addSourceMenu?.classList.toggle('hidden', !willOpen);
+  btnAddSourceMenu.setAttribute('aria-expanded', String(willOpen));
+});
+addSourceMenu?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const target = e.target as HTMLElement;
+  if (target.closest('button')) closeDeskTopMenus();
+});
+
+btnDeskMore?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const willOpen = deskMoreMenu?.classList.contains('hidden') ?? false;
+  closeDeskTopMenus();
+  deskMoreMenu?.classList.toggle('hidden', !willOpen);
+  btnDeskMore.setAttribute('aria-expanded', String(willOpen));
+});
+deskMoreMenu?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const target = e.target as HTMLElement;
+  if (target.closest('button, a')) closeDeskTopMenus();
+});
+
+btnQuickCopyImg?.addEventListener('click', () => {
+  closeDeskTopMenus();
+  exportController.copyImage();
+});
+
+btnDeskMoreHelp?.addEventListener('click', () => {
+  closeDeskTopMenus();
+  document.getElementById('btnHelp')?.click();
+});
+
+window.addEventListener('click', () => closeDeskTopMenus());
+
 btnHelpMenu?.addEventListener('click', (e) => {
   e.stopPropagation();
   helpMenuPopover?.classList.toggle('hidden');

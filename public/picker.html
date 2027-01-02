@@ -43,9 +43,66 @@
     }
     h1 { font-size: 18px; margin: 0 0 8px; }
     p { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.6; }
+    .create-bar {
+      position: fixed;
+      top: 10px;
+      right: 52px;
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 6px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+    }
+    .create-bar.show { display: flex; }
+    .create-bar input {
+      width: 170px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 12.5px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .create-bar input:focus { border-color: #2563eb; }
+    .create-bar button {
+      border: 0;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: #2563eb;
+      color: #ffffff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .create-bar button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .create-err {
+      position: fixed;
+      top: 52px;
+      right: 52px;
+      z-index: 10001;
+      font-size: 12px;
+      color: #dc2626;
+      background: var(--card);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 4px 10px;
+      display: none;
+    }
+    .create-err.show { display: block; }
   </style>
 </head>
 <body>
+  <div id="createBar" class="create-bar" aria-label="Create new Google Drive folder">
+    <input id="newFolderInput" type="text" placeholder="新資料夾名稱…" maxlength="80" />
+    <button id="btnCreateFolder" type="button">＋ 新建並使用</button>
+  </div>
+  <div id="createErr" class="create-err" role="alert"></div>
   <div class="status-card">
     <h1 id="title">正在開啟 Google 雲端硬碟資料夾選擇器…</h1>
     <p id="desc">Opening Google Drive folder picker. Please wait…</p>
@@ -118,6 +175,62 @@
         postToOpener({ type: 'GOODSHOT_PICKER_READY' });
       }
 
+      const navLang = (navigator.language || 'zh-TW').toLowerCase();
+      const pickerLocale = navLang.startsWith('zh') ? 'zh-TW' : navLang.startsWith('ja') ? 'ja' : navLang.startsWith('ko') ? 'ko' : 'en';
+      const isZh = pickerLocale === 'zh-TW';
+      const createBar = document.getElementById('createBar');
+      const newFolderInput = document.getElementById('newFolderInput');
+      const btnCreateFolder = document.getElementById('btnCreateFolder');
+      const createErr = document.getElementById('createErr');
+
+      if (!isZh) {
+        newFolderInput.placeholder = pickerLocale === 'ja' ? '新しいフォルダ名…' : pickerLocale === 'ko' ? '새 폴더 이름…' : 'New folder name…';
+        btnCreateFolder.textContent = pickerLocale === 'ja' ? '＋ 作成して使用' : pickerLocale === 'ko' ? '＋ 만들고 사용' : '＋ Create & Use';
+      }
+
+      async function createNewFolder() {
+        const name = (newFolderInput.value || '').trim();
+        createErr.classList.remove('show');
+        if (!name || !accessToken) {
+          createErr.textContent = isZh ? '請先輸入資料夾名稱' : 'Please enter a folder name';
+          createErr.classList.add('show');
+          newFolderInput.focus();
+          return;
+        }
+        btnCreateFolder.disabled = true;
+        try {
+          const res = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name', {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer ' + accessToken,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              name,
+              mimeType: 'application/vnd.google-apps.folder',
+              appProperties: { goodshotType: 'folder' }
+            })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const created = await res.json();
+          postToOpener({
+            type: 'GOODSHOT_PICKER_RESULT',
+            folderId: created.id,
+            folderName: created.name || name
+          });
+          window.close();
+        } catch (err) {
+          createErr.textContent = (isZh ? '建立失敗：' : 'Failed: ') + (err && err.message ? err.message : String(err));
+          createErr.classList.add('show');
+          btnCreateFolder.disabled = false;
+        }
+      }
+
+      btnCreateFolder.addEventListener('click', createNewFolder);
+      newFolderInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') createNewFolder();
+      });
+
       function tryOpenPicker() {
         if (!pickerApiLoaded || !accessToken || pickerOpened) return;
         try {
@@ -134,7 +247,8 @@
             .enableFeature(google.picker.Feature.SUPPORT_DRIVES)
             .setOAuthToken(accessToken)
             .setDeveloperKey(apiKey)
-            .setTitle('Select GoodShot Drive Folder')
+            .setLocale(pickerLocale)
+            .setTitle(isZh ? '選擇 GoodShot 雲端資料夾' : 'Select GoodShot Drive Folder')
             .setCallback(function (data) {
               if (data.action === google.picker.Action.PICKED && data.docs && data.docs.length > 0) {
                 const folder = data.docs[0];
@@ -156,6 +270,7 @@
 
           const picker = builder.build();
           picker.setVisible(true);
+          createBar.classList.add('show');
           pickerOpened = true;
           window.clearTimeout(timeoutTimer);
         } catch (err) {

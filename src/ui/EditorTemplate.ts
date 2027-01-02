@@ -5,26 +5,38 @@ import { renderIcon } from './icons';
  */
 export function renderEditorTemplate(): string {
   return `
-  <!-- 桌面版左上懸浮島：檔案來源與底圖操作 -->
+  <!-- 桌面版左上懸浮島：精簡新增選單（＋）與底圖裁切（✂） -->
   <div class="desk-island desk-top-left">
-    <div class="group">
-      <button id="btnUpload" class="icon-btn" title="上傳圖片或 .goodshot 專案檔">${renderIcon('upload')}</button>
-      <input type="file" id="fileInput" accept="image/*,.goodshot" class="hidden" />
-      <button id="btnNewPaper" class="icon-btn" title="新增空白畫紙 / 計算紙（純白／方格／點點）">${renderIcon('note_add')}</button>
-      <button id="btnWebcam" class="icon-btn" data-i18n-title="webcamTitle" title="相機拍照 (Webcam)">${renderIcon('photo_camera')}</button>
-      <button id="btnScreenCapture" class="icon-btn" data-i18n-title="screenCaptureTitle" title="擷取螢幕畫面 / 視窗">${renderIcon('monitor_screenshot')}</button>
+    <div class="dropdown-wrap">
+      <button type="button" id="btnAddSourceMenu" class="icon-btn" title="新增圖片 / 畫布" aria-haspopup="menu" aria-expanded="false">${renderIcon('add', 20)}</button>
+      <div id="addSourceMenu" class="dropdown-menu desk-top-menu desk-top-menu-left hidden" role="menu">
+        <button id="btnUpload" type="button" class="desk-menu-item" role="menuitem" title="上傳圖片或 .goodshot 專案檔">
+          ${renderIcon('upload', 18)}
+          <span data-i18n="uploadTitle">上傳圖片或專案檔</span>
+        </button>
+        <input type="file" id="fileInput" accept="image/*,.goodshot" class="hidden" />
+        <button id="btnNewPaper" type="button" class="desk-menu-item" role="menuitem" title="新增空白畫紙 / 計算紙（純白／方格／點點）">
+          ${renderIcon('note_add', 18)}
+          <span data-i18n="newPaperTitle">新增空白計算紙</span>
+        </button>
+        <button id="btnWebcam" type="button" class="desk-menu-item" role="menuitem" data-i18n-title="webcamTitle" title="相機拍照 (Webcam)">
+          ${renderIcon('photo_camera', 18)}
+          <span data-i18n="webcamTitle">相機拍照</span>
+        </button>
+        <button id="btnScreenCapture" type="button" class="desk-menu-item" role="menuitem" data-i18n-title="screenCaptureTitle" title="擷取螢幕畫面 / 視窗">
+          ${renderIcon('monitor_screenshot', 18)}
+          <span data-i18n="screenCaptureTitle">擷取螢幕畫面</span>
+        </button>
+      </div>
     </div>
-    <div class="group" style="border-right:none; padding-right:0;">
-      <button id="btnBgCrop" class="icon-btn" title="調整底圖（裁切 / 旋轉）">${renderIcon('crop')}</button>
-    </div>
+    <button id="btnBgCrop" class="icon-btn" title="調整底圖（裁切 / 旋轉）">${renderIcon('crop')}</button>
   </div>
 
-  <!-- 桌面版右上懸浮島：歷史紀錄、清空與分享匯出 -->
+  <!-- 桌面版右上懸浮島：復原／重做／清空｜一鍵複製／下載分享／更多（⋮） -->
   <div class="desk-island desk-top-right">
     <div class="group">
       <button id="btnUndo" class="icon-btn" title="復原 (Ctrl+Z)" disabled>${renderIcon('undo')}</button>
       <button id="btnRedo" class="icon-btn" title="重做 (Ctrl+Y)" disabled>${renderIcon('redo')}</button>
-      <button id="btnDelete" class="icon-btn" title="刪除選取物件 (Delete)" disabled>${renderIcon('delete')}</button>
       <button id="btnClear" class="icon-btn" data-i18n-title="clearAll" title="清空所有標註" style="color:var(--danger);">${renderIcon('delete_sweep')}</button>
     </div>
     <div class="group" style="border-right:none; padding-right:0;">
@@ -32,10 +44,25 @@ export function renderEditorTemplate(): string {
         ${renderIcon('check', 18)}
         <span data-i18n="embedSave">完成</span>
       </button>
-      <button id="btnShare" class="primary share-pill-btn" data-i18n-title="shareTitle" title="分享與匯出">
-        ${renderIcon('share', 18)}
-        <span class="share-pill-label" data-i18n="mobShare">分享</span>
-      </button>
+      <button type="button" id="btnQuickCopyImg" class="icon-btn" data-i18n-title="copyImage" title="複製圖片">${renderIcon('content_copy', 19)}</button>
+      <button id="btnShare" class="icon-btn share-icon-btn" data-i18n-title="shareTitle" title="分享與匯出">${renderIcon('download', 19)}</button>
+      <div class="dropdown-wrap">
+        <button type="button" id="btnDeskMore" class="icon-btn" title="更多" aria-haspopup="menu" aria-expanded="false">${renderIcon('more_vert', 19)}</button>
+        <div id="deskMoreMenu" class="dropdown-menu desk-top-menu desk-top-menu-right hidden" role="menu">
+          <button id="btnDelete" type="button" class="desk-menu-item hidden" role="menuitem" title="刪除選取物件 (Delete)" style="color:var(--danger);" disabled>
+            ${renderIcon('delete', 18)}
+            <span data-i18n="deleteObj">刪除選取物件</span>
+          </button>
+          <a href="./intro.html" target="_blank" rel="noopener noreferrer" class="desk-menu-item menu-link-item" role="menuitem">
+            ${renderIcon('highlight', 18)}
+            <span data-i18n="featureTour">功能動畫導覽</span>
+          </a>
+          <button type="button" id="btnDeskMoreHelp" class="desk-menu-item" role="menuitem">
+            ${renderIcon('help', 18)}
+            <span data-i18n="helpTitle">操作說明與快捷鍵</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
