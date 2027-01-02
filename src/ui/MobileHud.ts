@@ -106,20 +106,20 @@ export function createMobileHud(
 ): MobileHudController {
   host.innerHTML = `
     <div class="mobile-hud" id="mobileHud">
-      <!-- Top Bar: Left (Open / Undo / Redo) + Right (Crop / More / Share) -->
+      <!-- Top Bar: Left (Add / Undo / Redo) + Right (Crop / Download / More) -->
       <div class="mob-top-left">
-        <button type="button" id="mobBtnStart" class="mob-pill-btn" title="${t('mobNew')}">${renderIcon('note_add', 20)}</button>
+        <button type="button" id="mobBtnStart" class="mob-pill-btn" title="${t('mobNew')}">${renderIcon('add', 20)}</button>
         <button type="button" id="mobBtnUndo" class="mob-pill-btn" title="${t('undo')}" disabled>${renderIcon('undo', 20)}</button>
         <button type="button" id="mobBtnRedo" class="mob-pill-btn" title="${t('redo')}" disabled>${renderIcon('redo', 20)}</button>
       </div>
 
       <div class="mob-top-right">
         <button type="button" id="mobBtnCrop" class="mob-pill-btn" title="${t('bgCropTitle')}">${renderIcon('crop', 20)}</button>
-        <button type="button" id="mobBtnMore" class="mob-pill-btn" title="${t('moreTitle')}">${renderIcon('more_vert', 20)}</button>
         <button type="button" id="mobBtnShare" class="mob-share-top-btn" title="${t('shareTitle')}">
-          <span id="mobShareIcon">${renderIcon('share', 18)}</span>
-          <span id="mobShareLabel" data-mob-i18n="mobShare">${t('mobShare')}</span>
+          <span id="mobShareIcon">${renderIcon('download', 19)}</span>
+          <span id="mobShareLabel" class="hidden" data-mob-i18n="mobShare">${t('mobShare')}</span>
         </button>
+        <button type="button" id="mobBtnMore" class="mob-pill-btn" title="${t('moreTitle')}">${renderIcon('more_vert', 20)}</button>
       </div>
 
       <!-- Left-Edge Tactile Thickness Slider (LINE / IG style) -->
@@ -656,8 +656,9 @@ export function createMobileHud(
     },
     setEmbedMode: (embed: boolean) => {
       isEmbed = embed;
-      shareIcon.innerHTML = renderIcon(embed ? 'check' : 'share', 18);
+      shareIcon.innerHTML = renderIcon(embed ? 'check' : 'download', embed ? 18 : 19);
       shareLabel.dataset.mobI18n = embed ? 'mobEmbedSave' : 'mobShare';
+      shareLabel.classList.toggle('hidden', !embed);
       btnShare.classList.toggle('embed-mode', embed);
     },
     setDrawingActive: (drawing: boolean) => {

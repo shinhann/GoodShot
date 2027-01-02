@@ -5,38 +5,38 @@ import { renderIcon } from './icons';
  */
 export function renderEditorTemplate(): string {
   return `
-  <!-- 桌面版左上懸浮島：精簡新增選單（＋）與底圖裁切（✂） -->
+  <!-- 桌面版左上懸浮島：新增（＋）、復原（↶）、重做（↷） — 與手機一致 -->
   <div class="desk-island desk-top-left">
     <div class="dropdown-wrap">
       <button type="button" id="btnAddSourceMenu" class="icon-btn" title="新增圖片 / 畫布" aria-haspopup="menu" aria-expanded="false">${renderIcon('add', 20)}</button>
       <div id="addSourceMenu" class="dropdown-menu desk-top-menu desk-top-menu-left hidden" role="menu">
         <button id="btnUpload" type="button" class="desk-menu-item" role="menuitem" title="上傳圖片或 .goodshot 專案檔">
           ${renderIcon('upload', 18)}
-          <span data-i18n="uploadTitle">上傳圖片或專案檔</span>
+          <span data-i18n="menuUpload">上傳圖片</span>
         </button>
         <input type="file" id="fileInput" accept="image/*,.goodshot" class="hidden" />
         <button id="btnNewPaper" type="button" class="desk-menu-item" role="menuitem" title="新增空白畫紙 / 計算紙（純白／方格／點點）">
           ${renderIcon('note_add', 18)}
-          <span data-i18n="newPaperTitle">新增空白計算紙</span>
+          <span data-i18n="menuPaper">空白計算紙</span>
         </button>
         <button id="btnWebcam" type="button" class="desk-menu-item" role="menuitem" data-i18n-title="webcamTitle" title="相機拍照 (Webcam)">
           ${renderIcon('photo_camera', 18)}
-          <span data-i18n="webcamTitle">相機拍照</span>
+          <span data-i18n="menuCamera">相機拍照</span>
         </button>
         <button id="btnScreenCapture" type="button" class="desk-menu-item" role="menuitem" data-i18n-title="screenCaptureTitle" title="擷取螢幕畫面 / 視窗">
           ${renderIcon('monitor_screenshot', 18)}
-          <span data-i18n="screenCaptureTitle">擷取螢幕畫面</span>
+          <span data-i18n="menuScreen">擷取螢幕</span>
         </button>
       </div>
     </div>
-    <button id="btnBgCrop" class="icon-btn" title="調整底圖（裁切 / 旋轉）">${renderIcon('crop')}</button>
+    <button id="btnUndo" class="icon-btn" title="復原 (Ctrl+Z)" disabled>${renderIcon('undo')}</button>
+    <button id="btnRedo" class="icon-btn" title="重做 (Ctrl+Y)" disabled>${renderIcon('redo')}</button>
   </div>
 
-  <!-- 桌面版右上懸浮島：復原／重做／清空｜一鍵複製／下載分享／更多（⋮） -->
+  <!-- 桌面版右上懸浮島：裁切／清空｜一鍵複製／下載／更多（⋮） — 與手機一致 -->
   <div class="desk-island desk-top-right">
     <div class="group">
-      <button id="btnUndo" class="icon-btn" title="復原 (Ctrl+Z)" disabled>${renderIcon('undo')}</button>
-      <button id="btnRedo" class="icon-btn" title="重做 (Ctrl+Y)" disabled>${renderIcon('redo')}</button>
+      <button id="btnBgCrop" class="icon-btn" title="調整底圖（裁切 / 旋轉）">${renderIcon('crop')}</button>
       <button id="btnClear" class="icon-btn" data-i18n-title="clearAll" title="清空所有標註" style="color:var(--danger);">${renderIcon('delete_sweep')}</button>
     </div>
     <div class="group" style="border-right:none; padding-right:0;">
@@ -45,7 +45,7 @@ export function renderEditorTemplate(): string {
         <span data-i18n="embedSave">完成</span>
       </button>
       <button type="button" id="btnQuickCopyImg" class="icon-btn" data-i18n-title="copyImage" title="複製圖片">${renderIcon('content_copy', 19)}</button>
-      <button id="btnShare" class="icon-btn share-icon-btn" data-i18n-title="shareTitle" title="分享與匯出">${renderIcon('download', 19)}</button>
+      <button id="btnShare" class="icon-btn share-icon-btn" data-i18n-title="shareTitle" title="下載與匯出">${renderIcon('download', 19)}</button>
       <div class="dropdown-wrap">
         <button type="button" id="btnDeskMore" class="icon-btn" title="更多" aria-haspopup="menu" aria-expanded="false">${renderIcon('more_vert', 19)}</button>
         <div id="deskMoreMenu" class="dropdown-menu desk-top-menu desk-top-menu-right hidden" role="menu">
@@ -75,7 +75,7 @@ export function renderEditorTemplate(): string {
     </div>
     <button type="button" id="btnNativeShare" class="native-share-btn hidden" style="justify-content:flex-start;">
       ${renderIcon('share', 18)}
-      <span data-i18n="nativeShare">系統分享（App / 雲端 / 相簿）</span>
+      <span data-i18n="nativeShare">系統分享</span>
     </button>
     <button type="button" id="btnCopyImage" style="justify-content:flex-start;">
       ${renderIcon('content_copy', 18)}
@@ -170,7 +170,7 @@ export function renderEditorTemplate(): string {
       </button>
       <button id="btnZoomIn" class="icon-btn zoom-icon-btn" title="放大顯示比例">${renderIcon('add', 18)}</button>
     </div>
-    <div class="dropdown-wrap">
+    <div class="dropdown-wrap hidden">
       <button type="button" id="btnHelpMenu" class="desk-island help-fab-btn" data-i18n-title="helpTitle" title="操作說明與語言">${renderIcon('help', 20)}</button>
       <div id="helpMenuPopover" class="dropdown-menu upward-menu hidden" style="min-width:200px;">
         <a href="./intro.html" target="_blank" rel="noopener noreferrer" class="menu-link-item">

@@ -74,7 +74,7 @@ const DRIVE_TEXT = {
     loadedExtStatus: '已載入，編輯完請按「覆蓋原檔」或「另存新檔」',
     openErrFallback: '開啟失敗',
     noFileTitle: '請從 Google 雲端硬碟開啟檔案',
-    noFileDesc: '在 Google 雲端硬碟對圖片或 .goodshot 按右鍵 →「選擇開啟工具」→ GoodShot，即可直接編輯並存回原檔。',
+    noFileDesc: '在 Google 雲端硬碟對圖片或 .goodshot 按右鍵 →\u00A0「選擇開啟工具」\u00A0→ GoodShot，即可直接編輯並存回原檔。',
     waitingDrive: '等待雲端硬碟檔案…',
     waitingAuth: '等待授權開啟檔案',
     needSnapshotToast: '請先在編輯器內進行編輯或點右上角「完成」取得最新畫面'

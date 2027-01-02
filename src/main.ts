@@ -1875,17 +1875,18 @@ const deskMoreMenu = document.getElementById('deskMoreMenu') as HTMLDivElement |
 const btnQuickCopyImg = document.getElementById('btnQuickCopyImg') as HTMLButtonElement | null;
 const btnDeskMoreHelp = document.getElementById('btnDeskMoreHelp') as HTMLButtonElement | null;
 
-const closeDeskTopMenus = () => {
+const closeDeskTopMenus = (includeShare = false) => {
   addSourceMenu?.classList.add('hidden');
   btnAddSourceMenu?.setAttribute('aria-expanded', 'false');
   deskMoreMenu?.classList.add('hidden');
   btnDeskMore?.setAttribute('aria-expanded', 'false');
+  if (includeShare) exportController.closeShareMenu();
 };
 
 btnAddSourceMenu?.addEventListener('click', (e) => {
   e.stopPropagation();
   const willOpen = addSourceMenu?.classList.contains('hidden') ?? false;
-  closeDeskTopMenus();
+  closeDeskTopMenus(true);
   addSourceMenu?.classList.toggle('hidden', !willOpen);
   btnAddSourceMenu.setAttribute('aria-expanded', String(willOpen));
 });
@@ -1898,7 +1899,7 @@ addSourceMenu?.addEventListener('click', (e) => {
 btnDeskMore?.addEventListener('click', (e) => {
   e.stopPropagation();
   const willOpen = deskMoreMenu?.classList.contains('hidden') ?? false;
-  closeDeskTopMenus();
+  closeDeskTopMenus(true);
   deskMoreMenu?.classList.toggle('hidden', !willOpen);
   btnDeskMore.setAttribute('aria-expanded', String(willOpen));
 });
@@ -1908,17 +1909,24 @@ deskMoreMenu?.addEventListener('click', (e) => {
   if (target.closest('button, a')) closeDeskTopMenus();
 });
 
+document.getElementById('btnShare')?.addEventListener('click', () => {
+  closeDeskTopMenus(false);
+});
+
 btnQuickCopyImg?.addEventListener('click', () => {
-  closeDeskTopMenus();
+  closeDeskTopMenus(true);
   exportController.copyImage();
 });
 
 btnDeskMoreHelp?.addEventListener('click', () => {
-  closeDeskTopMenus();
+  closeDeskTopMenus(true);
   document.getElementById('btnHelp')?.click();
 });
 
-window.addEventListener('click', () => closeDeskTopMenus());
+window.addEventListener('click', () => closeDeskTopMenus(false));
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDeskTopMenus(true);
+});
 
 btnHelpMenu?.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -3198,6 +3206,7 @@ function loadEmbedDataUrl(dataUrl: string): void {
 }
 
 if (isEmbedMode()) {
+  document.body.classList.add('embed-mode');
   btnEmbedSave.classList.remove('hidden');
   document.getElementById('helpChromeExtCard')?.classList.add('hidden');
   document.getElementById('aboutChromeExtLink')?.classList.add('hidden');
