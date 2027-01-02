@@ -21,8 +21,9 @@ import { getContrastStroke, getContrastText, uid } from './core/colors';
 import { getObjectPenMode, penModeToBrush } from './core/Brushes';
 import { fitBgCropBoxToRatio } from './core/CropManager';
 import { buildDemoCanvas } from './core/DemoCanvas';
-import { renderFreehandCroppedCanvas, SCISSORS_CURSOR } from './core/FreehandCrop';
+import { SCISSORS_CURSOR, renderFreehandCroppedCanvas } from './core/FreehandCrop';
 import { computeImageCrop, rebakeImageSticker } from './core/ImageCrop';
+import { panelNeedsColor, panelWidthTarget, resolveSubbarPanel } from './core/SubbarContext';
 import { buildExportCanvas, buildSelectedObjectsCanvas, exportCanvasDataUrl } from './core/Exporter';
 import { HistoryManager } from './core/HistoryManager';
 import {
@@ -750,20 +751,14 @@ function updateSubbar(): void {
   imageOptions.classList.add('hidden');
   bgCropOptions.classList.add('hidden');
 
-  const needsColor =
-    !isBgCropping &&
-    !isImageCropping &&
-    (['arrow', 'shape', 'text', 'step', 'pen'].includes(currentTool) ||
-      Boolean(sel && 'color' in sel));
+  const activePanel = resolveSubbarPanel(currentTool, sel, isBgCropping);
+  const needsColor = panelNeedsColor(activePanel, isImageCropping);
   colorGroupEl.classList.toggle('hidden', !needsColor);
 
-  const hasSubbarContent =
-    isBgCropping ||
-    Boolean(sel) ||
-    ['arrow', 'shape', 'text', 'step', 'emoji', 'pen', 'mask', 'eraser'].includes(currentTool);
+  const hasSubbarContent = activePanel !== null;
   syncDesktopSubbarVisibility(hasSubbarContent);
 
-  if (isBgCropping) {
+  if (activePanel === 'bgCrop') {
     bgCropOptions.classList.remove('hidden');
     btnBgCropRect.classList.toggle('active', bgCropMode === 'rect');
     btnBgCropFree.classList.toggle('active', bgCropMode === 'free');
@@ -779,7 +774,7 @@ function updateSubbar(): void {
     return;
   }
 
-  if (currentTool === 'arrow' || (sel && sel.type === 'arrow')) {
+  if (activePanel === 'arrow') {
     arrowOptions.classList.remove('hidden');
     const st = sel && sel.type === 'arrow' ? sel.style : currentArrowStyle;
     arrowStyleButtons.forEach((b) => b.classList.toggle('active', b.dataset.arrowStyle === st));
@@ -788,7 +783,7 @@ function updateSubbar(): void {
     if (sel && sel.type === 'arrow') {
       syncRangeInput(arrowWidthInput, arrowWidthVal, sel.width ?? 8);
     }
-  } else if (currentTool === 'shape' || (sel && sel.type === 'shape')) {
+  } else if (activePanel === 'shape') {
     shapeOptions.classList.remove('hidden');
     const sk = sel && sel.type === 'shape' ? sel.shape : currentShapeKind;
     shapeMenu.syncKindTrigger(sk);
@@ -821,7 +816,7 @@ function updateSubbar(): void {
       spotlightOpacityInput.value = String(op);
       spotlightOpacityVal.textContent = `${op}%`;
     }
-  } else if (currentTool === 'text' || (sel && sel.type === 'text')) {
+  } else if (activePanel === 'text') {
     textOptions.classList.remove('hidden');
     const st = sel && sel.type === 'text' ? sel.style : currentTextStyle;
     textStyleButtons.forEach((b) => b.classList.toggle('active', b.dataset.textStyle === st));
@@ -839,19 +834,19 @@ function updateSubbar(): void {
     } else {
       fontFamilySelect.value = currentFontFamily;
     }
-  } else if (currentTool === 'step' || (sel && sel.type === 'step')) {
+  } else if (activePanel === 'step') {
     stepOptions.classList.remove('hidden');
     const st = sel && sel.type === 'step' ? sel.style : currentStepStyle;
     stepStyleButtons.forEach((b) => b.classList.toggle('active', b.dataset.stepStyle === st));
     if (sel && sel.type === 'step') {
       syncRangeInput(stepSizeInput, stepSizeVal, sel.size);
     }
-  } else if (currentTool === 'emoji' || (sel && sel.type === 'emoji')) {
+  } else if (activePanel === 'emoji') {
     emojiOptions.classList.remove('hidden');
     if (sel && sel.type === 'emoji') {
       syncRangeInput(emojiSizeInput, emojiSizeVal, sel.size);
     }
-  } else if (currentTool === 'pen' || (sel && sel.type === 'pen')) {
+  } else if (activePanel === 'pen') {
     penOptions.classList.remove('hidden');
     const pm = sel && sel.type === 'pen' ? getObjectPenMode(sel) : currentPenMode;
     penModeButtons.forEach((b) => b.classList.toggle('active', b.dataset.penMode === pm));
@@ -870,7 +865,7 @@ function updateSubbar(): void {
         syncRangeInput(penWidthInput, penWidthVal, sel.width);
       }
     }
-  } else if (currentTool === 'mask' || (sel && (sel.type === 'mosaic' || sel.type === 'blur'))) {
+  } else if (activePanel === 'mask') {
     maskOptions.classList.remove('hidden');
     const mt = sel && (sel.type === 'mosaic' || sel.type === 'blur') ? sel.type : currentMaskType;
     const sh = sel && (sel.type === 'mosaic' || sel.type === 'blur') ? sel.shape || 'rect' : currentMaskShape;
@@ -880,11 +875,11 @@ function updateSubbar(): void {
       maskStrengthInput.value = String(sel.strength || 20);
       maskStrengthVal.textContent = String(sel.strength || 20);
     }
-  } else if (currentTool === 'eraser') {
+  } else if (activePanel === 'eraser') {
     eraserOptions.classList.remove('hidden');
     eraserModeButtons.forEach((b) => b.classList.toggle('active', b.dataset.eraserMode === currentEraserMode));
     eraserSizeWrap.classList.toggle('hidden', currentEraserMode !== 'partial');
-  } else if (sel && sel.type === 'image') {
+  } else if (activePanel === 'image' && sel && sel.type === 'image') {
     imageOptions.classList.remove('hidden');
     btnCropRect.classList.toggle('active', imageCropMode === 'rect');
     btnCropFree.classList.toggle('active', imageCropMode === 'free');
@@ -3089,7 +3084,8 @@ const mobileHud = createMobileHud(
 
 function getMobileSummaryText(): string {
   const sel = objects.find((o) => o.id === selectedId);
-  if (currentTool === 'pen' || sel?.type === 'pen') {
+  const panel = resolveSubbarPanel(currentTool, sel, isBgCropping);
+  if (panel === 'pen') {
     const pm = sel?.type === 'pen' ? getObjectPenMode(sel) : currentPenMode;
     const label =
       pm === 'highlighter'
@@ -3101,32 +3097,32 @@ function getMobileSummaryText(): string {
             : t('summaryPenNormal');
     return `${label}・${penWidthInput.value}px`;
   }
-  if (currentTool === 'arrow' || sel?.type === 'arrow') {
+  if (panel === 'arrow') {
     const st = sel?.type === 'arrow' ? sel.style : currentArrowStyle;
     const label = st === 'rounded' ? t('arrowRounded') : t('arrowTapered');
     return `${label}・${arrowWidthInput.value}px`;
   }
-  if (currentTool === 'shape' || sel?.type === 'shape') {
+  if (panel === 'shape') {
     const sk = sel?.type === 'shape' ? sel.shape : currentShapeKind;
     const label = sk === 'ellipse' ? t('summaryShapeEllipse') : sk === 'line' ? t('summaryShapeLine') : t('summaryShapeRect');
     return `${label}・${shapeStrokeWidthInput.value}px`;
   }
-  if (currentTool === 'text' || sel?.type === 'text') {
+  if (panel === 'text') {
     const st = sel?.type === 'text' ? sel.style : currentTextStyle;
     return `${st === 'outline' ? t('summaryTextOutline') : t('summaryTextCapsule')}・${fontSizeInput.value}`;
   }
-  if (currentTool === 'step' || sel?.type === 'step') {
+  if (panel === 'step') {
     const st = sel?.type === 'step' ? sel.style : currentStepStyle;
     return `${st === 'circled' ? t('summaryStepCircled') : t('summaryStepCircle')}・${stepSizeInput.value}`;
   }
-  if (currentTool === 'mask' || sel?.type === 'mosaic' || sel?.type === 'blur') {
+  if (panel === 'mask') {
     const mt = sel?.type === 'mosaic' || sel?.type === 'blur' ? sel.type : currentMaskType;
     return `${mt === 'blur' ? t('maskBlur') : t('maskMosaic')}・${maskStrengthInput.value}`;
   }
-  if (currentTool === 'emoji' || sel?.type === 'emoji') {
+  if (panel === 'emoji') {
     return `${emojiSizeInput.value}px`;
   }
-  if (currentTool === 'eraser') {
+  if (panel === 'eraser') {
     return currentEraserMode === 'partial'
       ? `${t('eraserPartial')}・${eraserSizeInput.value}px`
       : t('eraserObject');
@@ -3136,28 +3132,25 @@ function getMobileSummaryText(): string {
 
 function syncMobileStrip(): void {
   const sel = objects.find((o) => o.id === selectedId);
-  let widthTarget: 'pen' | 'arrow' | 'shape' | 'eraser' | null = null;
+  const panel = resolveSubbarPanel(currentTool, sel, isBgCropping);
+  const widthTarget = panelWidthTarget(panel, currentEraserMode);
   let widthValue = 6;
   let widthMin = 2;
   let widthMax = 32;
 
-  if (currentTool === 'pen' || sel?.type === 'pen') {
-    widthTarget = 'pen';
+  if (widthTarget === 'pen') {
     widthValue = Number(penWidthInput.value) || 6;
     widthMin = Number(penWidthInput.min) || 2;
     widthMax = Number(penWidthInput.max) || 32;
-  } else if (currentTool === 'arrow' || sel?.type === 'arrow') {
-    widthTarget = 'arrow';
+  } else if (widthTarget === 'arrow') {
     widthValue = Number(arrowWidthInput.value) || 8;
     widthMin = Number(arrowWidthInput.min) || 1;
     widthMax = Number(arrowWidthInput.max) || 48;
-  } else if (currentTool === 'shape' || sel?.type === 'shape') {
-    widthTarget = 'shape';
+  } else if (widthTarget === 'shape') {
     widthValue = Number(shapeStrokeWidthInput.value) || 4;
     widthMin = Number(shapeStrokeWidthInput.min) || 1;
     widthMax = Number(shapeStrokeWidthInput.max) || 32;
-  } else if (currentTool === 'eraser' && currentEraserMode === 'partial') {
-    widthTarget = 'eraser';
+  } else if (widthTarget === 'eraser') {
     widthValue = Number(eraserSizeInput.value) || 22;
     widthMin = Number(eraserSizeInput.min) || 8;
     widthMax = Number(eraserSizeInput.max) || 64;
