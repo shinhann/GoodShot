@@ -382,7 +382,8 @@ button:disabled {
     transform: translateX(-50%);
     display: inline-flex;
     align-items: center;
-    flex-wrap: nowrap;
+    justify-content: center;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 6px 12px;
     background: var(--glass);
@@ -392,9 +393,7 @@ button:disabled {
     box-shadow: var(--shadow-island);
     min-height: 44px;
     max-width: calc(100vw - 32px);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
+    overflow: visible;
     z-index: 32;
     transition: opacity 0.16s ease, transform 0.16s ease;
   }
@@ -456,6 +455,66 @@ button:disabled {
     padding: 6px 10px;
     font-size: 13px;
     white-space: nowrap;
+  }
+
+  .shape-trigger-icon {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .shape-caret {
+    font-size: 11px;
+    opacity: 0.7;
+    margin-left: 2px;
+  }
+
+  .shape-kind-menu {
+    left: 0;
+    right: auto;
+    min-width: 132px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .shape-kind-item {
+    justify-content: flex-start;
+    padding: 6px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .shape-style-menu {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    min-width: 230px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .shape-style-row {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .shape-style-row input[type="range"] {
+    flex: 1;
+    width: 110px;
+  }
+
+  .shape-style-toggles {
+    display: flex;
+    gap: 6px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+
+  .shape-style-toggles > button {
+    flex: 1;
   }
 
   /* Focus modes: hide distracting toolbars while cropping (keep bottom-right zoom pill!) */
@@ -1957,6 +2016,48 @@ select.ui-select {
     background: var(--chip-bg);
     border: 1px solid var(--border);
     white-space: nowrap;
+  }
+
+  .shape-popover-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .shape-menu-trigger {
+    display: none !important;
+  }
+
+  .shape-kind-menu,
+  .shape-style-menu {
+    position: static;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    transform: none;
+    display: flex !important;
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
+    width: 100%;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    gap: 8px;
+  }
+
+  .shape-kind-menu.hidden,
+  .shape-style-menu.hidden {
+    display: flex !important;
+  }
+
+  .shape-style-toggles {
+    display: flex;
+    gap: 6px;
   }
 
   .subbar {

@@ -138,6 +138,7 @@ export interface ImageObject {
   rotation: number;
   img: HTMLImageElement;
   origImg: HTMLImageElement;
+  cropBaseImg?: HTMLImageElement;
   whiteBorder?: boolean;
   shadow?: boolean;
   cropMask?: ImageCropMask;

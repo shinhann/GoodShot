@@ -21,7 +21,8 @@ import { getContrastStroke, getContrastText, uid } from './core/colors';
 import { getObjectPenMode, penModeToBrush } from './core/Brushes';
 import { fitBgCropBoxToRatio } from './core/CropManager';
 import { buildDemoCanvas } from './core/DemoCanvas';
-import { computeStickerMetrics, renderFreehandCroppedCanvas, SCISSORS_CURSOR } from './core/FreehandCrop';
+import { renderFreehandCroppedCanvas, SCISSORS_CURSOR } from './core/FreehandCrop';
+import { computeImageCrop, rebakeImageSticker } from './core/ImageCrop';
 import { buildExportCanvas, buildSelectedObjectsCanvas, exportCanvasDataUrl } from './core/Exporter';
 import { HistoryManager } from './core/HistoryManager';
 import {
@@ -80,6 +81,7 @@ import { createObjectContextMenu } from './ui/ObjectContextMenu';
 import { renderEditorTemplate } from './ui/EditorTemplate';
 import { initHelpModal } from './ui/HelpModal';
 import { initPaperModal } from './ui/PaperModal';
+import { initShapeMenu } from './ui/ShapeMenu';
 import { getRecentColors, PALETTE_36, recordRecentColor, resetRecentColors } from './core/ColorPalette';
 import {
   canPromptInstall,
@@ -729,13 +731,11 @@ function updateSubbar(): void {
 
   if (selectedId !== lastSelectedIdForSubbar) {
     if (selectedId) deskSubbarDismissed = false;
-    layerOrderMenu?.classList.add('hidden');
-    layerPngMenu?.classList.add('hidden');
+    closeSubbarPopovers();
     lastSelectedIdForSubbar = selectedId;
   }
   if (!sel || isBgCropping || isImageCropping) {
-    layerOrderMenu?.classList.add('hidden');
-    layerPngMenu?.classList.add('hidden');
+    closeSubbarPopovers();
   }
 
   layerOptions.classList.toggle('hidden', !sel || isBgCropping || isImageCropping);
@@ -791,6 +791,7 @@ function updateSubbar(): void {
   } else if (currentTool === 'shape' || (sel && sel.type === 'shape')) {
     shapeOptions.classList.remove('hidden');
     const sk = sel && sel.type === 'shape' ? sel.shape : currentShapeKind;
+    shapeMenu.syncKindTrigger(sk);
     shapeKindButtons.forEach((b) => {
       const targetKind = b.dataset.shapeKind;
       const isActive =
@@ -993,112 +994,41 @@ textOverlay.addEventListener('blur', () => closeTextEditor(true));
 function applyImageCrop(): void {
   const sel = objects.find((o): o is ImageObject => o.id === selectedId && o.type === 'image');
   if (!sel || !sel.img) return;
-  const sxRatio = sel.img.naturalWidth / sel.w;
-  const syRatio = sel.img.naturalHeight / sel.h;
-  let cx = 0;
-  let cy = 0;
-  let cw = 0;
-  let ch = 0;
-
-  if (imageCropMode === 'rect' && cropRectStart && cropRectCurrent) {
-    cx = Math.max(sel.x, Math.min(cropRectStart.x, cropRectCurrent.x));
-    cy = Math.max(sel.y, Math.min(cropRectStart.y, cropRectCurrent.y));
-    const x2 = Math.min(sel.x + sel.w, Math.max(cropRectStart.x, cropRectCurrent.x));
-    const y2 = Math.min(sel.y + sel.h, Math.max(cropRectStart.y, cropRectCurrent.y));
-    cw = x2 - cx;
-    ch = y2 - cy;
-  } else if (imageCropMode === 'free' && cropPoints.length > 2) {
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    cropPoints.forEach((p) => {
-      minX = Math.min(minX, p.x);
-      minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x);
-      maxY = Math.max(maxY, p.y);
-    });
-    cx = Math.max(sel.x, minX);
-    cy = Math.max(sel.y, minY);
-    cw = Math.min(sel.x + sel.w, maxX) - cx;
-    ch = Math.min(sel.y + sel.h, maxY) - cy;
-  }
-  if (cw < 10 || ch < 10) {
+  const computed = computeImageCrop({
+    sel,
+    mode: imageCropMode,
+    cropRectStart,
+    cropRectCurrent,
+    cropPoints,
+    whiteBorder: freehandWhiteBorder,
+    shadow: freehandShadow
+  });
+  if (!computed) {
     cropPoints = [];
     render();
     return;
-  }
-
-  const outW = Math.max(1, Math.round(cw * sxRatio));
-  const outH = Math.max(1, Math.round(ch * syRatio));
-  let croppedDataUrl = '';
-  let padX = 0;
-  let padY = 0;
-  let nextCropMask: ImageObject['cropMask'] = undefined;
-  const usedBorder = imageCropMode === 'free' ? freehandWhiteBorder : false;
-  const usedShadow = imageCropMode === 'free' ? freehandShadow : false;
-
-  if (imageCropMode === 'free') {
-    const localPoints = cropPoints.map((p) => ({
-      x: (p.x - cx) * sxRatio,
-      y: (p.y - cy) * syRatio
-    }));
-    const sx = (cx - sel.x) * sxRatio;
-    const sy = (cy - sel.y) * syRatio;
-    const sw = cw * sxRatio;
-    const sh = ch * syRatio;
-    nextCropMask = { sx, sy, sw, sh, outW, outH, localPoints };
-    const { canvas: croppedCanvas, pad } = renderFreehandCroppedCanvas({
-      sourceImg: sel.img,
-      sx,
-      sy,
-      sw,
-      sh,
-      outW,
-      outH,
-      localPoints,
-      options: { whiteBorder: usedBorder, shadow: usedShadow }
-    });
-    padX = pad / sxRatio;
-    padY = pad / syRatio;
-    croppedDataUrl = croppedCanvas.toDataURL('image/png');
-  } else {
-    const off = document.createElement('canvas');
-    off.width = outW;
-    off.height = outH;
-    const octx = off.getContext('2d')!;
-    octx.drawImage(
-      sel.img,
-      (cx - sel.x) * sxRatio,
-      (cy - sel.y) * syRatio,
-      cw * sxRatio,
-      ch * syRatio,
-      0,
-      0,
-      off.width,
-      off.height
-    );
-    croppedDataUrl = off.toDataURL('image/png');
   }
 
   const newImg = new Image();
   newImg.onload = () => {
     saveHistory();
     sel.img = newImg;
-    sel.x = cx - padX;
-    sel.y = cy - padY;
-    sel.w = cw + padX * 2;
-    sel.h = ch + padY * 2;
-    sel.cropMask = nextCropMask;
-    sel.whiteBorder = nextCropMask ? usedBorder : false;
-    sel.shadow = nextCropMask ? usedShadow : false;
+    sel.x = computed.x;
+    sel.y = computed.y;
+    sel.w = computed.w;
+    sel.h = computed.h;
+    sel.rotation = computed.rotation;
+    sel.cropMask = computed.cropMask;
+    sel.cropBaseImg = computed.cropBaseImg;
+    sel.whiteBorder = computed.whiteBorder;
+    sel.shadow = computed.shadow;
     imageCropMode = null;
     cropPoints = [];
     updateSubbar();
     render();
     showToast(t('toastImgCropDone'));
   };
-  newImg.src = croppedDataUrl;
+  newImg.src = computed.dataUrl;
 }
 
 function getExportCanvas(): HTMLCanvasElement {
@@ -1137,9 +1067,27 @@ function applyLayerOrder(action: 'top' | 'up' | 'down' | 'bottom'): void {
   else objects = sendToBack(objects, selectedId);
   render();
 }
+function closeSubbarPopovers(): void {
+  layerOrderMenu?.classList.add('hidden');
+  layerPngMenu?.classList.add('hidden');
+  colorPopover.classList.add('hidden');
+  shapeMenu.close();
+}
+
+const shapeMenu = initShapeMenu({
+  onBeforeOpen: () => {
+    layerOrderMenu?.classList.add('hidden');
+    layerPngMenu?.classList.add('hidden');
+    colorPopover.classList.add('hidden');
+  },
+  t: (key) => t(key as TranslationKey)
+});
+
 btnLayerOrder?.addEventListener('click', (e) => {
   e.stopPropagation();
-  layerOrderMenu?.classList.toggle('hidden');
+  const willOpen = layerOrderMenu?.classList.contains('hidden');
+  closeSubbarPopovers();
+  if (willOpen) layerOrderMenu?.classList.remove('hidden');
 });
 layerOrderMenu?.addEventListener('click', (e) => e.stopPropagation());
 btnLayerTop.addEventListener('click', () => {
@@ -1215,8 +1163,9 @@ async function copySelectedObjectPng(): Promise<void> {
 btnLayerDuplicate.addEventListener('click', duplicateSelectedObject);
 btnLayerPngMenu?.addEventListener('click', (e) => {
   e.stopPropagation();
-  layerOrderMenu?.classList.add('hidden');
-  layerPngMenu?.classList.toggle('hidden');
+  const willOpen = layerPngMenu?.classList.contains('hidden');
+  closeSubbarPopovers();
+  if (willOpen) layerPngMenu?.classList.remove('hidden');
 });
 layerPngMenu?.addEventListener('click', (e) => e.stopPropagation());
 btnLayerCopyPng?.addEventListener('click', () => {
@@ -1233,7 +1182,9 @@ toolButtons.forEach((b) => b.addEventListener('click', () => setTool(b.dataset.t
 
 btnMoreColors.addEventListener('click', (e) => {
   e.stopPropagation();
-  colorPopover.classList.toggle('hidden');
+  const willOpen = colorPopover.classList.contains('hidden');
+  closeSubbarPopovers();
+  if (willOpen) colorPopover.classList.remove('hidden');
 });
 colorPopover.addEventListener('click', (e) => e.stopPropagation());
 
@@ -1682,28 +1633,9 @@ btnCropFree.addEventListener('click', () => {
 });
 function rebakeSelectedImageSticker(nextBorder: boolean, nextShadow: boolean): void {
   const sel = objects.find((o): o is ImageObject => o.id === selectedId && o.type === 'image');
-  if (!sel || !sel.cropMask || !sel.origImg) return;
-  const mask = sel.cropMask;
-  const prevMetrics = computeStickerMetrics(mask.outW, mask.outH, {
-    whiteBorder: Boolean(sel.whiteBorder),
-    shadow: Boolean(sel.shadow)
-  });
-  const scaleX = sel.w / prevMetrics.totalW;
-  const scaleY = sel.h / prevMetrics.totalH;
-  const baseX = sel.x + prevMetrics.pad * scaleX;
-  const baseY = sel.y + prevMetrics.pad * scaleY;
-
-  const { canvas: nextCanvas, pad, totalW, totalH } = renderFreehandCroppedCanvas({
-    sourceImg: sel.origImg,
-    sx: mask.sx,
-    sy: mask.sy,
-    sw: mask.sw,
-    sh: mask.sh,
-    outW: mask.outW,
-    outH: mask.outH,
-    localPoints: mask.localPoints,
-    options: { whiteBorder: nextBorder, shadow: nextShadow }
-  });
+  if (!sel) return;
+  const baked = rebakeImageSticker(sel, nextBorder, nextShadow);
+  if (!baked) return;
 
   const newImg = new Image();
   newImg.onload = () => {
@@ -1711,14 +1643,14 @@ function rebakeSelectedImageSticker(nextBorder: boolean, nextShadow: boolean): v
     sel.img = newImg;
     sel.whiteBorder = nextBorder;
     sel.shadow = nextShadow;
-    sel.x = baseX - pad * scaleX;
-    sel.y = baseY - pad * scaleY;
-    sel.w = totalW * scaleX;
-    sel.h = totalH * scaleY;
+    sel.x = baked.x;
+    sel.y = baked.y;
+    sel.w = baked.w;
+    sel.h = baked.h;
     updateSubbar();
     render();
   };
-  newImg.src = nextCanvas.toDataURL('image/png');
+  newImg.src = baked.dataUrl;
 }
 
 btnImgBorder.addEventListener('click', () => {
@@ -1739,6 +1671,7 @@ btnCropReset.addEventListener('click', () => {
     saveHistory();
     sel.img = sel.origImg;
     sel.cropMask = undefined;
+    sel.cropBaseImg = undefined;
     sel.whiteBorder = false;
     sel.shadow = false;
     const r = sel.origImg.naturalWidth / sel.origImg.naturalHeight;
@@ -2268,10 +2201,8 @@ btnClear.addEventListener('click', () => {
 document.addEventListener('click', () => {
   exportController.closeShareMenu();
   closeEmojiPopover();
-  colorPopover.classList.add('hidden');
   helpMenuPopover?.classList.add('hidden');
-  layerOrderMenu?.classList.add('hidden');
-  layerPngMenu?.classList.add('hidden');
+  closeSubbarPopovers();
 });
 
 const fileLoader = initFileLoader({

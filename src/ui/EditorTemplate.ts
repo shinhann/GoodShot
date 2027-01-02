@@ -235,38 +235,59 @@ export function renderEditorTemplate(): string {
       <button type="button" id="btnArrowShadow" class="style-preview-btn active" data-i18n="shadow" title="切換陰影">陰影</button>
     </div>
 
-    <!-- 幾何圖形設定（預設圓角矩形，圓角調到 0 即為直角） -->
+    <!-- 幾何圖形設定（兩層摺疊：圖形種類 / 樣式 ＋ 常用填色與聚光燈） -->
     <div id="shapeOptions" class="group hidden" style="border-right:none; gap:8px;">
-      <button type="button" class="style-preview-btn active" data-shape-kind="roundRect" data-i18n-title="shapeRect" title="矩形（可調整圓角）">
-        ${renderIcon('rounded_corner', 16)}<span data-i18n="shapeRect">矩形</span>
-      </button>
-      <button type="button" class="style-preview-btn" data-shape-kind="ellipse" data-i18n-title="shapeEllipse" title="圓形 / 橢圓">
-        ${renderIcon('circle', 16)}<span data-i18n="shapeEllipse">圓/橢圓</span>
-      </button>
-      <button type="button" class="style-preview-btn" data-shape-kind="line" data-i18n-title="shapeLine" title="直線">
-        ${renderIcon('horizontal_rule', 16)}<span data-i18n="shapeLine">直線</span>
-      </button>
-      <div class="slider-wrap">
-        <span data-i18n="width">粗細</span>
-        <input type="range" id="shapeStrokeWidth" min="1" max="32" value="4" />
-        <span id="shapeStrokeWidthVal">4</span>
+      <div class="dropdown-wrap shape-popover-wrap">
+        <button type="button" id="btnShapeKindMenu" class="style-preview-btn shape-menu-trigger" aria-haspopup="menu" aria-expanded="false" data-i18n-title="shapeRect" title="幾何圖形">
+          <span id="shapeKindTriggerIcon" class="shape-trigger-icon">${renderIcon('rounded_corner', 16)}</span>
+          <span id="shapeKindTriggerLabel" data-i18n="shapeRect">矩形</span>
+          <span class="shape-caret" aria-hidden="true">▾</span>
+        </button>
+        <div id="shapeKindMenu" class="dropdown-menu upward-menu shape-kind-menu hidden" role="menu">
+          <button type="button" class="style-preview-btn active shape-kind-item" data-shape-kind="roundRect" role="menuitem" data-i18n-title="shapeRect" title="矩形（可調整圓角）">
+            ${renderIcon('rounded_corner', 16)}<span data-i18n="shapeRect">矩形</span>
+          </button>
+          <button type="button" class="style-preview-btn shape-kind-item" data-shape-kind="ellipse" role="menuitem" data-i18n-title="shapeEllipse" title="圓形 / 橢圓">
+            ${renderIcon('circle', 16)}<span data-i18n="shapeEllipse">圓/橢圓</span>
+          </button>
+          <button type="button" class="style-preview-btn shape-kind-item" data-shape-kind="line" role="menuitem" data-i18n-title="shapeLine" title="直線">
+            ${renderIcon('horizontal_rule', 16)}<span data-i18n="shapeLine">直線</span>
+          </button>
+        </div>
       </div>
-      <div id="shapeRadiusWrap" class="slider-wrap">
-        <span data-i18n="radius">圓角</span>
-        <input type="range" id="shapeRadius" min="0" max="60" value="18" />
-        <span id="shapeRadiusVal">18</span>
+
+      <div class="dropdown-wrap shape-popover-wrap">
+        <button type="button" id="btnShapeStyleMenu" class="style-preview-btn shape-menu-trigger" aria-haspopup="true" aria-expanded="false" data-i18n-title="shapeStyle" title="樣式">
+          ${renderIcon('tune', 16)}<span data-i18n="shapeStyle">樣式</span>
+          <span class="shape-caret" aria-hidden="true">▾</span>
+        </button>
+        <div id="shapeStyleMenu" class="dropdown-menu upward-menu shape-style-menu hidden">
+          <div class="slider-wrap shape-style-row">
+            <span data-i18n="width">粗細</span>
+            <input type="range" id="shapeStrokeWidth" min="1" max="32" value="4" />
+            <span id="shapeStrokeWidthVal">4</span>
+          </div>
+          <div id="shapeRadiusWrap" class="slider-wrap shape-style-row">
+            <span data-i18n="radius">圓角</span>
+            <input type="range" id="shapeRadius" min="0" max="60" value="18" />
+            <span id="shapeRadiusVal">18</span>
+          </div>
+          <div id="spotlightOpacityWrap" class="slider-wrap shape-style-row hidden">
+            <span data-i18n="spotlightOpacity">暗度</span>
+            <input type="range" id="spotlightOpacity" min="25" max="85" value="55" />
+            <span id="spotlightOpacityVal">55%</span>
+          </div>
+          <div class="shape-style-toggles">
+            <button type="button" id="btnShapeDashed" class="style-preview-btn" data-i18n="dashed">虛線</button>
+            <button type="button" id="btnShapeShadow" class="style-preview-btn active" data-i18n="shadow">陰影</button>
+          </div>
+        </div>
       </div>
-      <button type="button" id="btnShapeDashed" class="style-preview-btn" data-i18n="dashed">虛線</button>
+
       <button type="button" id="btnShapeFill" class="style-preview-btn" data-i18n-title="fillTitle" title="切換填色模式（無 → 半透明 → 實心便利貼）"><span id="shapeFillLabel" data-i18n="fillNone">無填色</span></button>
-      <button type="button" id="btnShapeShadow" class="style-preview-btn active" data-i18n="shadow">陰影</button>
       <button type="button" id="btnShapeSpotlight" class="style-preview-btn" data-i18n-title="spotlightTitle" title="將框線之外的畫面調暗（聚光燈）">
         ${renderIcon('highlight', 16)}<span data-i18n="spotlight">聚光燈</span>
       </button>
-      <div id="spotlightOpacityWrap" class="slider-wrap hidden">
-        <span data-i18n="spotlightOpacity">暗度</span>
-        <input type="range" id="spotlightOpacity" min="25" max="85" value="55" />
-        <span id="spotlightOpacityVal">55%</span>
-      </div>
     </div>
 
     <div id="textOptions" class="group hidden" style="border-right:none; gap:8px;">
