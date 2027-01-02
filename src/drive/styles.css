@@ -175,6 +175,7 @@ html, body {
   font-size: 13.5px;
   color: var(--d-muted);
   line-height: 1.65;
+  white-space: pre-line;
 }
 
 .drive-ext-hint {
