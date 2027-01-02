@@ -847,6 +847,12 @@ export function renderScene(
     state.imageCropMode === 'free' &&
     (state.cropPoints.length > 0 || (state.freehandPointerDown && state.freehandPointerPos))
   ) {
+    const selObj = state.selectedId ? state.objects.find((o) => o.id === state.selectedId) : null;
+    const focusCenter =
+      selObj && selObj.type === 'image'
+        ? { x: selObj.x + selObj.w / 2, y: selObj.y + selObj.h / 2 }
+        : { x: cw / 2, y: ch / 2 };
+    const preferTop = typeof window !== 'undefined' && window.innerWidth < 768;
     drawFreehandCropOverlay(targetCtx, {
       points: state.cropPoints,
       pointerPos: state.freehandPointerPos,
@@ -854,7 +860,9 @@ export function renderScene(
       isSnapped: state.freehandSnapped,
       uiScale,
       canvasW: cw,
-      canvasH: ch
+      canvasH: ch,
+      focusCenter,
+      preferTop
     });
   }
 
@@ -939,6 +947,7 @@ export function renderScene(
       state.bgCropMode === 'free' &&
       (state.bgCropFreePoints.length > 0 || (state.freehandPointerDown && state.freehandPointerPos))
     ) {
+      const preferTop = typeof window !== 'undefined' && window.innerWidth < 768;
       drawFreehandCropOverlay(targetCtx, {
         points: state.bgCropFreePoints,
         pointerPos: state.freehandPointerPos,
@@ -946,7 +955,9 @@ export function renderScene(
         isSnapped: state.freehandSnapped,
         uiScale,
         canvasW: cw,
-        canvasH: ch
+        canvasH: ch,
+        focusCenter: { x: cw / 2, y: ch / 2 },
+        preferTop
       });
     }
   }
